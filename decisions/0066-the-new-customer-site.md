@@ -16,6 +16,7 @@ The customer site was built again from the owner's own photos of the products, b
 - **TypeScript, React, `react-router`, and plain CSS files** for the parts that share a look. There is no component library with a look of its own; Base UI gives behaviour alone. `npm run lint` and `npm run build` check the types.
 - **One place for what was loaded:** `src/lib/load.ts` keeps the answers of the server by name. What belongs to a customer is asked for again on every visit, and an older answer never replaces a newer one.
 - **Pictures:** the web-size photos, the film and the logo stand in `public/` with their rights in `public/RIGHTS.txt`. Originals, the original logo, the photos of the demo shop, the photos of the repair service and the photo dataset stay out of the repository.
+- **Small copies of a product photo** (`-96`, `-480` and `-960.webp` beside it) are made by the server when somebody asks for them the first time (`SmallProductPhotos`), whatever put the photo there, and leave with it. Making them at upload would need the same code at every way in, and a command for the photos that are there already. In production the web server has to pass an address under `/storage` that has no file on to Laravel.
 - **Scenes and products:** a scene of the home page finds its product by name (`src/pieces/products.ts`). When the shop has no such product, that scene stays away. The test shop gets the five products from `E2ECustomerSceneProductsSeeder`.
 
 ## Alternatives rejected
