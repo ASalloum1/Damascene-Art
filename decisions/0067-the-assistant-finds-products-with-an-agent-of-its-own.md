@@ -58,7 +58,7 @@ The model's sentence stays only over exactly the products that it picked.
 
 **Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `orders` and `person` are off until the window can show an order and a message.
 
-**The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone.
+**The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone. An answer about a customer's orders, and a message prepared for them, is kept with whose it is: on a shared computer nobody else is shown it, and it is not sent to the assistant with their questions.
 
 ## How an agent is added
 
