@@ -104,6 +104,8 @@ addEventListener('offline', () => change({ offline: true }));
 addEventListener('storage', ({ key, newValue }) => {
   if (key === TRANSCRIPT && newValue !== kept) { kept = newValue; change({ messages: transcript(newValue) }); clearTimeout(keeping); keeping = 0; }
   if (key === SESSION && newValue) session = newValue;
+  // It is taken away only when the customer signs out or somebody else signs in. This tab may be unable to ask who is signed in.
+  if (key === OWNER && newValue === null && ownerIn('sessionStorage') !== undefined) { startFromKept(); isOf(undefined); }
 });
 
 let failures = 0;

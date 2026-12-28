@@ -279,6 +279,32 @@ test('signing out in another tab takes away what is half typed here, and stops t
   assert.equal(drafted(), null);
 });
 
+test('it is gone the moment the other tab signs out, also when no server can be asked', async () => {
+  confirmCustomer(RAMA);
+  slow = true;
+  send('وين صار طلبي؟');
+  setDraft('وكمان بدي');
+  await wait(50);
+  globalThis.localStorage.setItem('damascene.chatbot.transcript', '[]');
+  globalThis.localStorage.removeItem('damascene.chatbot.owner');
+  heard.storage({ key: 'damascene.chatbot.owner', newValue: null });
+  assert.equal(drafted(), null);
+  await wait(300);
+  assert.deepEqual([calls.length, kept()], [1, []]);
+});
+
+test('signing in again elsewhere, or as a guest, takes nothing away here', async () => {
+  confirmCustomer(RAMA);
+  setDraft('وكمان بدي');
+  heard.storage({ key: 'damascene.chatbot.owner', newValue: '5' });
+  assert.equal(drafted(), 'وكمان بدي');
+  forget();
+  clearCustomer();
+  setDraft('كلام ضيف');
+  heard.storage({ key: 'damascene.chatbot.owner', newValue: '5' });
+  assert.equal(drafted(), 'كلام ضيف');
+});
+
 test('a message to the team that is ready is kept, and an answer that did not help is marked', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   answer = { ...SAID, response: 'يؤسفني ذلك.', orders: [], weak: true, person: { subject: 'منتج وصل متضرراً', message: 'وصلتني العلبة مكسورة.', order_id: 31 } };
