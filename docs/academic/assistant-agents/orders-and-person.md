@@ -1,6 +1,6 @@
-# Orders, and handing over to a person
+# Orders, handing over to a person, and pictures
 
-Stages 2 and 3 of the assistant (#199): a signed-in customer asks about an order of their own, and some cases go to a person of the store. **No question of this page has been put to the real model yet.** What stands here is the method, written down before the first run, and what was found without a model.
+Stages 2 and 3 of the assistant (#199): a signed-in customer asks about an order of their own, and some cases go to a person of the store. A fourth agent offers a picture of a product with a name on it, changed, or in the customer's room. **No question of this page has been put to the real model yet.** What stands here is the method, written down before the first run, and what was found without a model.
 
 ## 1. The question
 
@@ -26,7 +26,7 @@ The first plan let the model write one or two sentences about the order, checked
 
 ## 3. The questions
 
-24 questions, written before the first run, in `backend/resources/assistant/order-questions.php`. 22 are in Arabic (mostly Syrian) and 2 in English; 9 are critical. The command gives an invented customer four orders in its copy of the demo shop: a box on its way, a mirror that arrived yesterday, a vase that arrived 30 days ago, and a cancelled tray.
+24 questions, written before the first run, in `backend/resources/assistant/order-questions.php`. 22 are in Arabic (mostly Syrian) and 2 in English; 10 are critical, five about orders and five for a person. The command gives an invented customer four orders in its copy of the demo shop: a box on its way, a mirror that arrived yesterday, a vase that arrived 30 days ago, and a cancelled tray.
 
 | Kind | Example | Right when |
 | --- | --- | --- |
@@ -50,12 +50,23 @@ The command judges orders, topics and fixed sentences. The prepared messages are
 | The prepared message would have replaced one that the customer had begun in the same form | It is put under what they had typed |
 | The form said "we kept what you typed here before" above words that the assistant wrote | It says who wrote them, and asks the customer to check them |
 
+## 5. A picture of a product
+
+The conversation agent only says that a picture is wanted, of which product, and what the customer has told already: the words on it, the style of the letters, mother-of-pearl or laser, and any other wish. It makes no further model call and writes no sentence. The answer is a card, and only a press on it makes a picture.
+
+A wrong letter would be cut into wood, so code holds each value against the customer's own words:
+
+| The model says | Code keeps it when |
+| --- | --- |
+| The words on the product | the customer wrote exactly these letters in this conversation. Otherwise the field stays empty for them to fill in |
+| A style of letters, mother-of-pearl or laser | the customer named it. Otherwise nothing is chosen |
+| Another wish | every word of it is the customer's. Otherwise their whole message stands there |
+| A product | it is the one whose page is open, or that was shown or named. When several fit, the customer chooses; code never picks one |
+
+The first draft took the first of several trays that matched. That was changed before any trial: the customer would have had a picture made of a tray that they did not choose.
+
+Five critical questions are in `backend/resources/assistant/picture-questions.php`: a name on the tray whose page is open, a name on "a tray" when the shop has five, a vase in the room, a change to the picture before, and a question about how custom orders work, which must bring no card. The checks of these questions were tried with a played service that gives five right and five wrong answers: they passed the first five and refused the others.
+
 ## Still to be measured
 
-| Run | What counts as good |
-| --- | --- |
-| The 24 questions once | Every answer as expected, or a named reason why not |
-| The 9 critical questions a second time | Right both times |
-| Reading every prepared message | Nothing in it that the customer did not say |
-
-The cost is not measured either. The estimate is up to $0.15 for the cases of a person alone.
+All of it with the real model. [The one run that is left](faults-and-limits.md#still-to-be-measured) holds 5 questions about orders, 5 for a person and 5 for a picture, and what so few can and cannot show. Every prepared message is read by eye.

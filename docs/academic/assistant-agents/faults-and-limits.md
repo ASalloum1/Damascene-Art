@@ -57,15 +57,21 @@ Of the five sentences, two should not have reached a customer (faults 1 and 3). 
 
 ## Still to be measured
 
-With the final instructions and checks, for about $0.80 at the higher price:
+One last paid run, on the finished window. The owner set a limit of $1.60 for all model calls of the feature, of which $0.958 is spent, so it holds only what decides something:
 
-| Run | What counts as good |
-| --- | --- |
-| The film question, typed three times in the window, one after the other | 1 to 3 products each time, none above $120, within 10 s each |
-| The 28 questions once | Every answer as expected, or a named reason why not |
-| The 8 critical questions a second time | Right both times |
+| Questions | How often | What counts as good |
+| --- | --- | --- |
+| The film question, typed in the window, one after the other | 3 times | 1 to 3 products each time, none above $120, within 10 s each |
+| The critical questions about products | 8, once | Every answer as expected |
+| The critical questions about orders | 5, once | Every answer as expected |
+| Cases for a person: damaged, late, cancelling, a complaint, a wish for a person | 5, once | The right topic and order, and nothing in the message that the customer did not say |
+| Wishes for a picture | 5, once | The right card, with the name letter by letter |
 
-Two more things are read from the same runs:
+A question is asked again only after something was repaired, and only that one. The other questions of the command stay for later; everything else about them is checked with the played model.
+
+**What so few questions cannot show.** With 23 questions asked once, "all right" still allows a real error rate of about one in eight: at that rate, 23 right answers in a row happen in 1 of 20 runs. Five questions of a kind say even less about that kind. The run can show that something does not work; it cannot show how often it works. A second run of the critical questions was planned and dropped for its cost, so nothing here says how much the answers vary.
+
+Two more things are read from the same run:
 
 - **Whether two agents are right at all.** The plan set the line: with two or more wrong hand-overs, or a median above 7 s for a product question, the product agent becomes a part of the conversation agent. The first run had one wrong hand-over and a median of 7.9 s, with six questions at once and more thinking than now, so it does not settle this.
 - **The language of the answers,** to decide between `low` and `minimal` for the writing step.
