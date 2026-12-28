@@ -3,8 +3,11 @@
 The service runs no search and keeps nothing between two calls: Laravel owns the loop.
 """
 
+import re
+
 import pytest
 
+from app.agents.facts import FACTS
 from tests.conftest import FakeEmbeddingService, FakeLLMClient, provider_response
 
 ASK = {"message": "بدي صندوق هدية لأمي تحت 100 دولار", "session_id": "web-1", "agents": ["products"]}
@@ -75,6 +78,24 @@ def test_the_owners_facts_come_after_the_stores_texts_and_before_the_specialists
     assert "It cannot be put on painted tile" in system
     # Also when every agent is turned off.
     assert llm.calls[1]["messages"][0]["content"].endswith("the store's team tells which.")
+
+
+def test_the_owners_facts_come_after_what_the_stores_texts_say(make_client):
+    says = "كل الصدف عندنا طبيعي ونستعمل خشب المشمش."
+    llm = FakeLLMClient()
+    embeddings = FakeEmbeddingService(contexts=[{"question_ar": "شو نوع الصدف؟", "answer_ar": says}])
+
+    make_client(llm_client=llm, embeddings=embeddings).post("/chat", json=ASK)
+
+    system = llm.calls[0]["messages"][0]["content"]
+    assert system.index(says) < system.index("Facts from the store's owner")
+
+
+def test_the_facts_name_the_woods_of_the_store_and_no_other():
+    woods = next(line for line in FACTS.splitlines() if line.startswith("- The woods are"))
+
+    assert re.findall(r"\((.+?)\)", woods) == ["الزان", "الورد", "الليمون", "الجوز", "الزيتون"]
+    assert "and no other" in woods
 
 
 def test_a_hand_over_without_readable_arguments_is_still_one(make_client):
