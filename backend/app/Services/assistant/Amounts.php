@@ -92,6 +92,22 @@ final class Amounts
         return $amounts;
     }
 
+    /**
+     * Keep each number word separate for patterns over counts and sequences like “one two three”.
+     *
+     * @param  list<string>  $words  folded by SearchText
+     */
+    public static function withDigits(array $words): string
+    {
+        return implode(' ', array_map(function (string $word): string {
+            if ($word === 'zero' || $word === 'صفر') {
+                return '0';
+            }
+
+            return (string) (self::spelled($word)[0] ?? $word);
+        }, $words));
+    }
+
     /** Whether any money is named, with a number or without. */
     public static function namesMoney(string $text): bool
     {

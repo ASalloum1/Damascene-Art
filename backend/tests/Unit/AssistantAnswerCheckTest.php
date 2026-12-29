@@ -177,6 +177,101 @@ class AssistantAnswerCheckTest extends TestCase
         $this->assertSame('', $this->aboutTheStore()->keep($sentence));
     }
 
+    public static function privateCounts(): array
+    {
+        return self::table([
+            'متوفر لدينا ثلاثة صناديق.',
+            'لدينا 2 قطعة متوفرة.',
+            'عندنا خمس قطع فقط.',
+            'بقيت منه ثلاث قطع فقط.',
+            'We have five boxes available.',
+            'We have five wooden boxes available.',
+            'لدينا ثلاثة صناديق كبيرة متوفرة.',
+            'Two trays are available.',
+            'We have 2 pieces in stock.',
+            'Only two left.',
+        ]);
+    }
+
+    #[DataProvider('privateCounts')]
+    public function test_neither_agent_knows_the_stock_count(string $sentence): void
+    {
+        $this->assertSame('', $this->aboutTheStore()->keep($sentence));
+        $this->assertSame('', $this->aboutProducts()->keep($sentence));
+    }
+
+    public static function forbiddenStoreClaims(): array
+    {
+        return self::table([
+            'اتصل على 1234567.',
+            'Call us at 123-4567.',
+            'Call 123456.',
+            'رقم الهاتف 123456.',
+            'واتساب واحد اثنين ثلاثة أربعة خمسة ستة سبعة.',
+            'Phone one two three four five six seven.',
+            'We guarantee delivery tomorrow.',
+            'Delivery is guaranteed within three days.',
+            'Your order will arrive on Friday.',
+            'We will deliver on Tuesday.',
+            'التسليم مضمون غداً.',
+            'We will deliver in two days.',
+            'نضمن التوصيل غداً.',
+            'سيصلك الطلب خلال ثلاثة أيام.',
+            'التوصيل بكرا.',
+            'لا نضمن التوصيل اليوم لكن نضمنه غداً.',
+            'We cannot guarantee delivery today but we guarantee delivery tomorrow.',
+        ]);
+    }
+
+    #[DataProvider('forbiddenStoreClaims')]
+    public function test_a_short_phone_number_or_a_delivery_promise_loses_just_its_sentence(string $sentence): void
+    {
+        $this->assertSame('Welcome.', $this->aboutTheStore()->keep("Welcome. $sentence"));
+    }
+
+    public static function honestQuantities(): array
+    {
+        return self::table([
+            'هذا المنتج متوفر بسعر خمسة وتسعين دولاراً.',
+            'Available for $95.',
+            'This tray is available in two sizes.',
+            'هذه الصينية متوفرة بقطر 40 سم.',
+            'The set of six cups is available.',
+            'In stock for $95.',
+            'متوفر طقم من ستة فناجين.',
+            'These two products are shown here.',
+        ]);
+    }
+
+    #[DataProvider('honestQuantities')]
+    public function test_availability_is_separate_from_a_price_size_or_set(string $sentence): void
+    {
+        $this->assertSame($sentence, $this->aboutProducts()->keep($sentence));
+        $this->assertSame($sentence, AnswerCheck::aboutTheStore([], [], [95.0])->keep($sentence));
+    }
+
+    public function test_contact_and_delivery_advice_stays(): void
+    {
+        $check = AnswerCheck::aboutTheStore(['My phone is 123-4567.'], []);
+        foreach ([
+            'Your phone number is 1234567.', 'اتصل بنا على {phone}.', 'Call us within three days.',
+            'Please call with order number 7654321.', 'We cannot guarantee delivery tomorrow.',
+            'If you order today, delivery times vary.', 'The order arrived yesterday.',
+            'Tomorrow’s delivery is not guaranteed.', 'لا يمكننا ضمان التوصيل غداً.',
+            'We cannot deliver tomorrow.', 'لن يصلك غداً.',
+            'لا نضمن التوصيل غداً.', 'Delivery times vary.', 'You can return it within three days of delivery.',
+            'يتوفر خيار شحن واحد.', 'One shipping option is available.',
+        ] as $said) {
+            $this->assertSame($said, $check->keep($said));
+        }
+    }
+
+    public function test_a_short_phone_number_cannot_be_a_fragment_of_the_customers_number(): void
+    {
+        $check = AnswerCheck::aboutTheStore(['My phone is 09991234567.'], []);
+        $this->assertSame('', $check->keep('Call 1234567.'));
+    }
+
     public function test_only_the_sentence_with_the_invented_amount_goes(): void
     {
         $this->assertSame(

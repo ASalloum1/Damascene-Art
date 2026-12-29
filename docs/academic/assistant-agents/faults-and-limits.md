@@ -193,6 +193,8 @@ A customer who had just asked about shell could follow up with “Is it genuine?
 
 A product description that named oak once counted as proof for an answer and the words under a card. Now a wood must occur both in the product text and in the owner's list of five. When the description names only oak, the shop gives its own answer about wood.
 
+The conversation agent could promise delivery tomorrow or give a made-up local phone number. Both agents could disclose an invented stock count in words. The checks now recognise these forms in both languages. The first broader count check also removed the shop's advice about combining products in one cart within available stock. Tests against the knowledge base caught this in both languages, and the check was narrowed. A price, a dimension or the number of cups in a set can still stand beside availability. Different wording can still fool these patterns.
+
 ## Still to be measured
 
 - **The repairs of sections 5 to 8 with the real model,** except the false price.
