@@ -6,7 +6,7 @@
 
 ## Context
 
-A customer photographs a mosaic box with a missing part, paints over the damage, and gets a picture of the box restored. The engine that does it was written by our project colleague. It finds the pattern on the lid and continues it with plain image processing: Python with NumPy, OpenCV, SciPy and the CPU build of torch. It uses no trained model, key, internet connection or graphics card, and a picture costs nothing.
+A customer photographs a mosaic box with a missing part, paints over the damage, and gets a picture of the box restored. The engine that does it was written by our project colleague. It finds the pattern on the lid and continues it with NumPy, OpenCV, SciPy and the CPU build of torch. It can [fit a model to visible parts of that photo](../ai-services/mosaic-restore/engine/hybrid_mosaic/auto_apf.py) during a job. It needs no pre-trained weights, key, internet connection or graphics card, and a picture costs nothing.
 
 Three of its properties decide how it can be run:
 

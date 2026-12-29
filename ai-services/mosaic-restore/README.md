@@ -1,6 +1,6 @@
 # Damascene Art — Mosaic Restoration Service
 
-FastAPI service around the engine that restores the missing part of a photographed mosaic box. It takes a photo and a mask of the damage, continues the box's own pattern into the damaged area, and leaves every other pixel as it was.
+FastAPI service around the engine that proposes a repair for a photographed mosaic box. The worker widens the customer's mark a little to cover missed damage. It can therefore change pixels just outside the mark, even beyond the rim when it lays a star. The [four tests on box lids](../../docs/academic/mosaic-restoration/README.md) measured how often the worker returned a picture and how closely it followed the original.
 
 This is the Python upstream service. Laravel is its only caller. Do not call it from the browser.
 
