@@ -101,6 +101,24 @@ test('«اطلبه هكذا» fills in the form that stands open behind the wind
   expect(await pictures(browser)).toBe(0);
 });
 
+test('a guest who also asks for a person signs in from the letter until the picture has a product', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  const drawer = await openChat(screen), signIn = drawer.getByRole('link', 'سجّل الدخول');
+  const question = 'بدي احكي مع موظف عن صندوق عليه اسم ليان [picture:writing:صندوق:ليان]';
+  await send(drawer, question);
+  const card = drawer.getByRole('region', /صورة المنتج كما تريده/);
+  await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toBeVisible();
+  await expect(signIn).toHaveCount(1);
+  await expect(card.getByRole('link', 'سجّل الدخول')).toHaveCount(0);
+  await card.getByRole('button', new RegExp(`^${BOX}`)).tap();
+  await expect(card.getByRole('link', 'سجّل الدخول')).toBeVisible();
+  await expect(signIn).toHaveCount(1);
+  await expect(drawer.getByText(question)).toHaveCount(2);
+  await expect(drawer.getByRole('link', 'اتصل بنا')).toBeVisible();
+  await expect(drawer.getByRole('link', 'راسلنا على واتساب')).toBeVisible();
+});
+
 test('a guest fills the card in, signs in from it, and finds it as it was', async ({ app, browser, screen }) => {
   await browser.setViewport(PHONE);
   await usePreferences(browser, { language: 'ar', theme: 'light' });

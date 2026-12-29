@@ -8,6 +8,8 @@
 .as-order b { display: flex; align-items: baseline; gap: 8px; font-size: 1rem; font-weight: 650; color: var(--says); }
 .as-order b::before { content: ''; flex: none; inline-size: 9px; block-size: 9px; border-radius: 50%; background: currentColor; }
 .as-letter { display: grid; gap: 12px; padding: 14px 16px 16px; }
+/* The letter keeps its link until the picture card in this answer offers sign-in itself. */
+.pc:has(.as-login) + .as-products .as-letter .as-login { display: none; }
 ul + .as-letter, .as-gone + .as-letter { border-block-start: 1px solid var(--line); }
 .as-letter h3 { font: 500 0.9375rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); }
 .as-letter > p { padding-inline-start: 12px; border-inline-start: 3px solid var(--says); font-size: 1.0625rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
