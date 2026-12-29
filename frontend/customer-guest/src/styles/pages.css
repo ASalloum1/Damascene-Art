@@ -69,9 +69,9 @@
 @media (min-width: 901px) { .shelf-head .kind-menu ul { inset-inline: auto 0; } }
 .shelf h2, .closing h2, .said h2, .reviews h2, .similar h2 { font-size: clamp(2.5rem, 5vw, 4.75rem); }
 .shelf .grid { inline-size: 100%; }
-.film-band { position: relative; background: #0f0907; color: oklch(0.955 0.014 75); --ink: oklch(0.955 0.014 75); display: grid; }
+.film-band { --ground: #0f0907; --ink: oklch(0.955 0.014 75); position: relative; background: var(--ground); color: var(--ink); display: grid; }
 .film { position: relative; }
-.film video { inline-size: 100%; block-size: min(56.25vw, 92svh); object-fit: cover; background: #0f0907; }
+.film video { inline-size: 100%; block-size: min(56.25vw, 92svh); object-fit: cover; background: var(--ground); }
 .film::before { content: ''; position: absolute; inset: 0 0 auto; block-size: 46%; background: linear-gradient(oklch(0.12 0.02 45 / 0.86), transparent); z-index: 1; pointer-events: none; }
 .film-button { position: absolute; inset-block-end: 24px; inset-inline-end: var(--gutter); inline-size: 52px; block-size: 52px; border-radius: 50%; display: grid; place-items: center; background: oklch(0.15 0.02 45 / 0.72); color: var(--ink); }
 .film-band > p { position: absolute; z-index: 2; inset-block-start: clamp(28px, 5vw, 72px); inset-inline-start: var(--gutter); max-inline-size: 20em; font: 700 clamp(1.625rem, 2.9vw, 2.625rem)/1.45 var(--display); }

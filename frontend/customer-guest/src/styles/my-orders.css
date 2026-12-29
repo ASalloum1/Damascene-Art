@@ -32,9 +32,10 @@
 /* The paper of the order and what else there is to say */
 .mo-rest { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); align-items: start; padding-block-end: clamp(72px, 9vw, 128px); }
 .mo-paper { grid-area: 1 / 2; position: relative; z-index: 1; margin-block-start: clamp(-150px, -9vw, -64px); margin-inline: clamp(16px, 3vw, 48px) var(--gutter); filter: drop-shadow(0 18px 22px oklch(0.2 0.05 30 / 0.34)); }
-.mo-paper > div { --paper: oklch(0.985 0.006 78); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; justify-items: start; padding: clamp(22px, 2.6vw, 40px); padding-block-end: clamp(40px, 4vw, 58px); background: var(--paper); color: oklch(0.245 0.055 14); --ink: oklch(0.245 0.055 14); --soft: oklch(0.36 0.04 20); --line: oklch(0.245 0.055 14 / 0.24);
+.mo-paper > div { --paper: oklch(0.985 0.006 78); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; justify-items: start; padding: clamp(22px, 2.6vw, 40px); padding-block-end: clamp(40px, 4vw, 58px); background: var(--paper); color: var(--ink); --ink: oklch(0.245 0.055 14); --soft: oklch(0.36 0.04 20); --line: oklch(0.245 0.055 14 / 0.24);
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 28px 14px repeat-x; }
-[data-theme='dark'] .mo-paper > div { --paper: oklch(0.9 0.02 78); }
+/* Keep the product colour on hover in daylight. At night only the paper is light enough. */
+[data-theme='dark'] .mo-paper > div { --paper: oklch(0.9 0.02 78); --ground: var(--paper); }
 .mo-paper > div > :is(header, ul, dl) { inline-size: 100%; }
 .mo-paper header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px; font-size: 1.0625rem; }
 .mo-paper header p { font-size: 1.3125rem; font-weight: 700; }
