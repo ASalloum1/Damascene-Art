@@ -742,7 +742,7 @@ Configuration in `backend/.env`:
 | Variable | Meaning |
 | --- | --- |
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
-| `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
+| `CHATBOT_API_KEY` | Must match the service's `API_KEY`. The chatbot requires both its shared key and its model key at startup ([ADR 0028](../decisions/0028-chatbot-refuses-to-start-without-its-keys.md)). |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
 | `CHATBOT_AGENTS` | Optional, default `products,orders,person,picture`: the agents that may answer, separated by commas. |
 | `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
