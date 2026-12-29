@@ -1,0 +1,91 @@
+/* About us. The words flow around the vase (about/room.ts): `ab-gap` is the empty float that takes its outline. */
+.ab-room { padding: clamp(18px, 3svh, 36px) var(--gutter) clamp(56px, 7vw, 96px); overflow: clip; }
+.ab-room-in { --one: 0; --vase: clamp(300px, min(30.5vw, 54svh), 520px); --head: clamp(60px, min(9.6vw, 17svh), 168px); position: relative; min-block-size: calc(var(--vase) * 1.427 + 40px); opacity: 0; transition: opacity 240ms ease; }
+.ab-room[data-ready] .ab-room-in { opacity: 1; }
+:lang(en) .ab-room-in { --head: clamp(44px, min(6.1vw, 13svh), 108px); }
+:lang(en) .ab-room h1 { line-height: 1.25; padding-block: 0.2em 0.3em; }
+.ab-room h1 { display: flex; font-size: min(var(--head), var(--fit, 62.4375rem)); line-height: 1.42; white-space: nowrap; padding-block-end: 0.16em; }
+.ab-room h1 span { position: relative; transition: transform 380ms var(--ease-in-out); }
+.ab-room h1 span + span { margin-inline-start: 0.24em; }
+.ab-text { display: grid; grid-template-columns: 1fr 1fr; justify-content: space-between; font-size: clamp(1.1875rem, 1.5vw, 1.4375rem); line-height: 1.85; }
+.ab-text > div { min-inline-size: 0; }
+.ab-text p + p { margin-block-start: 0.7em; }
+.ab-text p { text-wrap: wrap; }
+.ab-gap { inline-size: 100%; pointer-events: none; }
+.ab-gap-one { display: none; }
+.ab-try { font-weight: 700; }
+.ab-vase { position: absolute; left: 0; top: 0; inline-size: var(--vase); cursor: grab; touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
+.ab-vase img { inline-size: 100%; block-size: auto; aspect-ratio: 548 / 782; pointer-events: none; filter: drop-shadow(22px 34px 26px oklch(0.2 0.05 30 / 0.5)); transition: filter 220ms ease, scale 220ms var(--ease-out); }
+.ab-vase[data-held] { cursor: grabbing; }
+.ab-vase[data-held] img { scale: 1.015; }
+.ab-vase:focus-visible { outline-offset: 6px; border-radius: 24px; }
+
+/* How it is made: the box lies on its linen, and the sentence is written on the same cloth. */
+.ab-made.ground { --l: 0.7; --c: 0.062; --h: 62; --ink-h: 40; --ground: #ae8763; --ink: oklch(0.21 0.045 40); --soft: oklch(0.25 0.05 40); }
+.ab-made { position: relative; min-block-size: min(56.25vw, 100svh); display: grid; align-items: center; background-image: none; background-color: var(--ground); color: var(--ink); overflow: clip; }
+.ab-made-photo { position: absolute; inset: 0; }
+.ab-made-photo :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 0 60%; }
+/* One light for each step. The rest of the box goes dark, the cloth under the words does not. `ab-lights` lies exactly on the wide photo, also where the window cuts it. */
+.ab-made-photo { container-type: size; }
+.ab-lights { position: absolute; left: 0; top: 60%; translate: 0 -60%; inline-size: max(100cqw, 177.78cqh); aspect-ratio: 1664 / 936; pointer-events: none; }
+.ab-lights i { position: absolute; inset: 0; opacity: 0; transition: opacity 320ms ease; background: radial-gradient(calc(var(--w) * 1.25%) calc(var(--h) * 1.25%) at calc(var(--x) * 1%) calc(var(--y) * 1%), transparent 74%, oklch(0.13 0.03 45 / 0.72) 100%); mask-image: linear-gradient(to right, #000 45%, transparent 54%); }
+.ab-lights [data-on] { opacity: 1; }
+.ab-made-words { position: relative; isolation: isolate; justify-self: end; inline-size: 45.5%; padding: 56px var(--gutter) 56px 0; direction: ltr; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 2.4vw, 34px); }
+[dir='rtl'] .ab-made { direction: ltr; }
+[dir='rtl'] .ab-made-words { direction: rtl; }
+.ab-made h2 { font-size: clamp(1.6875rem, 2.7vw, 2.625rem); }
+.ab-verbs { font: 700 clamp(min(2.3125rem, 11vw), 4.5vw, 4.625rem)/1.72 var(--display); }
+:lang(en) .ab-verbs { font-size: clamp(min(2.0625rem, 9vw), 3.7vw, 3.875rem); line-height: 1.42; }
+.ab-verbs button { font: inherit; position: relative; padding-inline: 1px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.32em; border-radius: 6px; }
+.ab-verbs > span > span { white-space: nowrap; }
+/* The pressed word is lit like the box. */
+.ab-verbs button::before { content: ''; position: absolute; z-index: -1; inset: -0.3em -0.55em -0.35em; background: radial-gradient(closest-side, oklch(0.95 0.05 82 / 0.95) 30%, oklch(0.93 0.05 80 / 0)); opacity: 0; transition: opacity 320ms ease; pointer-events: none; }
+.ab-verbs [aria-pressed='true']::before { opacity: 1; }
+.ab-verbs [aria-pressed='true'] { text-decoration-thickness: 5px; }
+@media (hover: hover) and (pointer: fine) { .ab-verbs button:hover { text-decoration-thickness: 4px; } }
+.ab-say { min-block-size: 3.4em; max-inline-size: 36ch; font-size: clamp(1.1875rem, 1.5vw, 1.625rem); font-weight: 550; }
+
+/* The door: the photo has its own daylight in both themes. */
+.ab-door { --ground: #2c1a15; --ink: oklch(0.965 0.014 75); --fill: oklch(0.955 0.02 75); --on-fill: oklch(0.24 0.06 25); position: relative; display: grid; align-items: center; min-block-size: min(56.25vw, 100svh); color: var(--ink); background: var(--ground); overflow: clip; }
+.ab-door picture, .ab-door img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 100% 40%; }
+.ab-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, oklch(0.19 0.045 30 / 0.93) 14%, oklch(0.19 0.045 30 / 0.78) 30%, transparent 56%); }
+.ab-door-words { position: relative; z-index: 1; justify-self: start; inline-size: 41%; padding: 56px 0 56px var(--gutter); display: grid; justify-items: start; gap: 18px; direction: ltr; }
+[dir='rtl'] .ab-door { direction: ltr; }
+[dir='rtl'] .ab-door-words { direction: rtl; padding-inline: 0 var(--gutter); }
+.ab-door h2 { font-size: clamp(3rem, 6.4vw, 6.5rem); }
+.ab-door-words > p { font-size: clamp(1.0625rem, 1.3vw, 1.25rem); }
+.ab-door ul { display: grid; gap: 14px; margin-block: 8px 12px; }
+.ab-door li { display: grid; }
+.ab-door li strong { font: 700 clamp(1.625rem, 2.3vw, 2.25rem)/1.45 var(--display); }
+.ab-door li span { font-size: 1.0625rem; }
+.ab-door [data-many] { grid-template-columns: 1fr 1fr; }
+.ab-far { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.ab-far a { display: inline-flex; align-items: center; min-block-size: 3rem; font-weight: 650; }
+.ab-go { margin-block: 1.1em; }
+:where(.ab-go) .outline { background: var(--ground); }
+
+@media (max-width: 900px) {
+  /* One column. The vase stands half out of the screen, and the heading makes room for it too. */
+  .ab-room-in { --one: 1; --vase: min(76vw, 440px); --head: clamp(46px, 15.4vw, 104px); min-block-size: 0; }
+  :lang(en) .ab-room-in { --head: clamp(36px, 11vw, 76px); }
+  .ab-room h1 { display: block; white-space: normal; line-height: 1.3; padding-block-end: 12px; }
+  .ab-room h1 span { display: block; }
+  .ab-room h1 span + span { margin: 0; }
+  .ab-gap { display: none; }
+  .ab-gap-one { display: block; }
+  .ab-text { display: block; font-size: 1.125rem; line-height: 1.8; }
+  .ab-text > div + div { margin-block-start: 0.7em; }
+  .ab-vase img { filter: drop-shadow(10px 20px 16px oklch(0.2 0.05 30 / 0.5)); }
+  .ab-made { display: block; min-block-size: 0; }
+  .ab-made-photo { position: relative; aspect-ratio: 860 / 896; mask-image: linear-gradient(#000 82%, transparent); }
+  /* The phone crop starts 40 pixels down the wide photo and shows 860 of its 1664 pixels. */
+  .ab-lights { inline-size: 193.49%; top: -4.464%; translate: none; }
+  .ab-lights i { mask-image: none; }
+  .ab-made-words { inline-size: auto; padding: 4px var(--gutter) 64px; }
+  .ab-door { display: block; }
+  .ab-door picture, .ab-door img { position: static; block-size: auto; }
+  .ab-door::after { content: none; }
+  .ab-door picture { display: block; mask-image: linear-gradient(#000 78%, transparent); }
+  .ab-door-words { inline-size: auto; padding: 0 var(--gutter) 64px; margin-block-start: -34px; }
+  [dir='rtl'] .ab-door-words { padding-inline: var(--gutter); }
+}

@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Exceptions\UnreadableGalleryImageException;
 use App\Models\ProductImage;
+use App\Services\customers\ProductShapeRanking;
 use App\Services\shared\GalleryImageReader;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +24,11 @@ class SyncProductImagesToVisualSearch extends Command
 
     private const MAX_INDEX_REQUEST_TIMEOUT_SECONDS = 120;
 
-    protected $signature = 'product-images:sync-visual-search {--limit=100 : Maximum pending gallery changes to process}';
+    private const RETRY = 75;
+
+    protected $signature = 'product-images:sync-visual-search
+        {--limit=100 : Maximum pending gallery changes to process}
+        {--require-complete : Require an inventory and an empty outbox. Exit 75 if another batch is needed}';
 
     protected $description = 'Synchronize product gallery images with the visual-search index';
 
@@ -40,7 +46,25 @@ class SyncProductImagesToVisualSearch extends Command
             return self::INVALID;
         }
 
+        $requireComplete = $this->option('require-complete');
+        $inventoryRead = false;
         $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
+        if ($serviceUrl !== '') {
+            try {
+                $inventoryRead = Cache::lock(self::LOCK_NAME, self::LOCK_LEASE_SECONDS)->block(2, fn () => $this->queueWhatTheIndexLacks($serviceUrl));
+            } catch (LockTimeoutException) {
+                if ($requireComplete) {
+                    $this->comment('Another visual-search synchronization is running.');
+
+                    return self::RETRY;
+                }
+            }
+        }
+        if ($requireComplete && ! $inventoryRead) {
+            $this->error('Could not read the visual-search inventory.');
+
+            return self::FAILURE;
+        }
         $failed = 0;
         $processed = 0;
         /** @var array<int, int> $skipped gallery images left pending for the next run */
@@ -62,6 +86,8 @@ class SyncProductImagesToVisualSearch extends Command
                     ->orderBy('id')
                     ->first();
                 if (! $change) {
+                    ProductShapeRanking::indexIsFull();
+
                     break;
                 }
                 $processed++;
@@ -138,6 +164,11 @@ class SyncProductImagesToVisualSearch extends Command
                     ->where('revision', $change->revision)
                     ->where('action', $change->action)
                     ->delete();
+
+                // At the batch limit there is no next iteration to notice an empty outbox.
+                if ($processed === $limit && ! DB::table('product_image_visual_search_outbox')->exists()) {
+                    ProductShapeRanking::indexIsFull();
+                }
             } finally {
                 $lock->release();
             }
@@ -149,7 +180,56 @@ class SyncProductImagesToVisualSearch extends Command
             return self::FAILURE;
         }
 
+        if ($requireComplete && DB::table('product_image_visual_search_outbox')->exists()) {
+            $this->comment('Gallery changes are still pending.');
+
+            return self::RETRY;
+        }
+
         return self::SUCCESS;
+    }
+
+    /**
+     * A photo leaves the outbox once the index has it. The index can lose it later: it starts empty when photos are
+     * prepared for the model in another way (ADR 0069), and its files can be deleted or belong to another database.
+     */
+    private function queueWhatTheIndexLacks(string $serviceUrl): bool
+    {
+        try {
+            $response = $this->visualSearchClient()->get($serviceUrl.'/api/v1/index/items');
+        } catch (Throwable $exception) {
+            Log::warning('SyncProductImagesToVisualSearch could not learn which photos the index has.', ['exception' => $exception::class]);
+
+            return false;
+        }
+        $indexed = $response->json('items');
+        if (! $response->successful() || ! is_array($indexed) || ! array_is_list($indexed)) {
+            Log::warning('SyncProductImagesToVisualSearch could not learn which photos the index has.', ['status' => $response->status()]);
+
+            return false;
+        }
+
+        $missing = DB::table('product_images')
+            ->whereNotIn('id', DB::table('product_image_visual_search_outbox')->select('product_image_id'))
+            ->orderBy('id')
+            ->pluck('id')
+            ->diff($indexed);
+        if ($missing->isEmpty()) {
+            return true;
+        }
+
+        $this->comment("The index lacks {$missing->count()} photo(s). They are sent again.");
+        ProductShapeRanking::indexIsBeingFilled();
+        // The seconds of the clock are later than every number these photos had (ADR 0022).
+        DB::table('product_image_visual_search_outbox')->insertOrIgnore($missing->map(fn (int $id): array => [
+            'product_image_id' => $id,
+            'revision' => time(),
+            'action' => 'upsert',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->values()->all());
+
+        return true;
     }
 
     /** Return null when an upsert became a delete before delivery. */

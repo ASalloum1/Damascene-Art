@@ -1,0 +1,23 @@
+/* Marking a piece on the customer's photo (src/seek/MarkPiece.tsx): the photo on the ground of the large pictures (pages.css), and a frame on it. */
+.mark-piece { --fill: #fffaf0; --on-fill: #3b1218; }
+.mark-piece[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.mark-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(8px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left)); }
+.mark-top h2 { font: 600 1.25rem/1.5 var(--text); letter-spacing: 0; }
+.mark-top .icon { flex: none; margin-inline-end: -12px; }
+.mark-do { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 26px; padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
+.mark-do .link { justify-content: center; margin-block: 0; }
+.mark-stage { position: relative; margin-inline: 20px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mark-stage > * { position: absolute; }
+.mark-photo { overflow: hidden; border-radius: 4px; }
+.mark-photo > img { inline-size: 100%; block-size: 100%; }
+/* What is outside the frame is darker. */
+.mark-photo > span { position: absolute; border-radius: 6px; box-shadow: 0 0 0 200vmax rgb(12 6 5 / 0.5); }
+.mark-stage > button { touch-action: none; outline: none; }
+.mark-stage > [data-grip='all'] { cursor: move; }
+.mark-stage > button:not([data-grip='all']) { inline-size: 48px; block-size: 48px; cursor: nwse-resize; }
+.mark-stage > :is([data-grip='1'], [data-grip='3']) { cursor: nesw-resize; }
+.mark-frame { pointer-events: none; border-radius: 6px; }
+/* The keyboard: a line around the frame that moves, or around the corner that does. */
+.mark-stage:has([data-grip='all']:focus-visible) .mark-frame { outline: 2px solid var(--fill); outline-offset: 9px; }
+.mark-stage:has([data-grip='0']:focus-visible) i:nth-child(1), .mark-stage:has([data-grip='1']:focus-visible) i:nth-child(2), .mark-stage:has([data-grip='2']:focus-visible) i:nth-child(3), .mark-stage:has([data-grip='3']:focus-visible) i:nth-child(4) { outline: 2px solid var(--fill); outline-offset: 5px; }
+@media (max-width: 700px) { .mark-stage { margin-inline: 0; } }

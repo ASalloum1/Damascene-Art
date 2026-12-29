@@ -1,0 +1,79 @@
+/* Searching by a photo (src/seek/PhotoSearch.tsx): the customer's photo and the closest product, joined along the cut edge of the shop. */
+.ph { padding: clamp(8px, 2.4svh, 28px) var(--gutter) clamp(36px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 88px); align-items: center; }
+.ph[data-over] { outline: 3px solid var(--ink); outline-offset: -8px; }
+.ph-pair { inline-size: min(100%, 78svh * 1.6); aspect-ratio: 8 / 5; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.ph-own { grid-area: 1 / 1; z-index: 1; min-inline-size: 0; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.9) calc(c * 1.2) h); background-blend-mode: soft-light; clip-path: polygon(0 0, 95% 0%, 100% 6.25%, 95% 12.5%, 100% 18.75%, 95% 25%, 100% 31.25%, 95% 37.5%, 100% 43.75%, 95% 50%, 100% 56.25%, 95% 62.5%, 100% 68.75%, 95% 75%, 100% 81.25%, 95% 87.5%, 100% 93.75%, 95% 100%, 0 100%); }
+[dir='rtl'] .ph-own { clip-path: polygon(5% 0, 100% 0, 100% 100%, 5% 100%, 0% 93.75%, 5% 87.5%, 0% 81.25%, 5% 75%, 0% 68.75%, 5% 62.5%, 0% 56.25%, 5% 50%, 0% 43.75%, 5% 37.5%, 0% 31.25%, 5% 25%, 0% 18.75%, 5% 12.5%, 0% 6.25%, 5% 0%); }
+[data-theme='dark'] .ph-own { background-color: oklch(from var(--ground) calc(l * 1.35) c h); }
+.ph-own { position: relative; display: grid; place-items: center; container-type: size; overflow: clip; }
+.ph-own .carved { font: 700 clamp(1.75rem, 21cqi, 6rem)/1.6 var(--display); padding-inline: 0.2em; }
+.ph-own img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+/* A piece that was marked: the photo comes so close that the frame and a little around it fill the half, and still covers all of it where it can. The numbers are parts of the photo's width. */
+.ph-own { --middle: 47.5cqw; --level: 45cqh; --tall: 62cqh; }
+[dir='rtl'] .ph-own { --middle: 52.5cqw; }
+.ph-own[data-marked] > :is(img, .frame-marks) {
+  --size: max(min(var(--tall) / var(--high), 70cqw / var(--wide)), min(max(100cqw, 100cqh / var(--low)), 86cqh / var(--high), 90cqw / var(--wide)));
+  --x: clamp(min(0px, 100cqw - var(--size)), var(--middle) - (var(--left) + var(--wide) / 2) * var(--size), max(0px, 100cqw - var(--size)));
+  --y: clamp(min(0px, 100cqh - var(--low) * var(--size)), var(--level) - (var(--top) + var(--high) / 2) * var(--size), max(0px, 100cqh - var(--low) * var(--size)));
+  position: absolute; left: var(--x); top: var(--y);
+}
+.ph-own[data-marked] > img { inline-size: var(--size); block-size: calc(var(--low) * var(--size)); max-inline-size: none; }
+.ph-own[data-marked] > .frame-marks { left: calc(var(--x) + var(--left) * var(--size)); top: calc(var(--y) + var(--top) * var(--size)); inline-size: calc(var(--wide) * var(--size)); block-size: calc(var(--high) * var(--size)); }
+.frame-marks { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.frame-marks i { position: absolute; inline-size: min(var(--mark, 26px), 45%); block-size: min(var(--mark, 26px), 45%); border: var(--stroke, 4px) solid #fffaf0; filter: drop-shadow(0 0 2px rgb(20 5 5 / 0.9)); }
+.frame-marks i:nth-child(1) { left: calc(-1 * var(--out-left, 5px)); top: calc(-1 * var(--out-top, 5px)); border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.frame-marks i:nth-child(2) { right: calc(-1 * var(--out-right, 5px)); top: calc(-1 * var(--out-top, 5px)); border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.frame-marks i:nth-child(3) { right: calc(-1 * var(--out-right, 5px)); bottom: calc(-1 * var(--out-bottom, 5px)); border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+.frame-marks i:nth-child(4) { left: calc(-1 * var(--out-left, 5px)); bottom: calc(-1 * var(--out-bottom, 5px)); border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.ph-mark { position: absolute; inset-inline-start: 16px; inset-block-end: 16px; display: inline-flex; align-items: center; gap: 10px; min-block-size: 48px; padding-inline: 20px; border-radius: 24px; background: var(--raised); color: var(--ink); font-weight: 650; box-shadow: 0 8px 22px -10px oklch(0.12 0.04 20 / 0.8); transition: transform 160ms var(--ease-out); }
+.ph-mark:active { transform: scale(0.97); }
+.ph-mark svg { inline-size: 22px; block-size: 22px; }
+@media (hover: hover) and (pointer: fine) { .ph-mark:hover { background: var(--ink); color: var(--ground); } }
+.ph-ours { grid-area: 1 / 2; position: relative; margin-inline-start: -5%; overflow: clip; }
+.ph-ours .relief { aspect-ratio: auto; block-size: 100%; }
+.ph-light { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.3) 50%, transparent 65%); transform: translateX(-100%); animation: ph-light 2.2s var(--ease-in-out) infinite; }
+/* The picture of a match is a button that shows it large, and its mark stands where a card has its heart. */
+.ph-large { position: relative; display: grid; inline-size: 100%; cursor: zoom-in; }
+.ph-ours .ph-large { position: absolute; inset: 0; outline-offset: -6px; }
+.ph-large > span { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: 0 4px 14px -6px oklch(0.12 0.04 20 / 0.6); }
+@media (hover: hover) and (pointer: fine) { .ph-large > span svg { transition: transform 200ms var(--ease-out); } .ph-large:hover > span svg { transform: scale(1.1); } }
+@keyframes ph-light { to { transform: translateX(100%); } }
+.ph-words { display: grid; gap: 20px; justify-items: start; min-inline-size: 0; }
+.ph-words h1 { font-size: clamp(2.5rem, min(5.2vw, 11svh), 5.5rem); outline: none; overflow-wrap: anywhere; }
+.ph:not([data-is='idle']) .ph-words h1 { font-size: clamp(2rem, min(3.6vw, 8svh), 3.5rem); }
+.ph-lead { font-size: 1.25rem; max-inline-size: 38ch; }
+.ph-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.ph-camera { display: none; }
+@media (pointer: coarse) { .ph-camera { display: inline-flex; } }
+.ph-closest { display: grid; gap: 4px; }
+.ph-name { font-size: 1.5rem; font-weight: 650; line-height: 1.45; }
+.ph-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 22px; font-size: 1.1875rem; }
+.ph-facts strong { font-size: 1.75rem; }
+
+/* The others stand on one floor, smaller the farther they are from the photo. */
+.ph-others { padding: 0 var(--gutter) clamp(32px, 5vw, 72px); display: grid; gap: 24px; }
+.ph-others h2 { font-size: clamp(1.875rem, 3vw, 2.75rem); outline: none; scroll-margin-block: 24px; }
+.ph-others ul + h2 { margin-block-start: clamp(16px, 3.4vw, 48px); }
+.ph-others ul { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px clamp(16px, 2vw, 32px); transition: opacity 200ms ease; }
+.ph-others ul[data-wait] { opacity: 0.5; }
+.ph-others li { inline-size: calc(17.5rem - var(--far) * 0.95rem); max-inline-size: 100%; }
+.ph-others a { --field: 4px -8px -6px; --round: 10px; display: grid; padding-block-start: 10px; text-decoration: none; line-height: 1.5; }
+.ph-others img { inline-size: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
+.ph-others strong { font-weight: 650; block-size: 3em; overflow: hidden; }
+.ph-others a > span { font-size: 1.1875rem; font-weight: 700; }
+.ph-others small { font-size: 1rem; color: var(--soft); }
+.ph-others nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; font-weight: 600; }
+@media (max-width: 900px) {
+  .ph { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .ph[data-is='idle'] .ph-words { order: -1; }
+  .ph-pair { inline-size: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter)); }
+  /* Over the button. */
+  .ph-own { --level: 38cqh; --tall: 50cqh; }
+  .ph-mark { inset-inline-start: 10px; inset-block-end: 10px; padding-inline: 14px; gap: 8px; }
+  .frame-marks { --mark: 18px; --stroke: 3px; }
+  .ph-do > :is(.solid, .outline) { flex: 1 1 100%; }
+  .ph-others ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(8rem, 100%), 40%), 1fr)); align-items: start; gap: 26px 12px; }
+  .ph-others li { inline-size: auto; }
+  .ph-others strong { block-size: auto; min-block-size: 3em; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) { .ph-light { display: none; } }

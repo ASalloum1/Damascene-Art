@@ -14,11 +14,12 @@ failed=0
 step() { printf 'pre-commit: %s\n' "$1"; }
 problem() { printf 'pre-commit: %s\n' "$1" >&2; failed=1; }
 
-# Each frontend app: ESLint with the app's own config, as its npm run lint runs it.
+# Each frontend app: ESLint with the app's own config, as its npm run lint runs it. An app
+# written in TypeScript is type-checked too, as a whole, because a type reaches other files.
 for app in frontend/Admin-panel frontend/customer-guest frontend/store-manager-dashboard; do
   files=()
   for file in "${staged[@]}"; do
-    case "$file" in "$app"/*.js | "$app"/*.jsx | "$app"/*.mjs | "$app"/*.cjs) files+=("${file#"$app"/}") ;; esac
+    case "$file" in "$app"/*.js | "$app"/*.jsx | "$app"/*.mjs | "$app"/*.cjs | "$app"/*.ts | "$app"/*.tsx) files+=("${file#"$app"/}") ;; esac
   done
   (( ${#files[@]} )) || continue
   if [[ ! -x $app/node_modules/.bin/eslint ]]; then
@@ -27,6 +28,10 @@ for app in frontend/Admin-panel frontend/customer-guest frontend/store-manager-d
   fi
   step "eslint in $app"
   (cd "$app" && node_modules/.bin/eslint --no-warn-ignored "${files[@]}") || problem "eslint found problems in $app"
+  if [[ -f $app/tsconfig.json ]]; then
+    step "tsc in $app"
+    (cd "$app" && node_modules/.bin/tsc --noEmit) || problem "tsc found problems in $app"
+  fi
 done
 
 # Backend: Pint's Laravel preset, as composer lint runs it.

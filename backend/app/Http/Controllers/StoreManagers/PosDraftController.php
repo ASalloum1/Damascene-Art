@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\Auth\PortalActorAccess;
+use App\Services\backoffice\BranchTrading;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\PosCouponService;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ class PosDraftController extends Controller
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($storeId);
+            BranchTrading::lock($storeId);
             $draft = DB::table('pos_drafts')->where('store_id', $storeId)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && in_array($draft->state, ['review', 'receipt'], true) && now()->lt($draft->lease_expires_at)
@@ -55,7 +56,7 @@ class PosDraftController extends Controller
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId, $coupons): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($storeId);
+            BranchTrading::lock($storeId);
             $draft = DB::table('pos_drafts')->where('store_id', $storeId)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && $draft->state === 'editing' && now()->lt($draft->lease_expires_at), 409);
@@ -73,7 +74,7 @@ class PosDraftController extends Controller
         abort_unless($store instanceof Store, 403);
         $sale = DB::transaction(function () use ($request, $data, $store): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($store->id);
+            BranchTrading::lock($store->id);
             $draft = DB::table('pos_drafts')->where('store_id', $store->id)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && (int) $draft->revision === (int) $data['revision']
@@ -114,7 +115,7 @@ class PosDraftController extends Controller
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($storeId);
+            BranchTrading::lock($storeId);
             $draft = DB::table('pos_drafts')->where('store_id', $storeId)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && $draft->state === 'editing' && now()->lt($draft->lease_expires_at) && (int) $draft->revision === (int) $data['revision'], 409);
@@ -133,7 +134,7 @@ class PosDraftController extends Controller
         abort_unless($store instanceof Store, 403);
         $result = DB::transaction(function () use ($request, $data, $store): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($store->id);
+            BranchTrading::lock($store->id);
             $draft = DB::table('pos_drafts')->where('store_id', $store->id)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && $draft->state === 'editing' && now()->lt($draft->lease_expires_at) && (int) $draft->revision === (int) $data['revision'], 409);
@@ -167,7 +168,7 @@ class PosDraftController extends Controller
         abort_unless($store instanceof Store, 403);
         $result = DB::transaction(function () use ($request, $data, $store, $id): array {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($store->id);
+            BranchTrading::lock($store->id);
             $draft = DB::table('pos_drafts')->where('store_id', $store->id)->first();
             abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
                 && $draft->state === 'editing' && $draft->phone_ready && now()->lt($draft->lease_expires_at), 409, 'POS is not ready.');
@@ -219,7 +220,7 @@ class PosDraftController extends Controller
         abort_unless($storeId, 403);
         $draft = DB::transaction(function () use ($request, $data, $storeId): object {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($storeId);
+            BranchTrading::lock($storeId);
             $draft = DB::table('pos_drafts')->where('store_id', $storeId)->first();
             $sameOwner = $draft && $draft->session_id === $request->session()->getId()
                 && $draft->tab_id === $data['tab_id'] && (int) $draft->user_id === (int) $request->user()->id;
@@ -283,7 +284,7 @@ class PosDraftController extends Controller
         abort_unless($storeId, 403);
         DB::transaction(function () use ($request, $data, $storeId): void {
             app(EnsurePortalGrant::class)->insideTransaction($request);
-            $this->lockStore($storeId);
+            BranchTrading::lock($storeId, release: true);
             $draft = DB::table('pos_drafts')->where('store_id', $storeId)->where('session_id', $request->session()->getId())
                 ->where('tab_id', $data['tab_id'])->first();
             abort_unless($draft, 409);
@@ -291,15 +292,5 @@ class PosDraftController extends Controller
         });
 
         return response()->noContent();
-    }
-
-    private function lockStore(int $storeId): void
-    {
-        $store = DB::table('stores')->where('id', $storeId);
-        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
-            $store->update(['id' => DB::raw('id')]);
-        } else {
-            $store->lockForUpdate()->first();
-        }
     }
 }

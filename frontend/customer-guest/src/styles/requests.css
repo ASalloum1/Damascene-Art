@@ -1,0 +1,10 @@
+.rq-photo-box { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 18px; min-block-size: 104px; padding: 12px 18px; border: 1.5px dashed var(--edge); border-radius: 10px; cursor: pointer; }
+.rq-photo-box[data-chosen] { border-style: solid; background: var(--raised); }
+.rq-photo-box:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.rq-photo-box:has([aria-invalid]) { border: 2px solid var(--bad); }
+.rq-photo-box > svg { justify-self: center; inline-size: 32px; block-size: 32px; }
+.rq-photo-box img { inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 6px; }
+.rq-photo-words { grid-column: 2; display: grid; gap: 2px; min-inline-size: 0; }
+.rq-photo-words strong { font-weight: 650; overflow-wrap: anywhere; }
+.rq-photo-words > span { font-size: 16px; color: var(--soft); }
+.rq-photo-off { justify-self: start; margin-block: 0; }

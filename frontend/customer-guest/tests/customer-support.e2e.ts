@@ -1,771 +1,478 @@
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import type { App, Screen } from 'e2e';
+import { signInAs } from './support/account.ts';
+import { openMenu, readIn } from './support/header.ts';
+import { hearsChannel, watchChannels } from './support/live.ts';
+import { expectLimitHint } from './support/order-limit-hint.ts';
+import { productLink } from './support/shop.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
-import { toast } from './support/toast.ts';
+import { toasts, trouble } from './support/toast.ts';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
 
-// Header B owns both preferences. Load the saved values directly for the contrast checks.
-async function usePreferences(browser, preferences: { language?: 'ar' | 'en'; theme?: 'system' | 'light' | 'dark' }) {
-  await browser.evaluate((saved) => {
-    for (const [name, value] of Object.entries(saved)) localStorage.setItem(`damascene.auth.customer.${name}.v1`, value as string);
-  }, preferences);
-  await browser.reload();
-}
+const SERVER_AR = 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', SERVER_EN = 'Something went wrong on the server. Try again shortly.';
+const LONG_AR = 'الموضوع طويل جداً، اختصره ثم أعد المحاولة.', LONG_EN = 'The subject is too long. Shorten it and try again.';
 
-async function expectNoPreferenceControls(screen) {
-  const main = screen.getByRole('main');
-  for (const name of ['اللغة', 'المظهر', 'Language', 'Appearance']) await expect(main.getByLabel(name, { exact: true })).toHaveCount(0);
-}
-
-/** Resolves once the page has subscribed to a private channel that starts with `prefix`. */
-async function expectSubscribed(browser, prefix: string) {
-  await expect.poll(() => browser.evaluate((wanted: string) => {
-    type PusherChannel = { name: string; subscribed: boolean };
-    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
-    return (pusher?.instances ?? []).some((client) => client.allChannels()
-      .some((channel) => channel.name.startsWith(wanted) && channel.subscribed));
-  }, prefix), { timeout: 10_000, message: `never subscribed to ${prefix}` }).toBe(true);
-}
-
-test('registered customer submits Contact Us with private image, receives live Support Team reply, auto-reopens closed thread, and passes AR/EN dark 390x844 checks', async ({ app, browser, screen }) => {
-  const customer = credentials.user('customer');
-  const admin = credentials.user('admin');
-  const adminSeedPassword = process.env.E2E_USER_ADMIN_PASSWORD || 'password123';
-
-  // 0. Guest Contact Us dark-mode primary Sign in button contrast (normal + hover across explicit dark, system dark, explicit light under dark OS) + closed drawer hidden in EN.
-  await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/contact');
-  await expect(screen.getByRole('button', /تسجيل الدخول/)).toBeVisible({ timeout: 15_000 });
-  await expectNoPreferenceControls(screen);
-  await usePreferences(browser, { language: 'en' });
-  await expect(screen.getByRole('button', 'Sign in')).toBeVisible({ timeout: 15_000 });
-
-  const measurePrimaryBtnContrast = async (btnLabel: string) => {
-    const btn = screen.getByRole('button', btnLabel);
-    await expect(btn).toBeVisible({ timeout: 5_000 });
-    const rest = await browser.evaluate((label) => {
-      const parseRgb = (s: string) => {
-        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
-      };
-      const lum = ([r, g, b]: number[]) => {
-        const a = [r, g, b].map((v) => {
-          const x = v / 255;
-          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-        });
-        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
-      };
-      const contrast = (fg: string, bg: string) => {
-        const l1 = lum(parseRgb(fg));
-        const l2 = lum(parseRgb(bg));
-        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-      };
-      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('.support-surface button')).find(
-        (b) => b.textContent?.trim() === label,
-      );
-      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
-      const cs = getComputedStyle(el);
-      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
-    }, btnLabel);
-    await btn.hover();
-    await browser.evaluate(async () => {
-      // Settle the hover transition; a running loader's infinite animation cannot finish.
-      document.getAnimations()
-        .filter((anim) => anim.effect?.getComputedTiming().endTime !== Infinity)
-        .forEach((anim) => anim.finish());
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    });
-    const hovered = await browser.evaluate((label) => {
-      const parseRgb = (s: string) => {
-        const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
-      };
-      const lum = ([r, g, b]: number[]) => {
-        const a = [r, g, b].map((v) => {
-          const x = v / 255;
-          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-        });
-        return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
-      };
-      const contrast = (fg: string, bg: string) => {
-        const l1 = lum(parseRgb(fg));
-        const l2 = lum(parseRgb(bg));
-        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-      };
-      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('.support-surface button')).find(
-        (b) => b.textContent?.trim() === label,
-      );
-      if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
-      const cs = getComputedStyle(el);
-      return { found: true, ratio: contrast(cs.color, cs.backgroundColor), fg: cs.color, bg: cs.backgroundColor };
-    }, btnLabel);
-    return { rest, hovered };
-  };
-
-  // Explicit dark on guest Sign in button + verify closed mobile drawer is hidden in EN desktop.
-  await usePreferences(browser, { theme: 'dark' });
-  const guestDark = await measurePrimaryBtnContrast('Sign in');
-  expect(guestDark.rest.found).toBe(true);
-  expect(guestDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(guestDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await expect(screen.getByRole('dialog', 'Menu')).toHaveCount(0);
-
-  // System dark & explicit light under dark OS media emulation on guest Sign in button.
-  await browser.emulateMedia({ colorScheme: 'dark' });
-  await usePreferences(browser, { theme: 'system' });
-  const guestSystemDark = await measurePrimaryBtnContrast('Sign in');
-  expect(guestSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(guestSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await usePreferences(browser, { theme: 'light' });
-  const guestLightUnderDarkOs = await measurePrimaryBtnContrast('Sign in');
-  expect(guestLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(guestLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  // Restore AR + light + light OS before proceeding with customer sign-in flow.
-  await browser.emulateMedia({ colorScheme: 'light' });
-  await usePreferences(browser, { language: 'ar' });
-
-  // 1. Sign in as registered customer.
-  await app.open('/login');
-  await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await screen.getByLabel('كلمة المرور').fill(customer.password);
-  await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(browser).toHaveURL('/account', { timeout: 15_000 });
-
-  const baseOrigin = await browser.evaluate(() => window.location.origin);
-
-  // 2. Navigate to Contact Us page (no conversation yet: empty list beside the new-message form).
-  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
-  const main = screen.getByRole('main');
-  await expect(main.getByText('لا محادثات بعد', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('heading', 'رسالة جديدة إلى فريق الدعم')).toBeVisible();
-  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await expectNoPreferenceControls(screen);
-
-  // Check the list's primary button («New message») across explicit dark, system dark, explicit light under dark OS.
-  await usePreferences(browser, { language: 'en', theme: 'dark' });
-  const emptyInboxDark = await measurePrimaryBtnContrast('New message');
-  expect(emptyInboxDark.rest.found).toBe(true);
-  expect(emptyInboxDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(emptyInboxDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await browser.emulateMedia({ colorScheme: 'dark' });
-  await usePreferences(browser, { theme: 'system' });
-  const emptyInboxSystemDark = await measurePrimaryBtnContrast('New message');
-  expect(emptyInboxSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(emptyInboxSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await usePreferences(browser, { theme: 'light' });
-  const emptyInboxLightUnderDarkOs = await measurePrimaryBtnContrast('New message');
-  expect(emptyInboxLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(emptyInboxLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await browser.emulateMedia({ colorScheme: 'light' });
-  await usePreferences(browser, { language: 'ar' });
-  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await expectSubscribed(browser, 'private-customer-support-inbox.');
-
-  // 2b. Verify live proactive thread delivery when customer has NO conversation selected.
-  const proactiveBrowser = await chromium.launch({ headless: true });
-  try {
-    const proactiveCtx = await proactiveBrowser.newContext();
-    const proactivePage = await proactiveCtx.newPage();
-    await proactivePage.goto(`${baseOrigin}/staff/login`);
-    // Wait for the page's own session check to finish signed out; a check still in flight
-    // after the sign-in below would see the session and leave the page mid-evaluate.
-    await proactivePage.getByRole('heading', { name: /دخول المدراء|Staff sign in/ }).waitFor({ timeout: 15_000 });
-    const proactiveSubject = 'Proactive Live Inbox 2026';
-    const proactiveBody = 'Hello! Proactive update from Support Team.';
-    const proactiveStatus = await proactivePage.evaluate(async ({ email, password, subject, body }) => {
-      const getCookie = (name: string) => {
-        const prefix = `${name}=`;
-        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
-        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
-      };
-      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
-      const loginRes = await fetch('/api/staff/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!loginRes.ok) return loginRes.status;
-
-      const custRes = await fetch('/api/staff/support-conversations/customers', {
-        credentials: 'include',
-        headers: { Accept: 'application/json' },
-      });
-      const custJson = await custRes.json();
-      const target = (custJson.data?.customers ?? []).find((c: { email: string }) => c.email === 'customer1@example.com') ?? custJson.data?.customers?.[0];
-      if (!target?.id) return 404;
-
-      const createRes = await fetch('/api/staff/support-conversations', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
-        body: JSON.stringify({ customer_user_id: target.id, subject, body }),
-      });
-      return createRes.status;
-    }, { email: admin.username, password: adminSeedPassword, subject: proactiveSubject, body: proactiveBody });
-    expect(proactiveStatus).toBe(201);
-    await proactiveCtx.close();
-
-    // Proactive conversation and unread badge appear LIVE in the customer inbox without reloading.
-    await expect(screen.getByRole('button', new RegExp(proactiveSubject))).toBeVisible({ timeout: 15_000 });
-    await expect(screen.getByRole('heading', /^محادثاتك/)).toContainText('1', { timeout: 10_000 });
-  } finally {
-    await proactiveBrowser.close();
-  }
-
-  // 3. The approved B «رسالة جديدة» form: topic chips over the customer's own records, then the fields.
-  await screen.getByRole('button', 'رسالة جديدة', { exact: true }).tap();
-  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
-  const topics = form.getByRole('radiogroup', 'عمّ تريد أن تسألنا؟');
-  const recordSelect = form.getByLabel('أيّ واحد؟');
-  await expect(topics.getByRole('radio', 'استفسار أو شكوى عامة')).toBeChecked();
-  await expect(recordSelect).toHaveCount(0);
-
-  // An empty send names both required fields and asks the server for nothing.
-  let contactPosts = 0;
-  await browser.route(/\/api\/customers\/contact-us$/, async (route) => {
-    contactPosts += 1;
-    await route.fallback();
-  });
-  const send = form.getByRole('button', 'إرسال الرسالة');
-  await send.tap();
-  await expect(form.getByText('هذا الحقل مطلوب.')).toHaveCount(2);
-  await expect(form.getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
-
-  // Choosing «طلب» asks which one, and switching the topic clears the choice.
-  const orderTopic = topics.getByText('طلب', { exact: true });
-  const firstRecord = () => browser.evaluate(() => document.querySelector<HTMLSelectElement>('form select')?.options[1]?.value ?? '');
-  await orderTopic.tap();
-  await expect(recordSelect).toBeVisible({ timeout: 10_000 });
-  await recordSelect.selectOption({ value: await firstRecord() });
-  await topics.getByText('استفسار أو شكوى عامة', { exact: true }).tap();
-  await expect(recordSelect).toHaveCount(0);
-  await orderTopic.tap();
-  await expect(recordSelect).toHaveValue('');
-
-  const subjectText = 'Damaged walnut box 2026';
-  const initialBody = 'Please inspect the inlaid lid photo attached.';
-  await form.getByLabel('الموضوع').fill(subjectText);
-  await form.getByLabel('الرسالة').fill(initialBody);
-  await send.tap();
-  await expect(form.getByText('اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.')).toBeVisible();
-  expect(contactPosts).toBe(0);
-
-  const orderId = await firstRecord();
-  await recordSelect.selectOption({ value: orderId });
-  await form.getByLabel('ملف الصورة').setInputFiles(fixtureImagePath);
-  await expect(form.getByRole('button', 'إزالة الصورة')).toBeVisible();
-  const submitPromise = browser.waitForResponse(/\/api\/customers\/contact-us$/);
-  await send.tap();
-  const submitRes = await submitPromise;
-  expect(submitRes.status).toBe(201);
-  const submitJson = await submitRes.json();
-  const conversationId = Number(submitJson.data.conversation.id);
-  expect(conversationId).toBeGreaterThan(0);
-  expect(submitJson.data.conversation.linked_record).toMatchObject({ type: 'order', id: Number(orderId) });
-  await expect(main.getByText('أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.')).toBeVisible({ timeout: 10_000 });
-  const thread = main.getByRole('region', new RegExp(subjectText));
-  await expect(thread).toContainText('طلب ');
-
-  // 4. Verify thread opens with decoded private attachment (no public /storage/ URL).
-  await expect(screen.getByText(initialBody).first()).toBeVisible({ timeout: 10_000 });
-  const hasDecodedPrivateImg = await browser.evaluate(async () => {
-    const start = Date.now();
-    while (Date.now() - start < 10_000) {
-      const img = document.querySelector<HTMLImageElement>('img[src*="/api/customers/support-conversations/"]');
-      if (img && img.complete && img.naturalWidth > 0 && !img.src.includes('/storage/')) return true;
-      await new Promise((r) => setTimeout(r, 150));
-    }
-    return false;
-  });
-  expect(hasDecodedPrivateImg).toBe(true);
-
-  // 5. Admin signs in via isolated browser context, claims & replies live, then closes the thread.
-  const staffBrowser = await chromium.launch({ headless: true });
-  try {
-    const staffCtx = await staffBrowser.newContext();
-    const staffPage = await staffCtx.newPage();
-    await staffPage.goto(`${baseOrigin}/staff/login`);
-    // Same wait as above: the sign-in below must not race the page's session check.
-    await staffPage.getByRole('heading', { name: /دخول المدراء|Staff sign in/ }).waitFor({ timeout: 15_000 });
-
-    // Helper to sign in and send staff requests on the same origin with staff CSRF cookie.
-    const staffReplyText = 'Support Team confirmed replacement box at 15:30.';
-    const staffResult = await staffPage.evaluate(async ({ email, password, convId, replyText }) => {
-      const getCookie = (name: string) => {
-        const prefix = `${name}=`;
-        const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
-        return hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
-      };
-      await fetch('/sanctum/staff/csrf-cookie', { credentials: 'include' });
-      const loginRes = await fetch('/api/staff/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!loginRes.ok) return { step: 'login', status: loginRes.status };
-
-      const claimRes = await fetch(`/api/staff/support-conversations/${convId}/claim`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
-        body: JSON.stringify({}),
-      });
-      if (!claimRes.ok) return { step: 'claim', status: claimRes.status };
-
-      const replyRes = await fetch(`/api/staff/support-conversations/${convId}/messages`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': getCookie('XSRF-STAFF') },
-        body: JSON.stringify({ body: replyText }),
-      });
-      if (!replyRes.ok) return { step: 'reply', status: replyRes.status };
-
-      return { step: 'ok', status: 201 };
-    }, { email: admin.username, password: adminSeedPassword, convId: conversationId, replyText: staffReplyText });
-    expect(staffResult.status).toBe(201);
-
-    // 6. Customer receives Support Team reply LIVE without reloading, under unified Support Team identity!
-    await expect(screen.getByText(staffReplyText).first()).toBeVisible({ timeout: 15_000 });
-    expect(await browser.evaluate((text) => {
-      const body = [...document.querySelectorAll('main p')].find((node) => node.textContent === text);
-      return body?.parentElement?.previousElementSibling?.textContent ?? '';
-    }, staffReplyText)).toContain('فريق الدعم');
-
-    // Close the conversation as Admin.
-    const closeStatus = await staffPage.evaluate(async (convId) => {
-      const prefix = 'XSRF-STAFF=';
-      const hit = document.cookie.split('; ').find((c) => c.startsWith(prefix));
-      const xsrf = hit ? decodeURIComponent(hit.slice(prefix.length)) : '';
-      const res = await fetch(`/api/staff/support-conversations/${convId}/status`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': xsrf },
-        body: JSON.stringify({ status: 'closed' }),
-      });
-      return res.status;
-    }, conversationId);
-    expect(closeStatus).toBe(200);
-    await staffCtx.close();
-  } finally {
-    await staffBrowser.close();
-  }
-
-  // 7. Customer reloads -> thread persists as closed; customer sends a reply -> auto-reopens to open!
-  await browser.reload();
-  await expect(screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
-  await screen.getByRole('button', new RegExp(subjectText)).tap();
-  await expect(thread.getByText('مغلقة', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect(thread.getByText('هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.')).toBeVisible();
-
-  const reopenText = 'Thanks, please also include gift wrapping.';
-  const reopenPromise = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
-  await thread.getByLabel('ردّك', { exact: true }).fill(reopenText);
-  await thread.getByRole('button', 'إرسال', { exact: true }).tap();
-  const reopenRes = await reopenPromise;
-  expect(reopenRes.status).toBe(201);
-  const reopenJson = await reopenRes.json();
-  expect(reopenJson.data.reopened).toBe(true);
-  await expect(thread.getByText('مفتوحة', { exact: true })).toBeVisible({ timeout: 10_000 });
-
-  // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits + dark-mode label contrast (B1) + baseline proportions (A2).
-  await usePreferences(browser, { language: 'en', theme: 'dark' });
-  await expect(screen.getByRole('heading', 'New message to the Support Team')).toBeVisible({ timeout: 15_000 });
-  await expectNoPreferenceControls(screen);
-
-  // Check New message form dark-mode label contrast and the desk's width.
-  const darkFormMetrics = await browser.evaluate(() => {
-    const parseRgb = (s: string) => {
-      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
-    };
-    const lum = ([r, g, b]: number[]) => {
-      const a = [r, g, b].map((v) => {
-        const x = v / 255;
-        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-      });
-      return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
-    };
-    const contrast = (fg: string, bg: string) => {
-      const l1 = lum(parseRgb(fg));
-      const l2 = lum(parseRgb(bg));
-      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-    };
-    const container = document.querySelector<HTMLElement>('.support-surface[data-auth-theme="dark"]');
-    const form = container?.querySelector('form');
-    const subjectLabel = Array.from(form?.querySelectorAll('label') ?? []).find((l) => l.textContent?.includes('Subject'));
-    // The first painted background behind the label.
-    let behind: HTMLElement | null = subjectLabel ?? null;
-    while (behind && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
-    const inner = container?.querySelector('h1')?.closest('header')?.parentElement;
-    return {
-      deskMaxWidth: inner ? getComputedStyle(inner).maxWidth : '',
-      subjectLabelContrast: subjectLabel && behind ? contrast(getComputedStyle(subjectLabel).color, getComputedStyle(behind).backgroundColor) : 0,
-    };
-  });
-  expect(darkFormMetrics.deskMaxWidth).toBe('1200px');
-  expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
-
-  // Check the Send message primary button (normal + hover) in explicit dark, system dark, and explicit light under dark OS.
-  const sendDark = await measurePrimaryBtnContrast('Send message');
-  expect(sendDark.rest.found).toBe(true);
-  expect(sendDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(sendDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await browser.emulateMedia({ colorScheme: 'dark' });
-  await usePreferences(browser, { theme: 'system' });
-  const sendSystemDark = await measurePrimaryBtnContrast('Send message');
-  expect(sendSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(sendSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await usePreferences(browser, { theme: 'light' });
-  const sendLightUnderDarkOs = await measurePrimaryBtnContrast('Send message');
-  expect(sendLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
-  expect(sendLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
-
-  await browser.emulateMedia({ colorScheme: 'light' });
-  await usePreferences(browser, { theme: 'dark' });
-
-  await screen.getByRole('button', new RegExp(subjectText)).tap();
-  await expect(screen.getByText(/Support Team/).first()).toBeVisible();
-  await browser.setViewport({ width: 390, height: 844 });
-  await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
-  const metrics = await browser.evaluate(() => {
-    const el = document.querySelector('.support-surface[data-auth-theme="dark"]');
-    const text = el?.textContent || '';
-    return {
-      darkActive: Boolean(el),
-      hasEasternDigits: /[٠-٩]/.test(text),
-      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
-  });
-  expect(metrics.darkActive).toBe(true);
-  expect(metrics.hasEasternDigits).toBe(false);
-  expect(metrics.overflowX).toBeLessThanOrEqual(2);
-});
-
-test('customer mobile navigation drawer manages initial focus, Tab trap, Escape return, pointer navigation, and resize in AR and EN', async ({ app, browser }) => {
-  await app.open('/contact');
-  const origin = await browser.evaluate(() => window.location.origin);
-  const peer = await chromium.launch({ headless: true });
-  try {
-    const page = await peer.newPage();
-    for (const lang of ['ar', 'en'] as const) {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(`${origin}/contact`);
-      await page.evaluate((language) => localStorage.setItem('damascene.auth.customer.language.v1', language), lang);
-      await page.reload();
-      await page.locator(`.support-surface[lang="${lang}"]`).waitFor({ state: 'visible', timeout: 15_000 });
-
-      const english = lang === 'en';
-      const openBtn = page.getByRole('button', { name: english ? 'Open menu' : 'فتح القائمة', exact: true });
-      const drawer = page.getByRole('dialog', { name: english ? 'Menu' : 'القائمة', exact: true });
-      const closeBtn = drawer.getByRole('button', { name: english ? 'Close menu' : 'إغلاق القائمة', exact: true });
-
-      // Closed drawer must stay hidden at rest.
-      expect(await drawer.count()).toBe(0);
-
-      // 1. Open drawer -> initial focus moves immediately into close button (visible, not hidden).
-      await openBtn.click();
-      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await expect.poll(() => closeBtn.evaluate((el) => el === document.activeElement), { timeout: 3_000 }).toBe(true);
-      expect(await drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
-
-      // 2. Tab trap: Shift+Tab from first focusable wraps to last inside drawer; Tab from last wraps back to close button.
-      await page.keyboard.press('Shift+Tab');
-      const wrappedToLastInside = await drawer.getByRole('radio').last().evaluate((el) => el === document.activeElement);
-      expect(wrappedToLastInside).toBe(true);
-      await page.keyboard.press('Tab');
-      const wrappedBackToFirst = await closeBtn.evaluate((el) => el === document.activeElement);
-      expect(wrappedBackToFirst).toBe(true);
-
-      // 3. Escape dismisses drawer and returns focus to hamburger trigger.
-      await page.keyboard.press('Escape');
-      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
-      expect(await openBtn.evaluate((el) => el === document.activeElement)).toBe(true);
-
-      // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
-      await openBtn.click();
-      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await drawer.getByRole('link', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
-      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
-      expect(new URL(page.url()).pathname).toBe('/shop');
-
-      // 5. Open at mobile 390x844, resize to desktop 1440x900 while open, close via close button -> stays hidden.
-      await openBtn.click();
-      await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await closeBtn.click();
-      await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
-      expect(await drawer.count()).toBe(0);
-    }
-  } finally {
-    await peer.close();
-  }
-});
-
-// The page also reloads the open thread when the reply's customer inbox update arrives, which
-// hid a dead support.message.sent channel (#175). With every list and thread refetch failing,
-// the reply can only appear through the conversation's own broadcast.
-test('a Support Team reply reaches the open conversation through its own broadcast while every refetch is blocked', { session: 'customer' }, async ({ app, browser, screen }) => {
+/** The admin, on requests of their own, and the seeded customer `customer` as the staff see them. */
+async function staffSide(app: App) {
   if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
-  const customer = credentials.user('customer');
-  const admin = credentials.user('admin');
-  const staff = createStaffJar(app.baseUrl);
-  await staff.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
-  const staffPost = (apiPath: string, body: unknown) => staff.request(apiPath, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  const customersRes = await staff.request('/api/staff/support-conversations/customers');
-  expect(customersRes.status).toBe(200);
-  const customersJson = await customersRes.json() as { data?: { customers?: Array<{ id: number; email: string }> } };
-  const target = customersJson.data?.customers?.find((c) => c.email === customer.username);
+  const customer = credentials.user('customer'), staff = createStaffJar(app.baseUrl);
+  await staff.login(credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const listed = await staff.request('/api/staff/support-conversations/customers');
+  expect(listed.status).toBe(200);
+  const { data } = await listed.json() as { data: { customers: { id: number; email: string }[] } };
+  const target = data.customers.find(({ email }) => email === customer.username);
   if (!target) throw new Error(`Seeded customer ${customer.username} is not in the staff support customer list.`);
+  const post = (address: string, body: unknown) => staff.request(`/api/staff/support-conversations${address}`, body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  /** Starts a conversation with the customer and gives its number. */
+  const start = async (subject: string, body: string) => {
+    const made = await post('', { customer_user_id: target.id, subject, body });
+    expect(made.status).toBe(201);
+    return Number((await made.json() as { data: { conversation: { id: number } } }).data.conversation.id);
+  };
+  return { customerId: target.id, post, start };
+}
 
-  const subject = 'Live reply channel check';
-  const openingBody = 'Support Team opened this thread for the live reply check.';
-  const createRes = await staffPost('/api/staff/support-conversations', { customer_user_id: target.id, subject, body: openingBody });
-  expect(createRes.status).toBe(201);
-  const createJson = await createRes.json() as { data: { conversation: { id: number } } };
-  const conversationId = Number(createJson.data.conversation.id);
+const main = (screen: Screen) => screen.getByRole('main');
+/** The conversations of the customer, on a computer beside the one that is open. */
+const conversations = (screen: Screen, name = 'محادثاتك') => main(screen).getByRole('region', name);
+/** One of them, by its name. */
+const row = (screen: Screen, name: string, list?: string) => conversations(screen, list).getByRole('button', new RegExp(name));
+/** The messages of the open conversation, in a place of their own that is named after it. */
+const letters = (screen: Screen, name: string) => main(screen).getByRole('log', name);
+const attachment = 'main img[src*="/api/customers/support-conversations/"]';
 
-  let blockRefetch = false;
-  const blockedRefetches: string[] = [];
-  await browser.route(/\/api\/customers\/support-conversations(?:\/\d+)?(?:\?.*)?$/, async (route) => {
-    if (blockRefetch && route.request.method === 'GET') {
-      blockedRefetches.push(route.request.url);
-      await route.fulfill({ status: 503, json: { message: 'Refetch blocked by the live reply test.' } });
-      return;
-    }
-    await route.fallback();
-  });
+/** The contrast of the words of a button with what is painted behind them. */
+const contrastOf = (browser: Browser, selector: string) => browser.evaluate(async (wanted: string) => {
+  // Settle a change of colour; a running loader's infinite animation cannot finish.
+  document.getAnimations().filter((one) => one.effect?.getComputedTiming().endTime !== Infinity).forEach((one) => one.finish());
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const button = document.querySelector<HTMLElement>(wanted);
+  if (!button) return 0;
+  const clear = 'rgba(0, 0, 0, 0)', canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const light = (color: string) => {
+    canvas.fillStyle = color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => { const part = value / 255; return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  let behind = clear;
+  for (let at: HTMLElement | null = button; at && behind === clear; at = at.parentElement) {
+    const shape = getComputedStyle(at, '::before');
+    behind = shape.content !== 'none' && shape.zIndex === '-1' && shape.backgroundColor !== clear ? shape.backgroundColor : getComputedStyle(at).backgroundColor;
+  }
+  const [words, ground] = [light(getComputedStyle(button).color), light(behind)];
+  return (Math.max(words, ground) + 0.05) / (Math.min(words, ground) + 0.05);
+}, selector);
 
+test('the buttons that lead to a message read well at rest and under the pointer, in the dark and with a theme unlike the device\'s', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', new RegExp(subject)).tap();
-  await expect(screen.getByText(openingBody).first()).toBeVisible({ timeout: 10_000 });
+  const guest = main(screen).getByRole('link', 'تسجيل الدخول'), send = main(screen).getByRole('button', 'إرسال الرسالة');
+  const measure = async (button: typeof guest, selector: string) => {
+    for (const [theme, device] of [['dark', 'light'], ['system', 'dark'], ['light', 'dark']] as const) {
+      await browser.emulateMedia({ colorScheme: device });
+      await browser.evaluate((mode) => localStorage.setItem('damascene.auth.customer.theme.v1', mode), theme);
+      await browser.reload();
+      await expect(button).toBeVisible({ timeout: 10_000 });
+      expect(await browser.evaluate(() => document.documentElement.dataset.theme)).toBe(theme === 'light' ? 'light' : 'dark');
+      await screen.getByRole('contentinfo').hover();
+      expect(await contrastOf(browser, selector), `${selector} at rest, ${theme} on a ${device} device`).toBeGreaterThanOrEqual(4.5);
+      await button.hover();
+      expect(await contrastOf(browser, `${selector}:hover`), `${selector} under the pointer, ${theme} on a ${device} device`).toBeGreaterThanOrEqual(4.5);
+    }
+  };
+  // A visitor can read everything here, but writes only after signing in.
+  await expect(main(screen).getByText('سجّل الدخول لمراسلة فريق الدعم')).toBeVisible({ timeout: 10_000 });
+  await expect(send).toHaveCount(0);
+  await measure(guest, '.tk-say a.outline');
 
-  // Send the reply only once this conversation's private channel is subscribed.
-  await expect.poll(() => browser.evaluate((prefix: string) => {
-    type PusherChannel = { name: string; subscribed: boolean };
-    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
-    return (pusher?.instances ?? []).some((client) => client.allChannels()
-      .some((channel) => channel.name.startsWith(prefix) && channel.subscribed));
-  }, `private-support-conversations.${conversationId}.`), {
-    timeout: 10_000,
-    message: 'the open conversation never subscribed to its private channel',
-  }).toBe(true);
+  await guest.tap();
+  await signInAs(screen, 'customer');
+  await expect(browser).toHaveURL('/contact', { timeout: 10_000 });
+  await measure(send, '.tk-new button[type="submit"]');
+});
 
-  blockRefetch = true;
-  const replyText = 'Live reply delivered on the conversation channel.';
-  const replyRes = await staffPost(`/api/staff/support-conversations/${conversationId}/messages`, { body: replyText });
-  expect(replyRes.status).toBe(201);
+test('a customer writes to the Support Team with a private photo, hears the answer at once, and a reply opens a closed conversation again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const staff = await staffSide(app);
+  await watchChannels(browser);
+  await browser.setViewport({ width: 1440, height: 900 });
 
-  await expect(screen.getByText(replyText).first()).toBeVisible({ timeout: 10_000 });
-  // The reply's customer inbox update did try to reload the thread, and that refetch failed.
-  await expect.poll(() => blockedRefetches.length, {
-    timeout: 10_000,
-    message: 'the inbox update never tried to refetch, so the block proved nothing',
-  }).toBeGreaterThan(0);
-  await expect(browser).toHaveURL('/contact');
+  // Nobody has written yet: the first message stands on the page itself, and there is no list.
+  await app.open('/contact');
+  await expect(main(screen).getByRole('heading', 'أو اكتب لنا هنا')).toBeVisible({ timeout: 15_000 });
+  await expect(main(screen).getByText('أول رسالة ترسلها تفتح محادثة مع فريق الدعم، وتجد ردودها هنا.')).toBeVisible();
+  await expect(conversations(screen)).toHaveCount(0);
+
+  // The Support Team writes first: the conversation arrives by itself and says that it is new.
+  await hearsChannel(browser, 'private-customer-support-inbox.');
+  const proactive = 'Proactive Live Inbox 2026';
+  await staff.start(proactive, 'Hello! Proactive update from Support Team.');
+  await expect(row(screen, proactive)).toContainText('رسالة واحدة لم تُقرأ', { timeout: 15_000 });
+  await expect(row(screen, proactive)).toContainText('فريق الدعم: Hello! Proactive update');
+
+  // A message of one's own: what it is about, over the customer's own records, then the two fields.
+  await conversations(screen).getByRole('button', 'رسالة جديدة').tap();
+  await expect(browser).toHaveURL('/contact?new');
+  const title = main(screen).getByRole('heading', 'رسالة جديدة');
+  await expect(title).toBeFocused();
+  const topics = main(screen).getByRole('group', 'عمّ تريد أن تسألنا؟'), record = main(screen).getByLabel('أيّ واحد؟');
+  const subject = main(screen).getByLabel('الموضوع'), message = main(screen).getByLabel('الرسالة'), send = main(screen).getByRole('button', 'إرسال الرسالة');
+  await expect(topics.getByRole('radio', 'استفسار أو شكوى عامة')).toBeChecked();
+  await expect(record).toHaveCount(0);
+
+  // An empty message names both fields, puts the keyboard in the first, and asks the server for nothing.
+  let posts = 0;
+  await browser.route(/\/api\/customers\/contact-us$/, (route) => { posts += 1; return route.fallback(); });
+  await send.tap();
+  await expect(main(screen).getByText('هذا الحقل مطلوب.')).toHaveCount(2);
+  await expect(trouble(screen, 'اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
+  await expect(subject).toBeFocused();
+
+  // «طلب» asks which one, and another topic clears the choice.
+  const order = topics.getByRole('radio', 'طلب', { exact: true });
+  await order.check();
+  await expect(record).toBeVisible({ timeout: 10_000 });
+  const orderId = await browser.evaluate(() => document.querySelector<HTMLSelectElement>('main select')!.options[1].value);
+  await record.selectOption({ value: orderId });
+  await topics.getByRole('radio', 'استفسار أو شكوى عامة').check();
+  await expect(record).toHaveCount(0);
+  await order.check();
+  await expect(record).toHaveValue('');
+
+  const name = 'Damaged walnut box 2026', words = 'Please inspect the inlaid lid photo attached.';
+  await subject.fill(name);
+  await message.fill(words);
+  await send.tap();
+  await expect(main(screen).getByText('اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.')).toBeVisible();
+  expect(posts).toBe(0);
+
+  await record.selectOption({ value: orderId });
+  await main(screen).getByLabel('ملف الصورة').setInputFiles(fixtureImagePath);
+  await expect(main(screen).getByRole('button', 'إزالة الصورة')).toBeVisible();
+  const [sent] = await Promise.all([browser.waitForResponse(/\/api\/customers\/contact-us$/), send.tap()]);
+  expect(sent.status).toBe(201);
+  const { id, linked_record: linked } = (await sent.json()).data.conversation;
+  // The number that the customer knows from «طلباتي», not the one of the database.
+  expect(linked).toMatchObject({ type: 'order', id: Number(orderId), reference: expect.stringMatching(/^ORD-/) });
+
+  // The conversation opens under its name, and the photo comes from an address of the customer's own.
+  await expect(browser).toHaveURL(`/contact?conversation=${id}`);
+  await expect(main(screen).getByRole('status').filter({ hasText: 'أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.' })).toBeVisible({ timeout: 10_000 });
+  await expect(main(screen).getByRole('heading', name)).toBeFocused();
+  await expect(row(screen, name)).toContainText(new RegExp(`طلب\\P{L}*${linked.reference}`, 'u'));
+  await expect(letters(screen, name).getByText(words)).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => browser.evaluate((selector) => document.querySelector<HTMLImageElement>(selector)?.naturalWidth ?? 0, attachment), { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(await browser.evaluate((selector) => document.querySelector<HTMLImageElement>(selector)!.src.includes('/storage/'), attachment)).toBe(false);
+
+  // An admin takes it and answers. The customer reads the answer without a reload, from «فريق الدعم» and not from a person.
+  await hearsChannel(browser, `private-support-conversations.${id}.`);
+  expect((await staff.post(`/${id}/claim`, {})).ok).toBe(true);
+  const answer = 'Support Team confirmed replacement box at 15:30.';
+  expect((await staff.post(`/${id}/messages`, { body: answer })).status).toBe(201);
+  const answered = letters(screen, name).getByRole('article').filter({ hasText: answer });
+  await expect(answered).toBeVisible({ timeout: 15_000 });
+  await expect(answered.getByRole('heading', 'فريق الدعم')).toBeVisible();
+  expect((await staff.post(`/${id}/status`, { status: 'closed' })).status).toBe(200);
+
+  // A reload keeps the conversation open on the page. It says that it is closed, and a reply opens it again.
+  await browser.reload();
+  const closed = main(screen).getByText(/، محادثة مغلقة$/), note = main(screen).getByText('هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.');
+  await expect(letters(screen, name).getByText(answer)).toBeVisible({ timeout: 15_000 });
+  await expect(closed).toBeVisible();
+  await expect(note).toBeVisible();
+  const thanks = 'Thanks, please also include gift wrapping.';
+  await main(screen).getByLabel('ردّك', { exact: true }).fill(thanks);
+  const [reopened] = await Promise.all([
+    browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${id}/messages$`)),
+    main(screen).getByRole('button', 'إرسال', { exact: true }).tap(),
+  ]);
+  expect(reopened.status).toBe(201);
+  expect((await reopened.json()).data.reopened).toBe(true);
+  await expect(letters(screen, name).getByText(thanks)).toBeVisible({ timeout: 10_000 });
+  await expect(closed).toHaveCount(0);
+  await expect(note).toHaveCount(0);
+
+  // On a phone, in English and in the dark, the conversation is alone on the page and leads back to the others.
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+    localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.reload();
+  await expect(letters(screen, name).getByRole('heading', 'Support Team')).toBeVisible({ timeout: 15_000 });
+  await expect(conversations(screen, 'Your conversations')).toHaveCount(0);
+  expect(await browser.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    easternDigits: /[٠-٩]/.test(document.querySelector('main')!.textContent ?? ''),
+    wider: document.documentElement.scrollWidth - document.documentElement.clientWidth > 2,
+  }))).toEqual({ theme: 'dark', easternDigits: false, wider: false });
+  await main(screen).getByRole('button', 'Back to conversations').tap();
+  await expect(row(screen, name, 'Your conversations')).toBeVisible();
+  await expect(row(screen, proactive, 'Your conversations')).toBeVisible();
+});
+
+test('the menu of a phone keeps the keyboard inside, closes with Escape and with a page, and gives the keyboard back', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/contact');
+  for (const english of [false, true]) {
+    if (english) {
+      await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+      await browser.setViewport({ width: 390, height: 844 });
+      await app.open('/contact');
+    }
+    const button = screen.getByRole('banner').getByRole('button', english ? 'Menu' : 'القائمة'), sheet = screen.getByRole('dialog', english ? 'Menu' : 'القائمة');
+    await expect(button).toBeVisible({ timeout: 10_000 });
+    await expect(sheet).toHaveCount(0);
+
+    // The sheet itself takes the keyboard, and Tab never reaches the page behind it.
+    await openMenu(screen);
+    await expect(sheet).toBeFocused();
+    const outside: string[] = [];
+    for (const key of ['Shift+Tab', ...Array<string>(30).fill('Tab')]) {
+      await browser.keyboard.press(key);
+      const where = await browser.evaluate(() => { const at = document.activeElement; return !at || at === document.body || at.closest('dialog') ? '' : at.outerHTML.slice(0, 80); });
+      if (where) outside.push(where);
+    }
+    expect(outside).toEqual([]);
+    await browser.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await (await openMenu(screen)).getByRole('navigation', english ? 'Site' : 'أقسام الموقع').getByRole('link', english ? 'Shop' : 'المتجر').tap();
+    await expect(browser).toHaveURL('/shop');
+    await expect(sheet).toHaveCount(0);
+
+    // Opened on a phone that is then turned or widened, it still closes.
+    await openMenu(screen);
+    await browser.setViewport({ width: 1440, height: 900 });
+    await sheet.getByRole('button', english ? 'Close' : 'إغلاق').tap();
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
+// The page also reloads the open conversation when the reply's inbox update arrives, which hid a dead
+// support.message.sent channel (#175). With every one of those requests failing, the reply can only
+// appear through the conversation's own broadcast.
+test('a Support Team reply reaches the open conversation through its own broadcast while every refetch is blocked', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const staff = await staffSide(app);
+  const subject = 'Live reply channel check', opening = 'Support Team opened this thread for the live reply check.';
+  const id = await staff.start(subject, opening);
+
+  let blocked = false;
+  const refused: string[] = [];
+  await browser.route(/\/api\/customers\/support-conversations(?:\/\d+)?(?:\?.*)?$/, (route) => {
+    if (!blocked || route.request.method !== 'GET') return route.fallback();
+    refused.push(route.request.url);
+    return route.fulfill({ status: 503, json: { message: 'Refetch blocked by the live reply test.' } });
+  });
+
+  await watchChannels(browser);
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await row(screen, subject).tap();
+  await expect(letters(screen, subject).getByText(opening)).toBeVisible({ timeout: 10_000 });
+  await hearsChannel(browser, 'private-customer-support-inbox.');
+  await hearsChannel(browser, `private-support-conversations.${id}.`);
+
+  blocked = true;
+  const reply = 'Live reply delivered on the conversation channel.';
+  expect((await staff.post(`/${id}/messages`, { body: reply })).status).toBe(201);
+  await expect(letters(screen, subject).getByText(reply)).toBeVisible({ timeout: 10_000 });
+  // The inbox update did try to load the conversations again, and that failed.
+  await expect.poll(() => refused.length, { timeout: 10_000, message: 'the inbox update never tried to refetch, so the block proved nothing' }).toBeGreaterThan(0);
+  await expect(browser).toHaveURL(`/contact?conversation=${id}`);
 });
 
 // #230: a staff member may start a support conversation with a photo and no text. The customer's
-// list names it «صورة مرفقة», and the thread shows the photo with no empty text above it.
+// list names it «صورة مرفقة», and the conversation shows the photo with no empty text above it.
 test('a support conversation started with a photo alone shows the photo to the customer', { session: 'customer' }, async ({ app, browser, screen }) => {
-  if (!app.baseUrl) throw new Error('Customer app base URL is unavailable.');
-  const customer = credentials.user('customer');
-  const admin = credentials.user('admin');
-  const staff = createStaffJar(app.baseUrl);
-  await staff.login(admin.username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
-
-  const customersRes = await staff.request('/api/staff/support-conversations/customers');
-  expect(customersRes.status).toBe(200);
-  const customersJson = await customersRes.json() as { data?: { customers?: Array<{ id: number; email: string }> } };
-  const target = customersJson.data?.customers?.find((c) => c.email === customer.username);
-  if (!target) throw new Error(`Seeded customer ${customer.username} is not in the staff support customer list.`);
-
-  const subject = 'Photo of the engraving';
-  const form = new FormData();
-  form.append('customer_user_id', String(target.id));
+  const staff = await staffSide(app);
+  const subject = 'Photo of the engraving', form = new FormData();
+  form.append('customer_user_id', String(staff.customerId));
   form.append('subject', subject);
   form.append('image', new Blob([readFileSync(fixtureImagePath)], { type: 'image/png' }), 'engraving-photo.png');
-  const createRes = await staff.request('/api/staff/support-conversations', { method: 'POST', body: form });
-  expect(createRes.status).toBe(201);
-  const created = await createRes.json() as { data: { message: { body: string | null } } };
-  expect(created.data.message.body).toBeNull();
+  const made = await staff.post('', form);
+  expect(made.status).toBe(201);
+  expect((await made.json() as { data: { message: { body: string | null } } }).data.message.body).toBeNull();
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  const row = screen.getByRole('button', new RegExp(subject));
-  await expect(row).toContainText('صورة مرفقة', { timeout: 10_000 });
-  await row.tap();
+  await expect(row(screen, subject)).toContainText('فريق الدعم: صورة مرفقة', { timeout: 10_000 });
+  await row(screen, subject).tap();
 
-  // The approved thread shows the photo as a button named «صورة مرفقة» that opens it.
-  const thread = screen.getByRole('main').getByRole('region', subject);
-  await expect(thread.getByRole('button', 'صورة مرفقة')).toBeVisible({ timeout: 10_000 });
-  const attachment = 'img[src*="/api/customers/support-conversations/"]';
+  const photo = letters(screen, subject).getByRole('button', 'كبّر الصورة');
+  await expect(photo).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => browser.evaluate((selector) => document.querySelector<HTMLImageElement>(selector)?.naturalWidth ?? 0, attachment)).toBeGreaterThan(0);
-  expect(await browser.evaluate((selector) => document.querySelector(selector)?.parentElement?.parentElement?.textContent?.trim() ?? null, attachment)).toBe('');
+  await expect(letters(screen, subject).getByRole('article')).toHaveCount(1);
+  await expect(browser.locator('main article p')).toHaveCount(0);
+  await photo.tap();
+  const viewer = screen.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+  await expect(photo).toBeFocused();
 });
 
 test('a product inquiry sends the primary photo and a plain contact visit starts empty', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('link', 'Copper Tray').tap(),
+    productLink(main(screen), 'Copper Tray').tap(),
   ]);
   const product = (await details.json()).data.product;
-  for (let count = 1; count < product.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();
-  await main.getByRole('link', 'تواصل معنا').tap();
-  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
-  await expect(form.getByText(new URL(product.images[0]).pathname.split('/').pop()!)).toBeVisible();
-  await expect(form.getByLabel('الموضوع')).toHaveValue('');
-  await expect(form.getByLabel('الرسالة')).toHaveValue('');
-  const subject = 'Copper Tray quantity inquiry';
-  await form.getByLabel('الموضوع').fill(subject);
-  await form.getByLabel('الرسالة').fill('Can I order additional trays?');
-  const [sent] = await Promise.all([
-    browser.waitForResponse('**/api/customers/contact-us'),
-    form.getByRole('button', 'إرسال الرسالة').tap(),
-  ]);
+  for (let count = 1; count < product.max_quantity; count++) await main(screen).getByRole('button', 'أكثر').tap();
+  await (await expectLimitHint(main(screen), `تحتاج أكثر من ${product.max_quantity}؟ تواصل معنا`)).tap();
+
+  const subject = main(screen).getByLabel('الموضوع'), message = main(screen).getByLabel('الرسالة');
+  const add = main(screen).getByRole('button', 'إرفاق صورة'), remove = main(screen).getByRole('button', 'إزالة الصورة');
+  await expect(main(screen).getByText(new URL(product.images[0]).pathname.split('/').pop()!)).toBeVisible({ timeout: 10_000 });
+  await expect(remove).toBeVisible();
+  await expect(subject).toHaveValue('');
+  await expect(message).toHaveValue('');
+  const name = 'Copper Tray quantity inquiry';
+  await subject.fill(name);
+  await message.fill('Can I order additional trays?');
+  const [sent] = await Promise.all([browser.waitForResponse('**/api/customers/contact-us'), main(screen).getByRole('button', 'إرسال الرسالة').tap()]);
   expect(sent.status).toBe(201);
-  await expect(main.getByRole('region', subject).getByRole('button', 'صورة مرفقة')).toBeVisible();
+  await expect(letters(screen, name).getByRole('button', 'كبّر الصورة')).toBeVisible({ timeout: 10_000 });
 
   await app.open('/contact');
-  await main.getByRole('button', 'رسالة جديدة', { exact: true }).tap();
-  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
-  await expect(form.getByRole('button', 'إزالة الصورة')).toHaveCount(0);
+  await conversations(screen).getByRole('button', 'رسالة جديدة').tap();
+  await expect(subject).toHaveValue('');
+  await expect(add).toBeVisible();
+  await expect(remove).toHaveCount(0);
 
+  // The photo is a help and no condition: without it the message can still be written.
   await browser.route('**/storage/product-images/*', (route) => route.abort());
   await app.open(`/contact?product=${product.id}`);
-  await expect(form.getByRole('button', 'إرسال الرسالة')).toBeEnabled();
-  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
-  await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
+  await expect(add).toBeVisible({ timeout: 10_000 });
+  await expect(remove).toHaveCount(0);
+  await expect(main(screen).getByRole('button', 'إرسال الرسالة')).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(main(screen).getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 });
 
-// #243: support requests that fail show copy in the page's language, never the server's English.
-// Round 2: a list that fails to load is a card with «إعادة المحاولة»; a refused field is named
-// under it; a send that fails for any other reason is a Toast.
+// #243: support requests that fail show copy in the page's language, never the server's English. What goes wrong stands
+// beside what was pressed, never in a notice: over the list, under a refused field, or over the button that sends.
 test('failed support requests show Arabic or English copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  let failList = true;
-  await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, async (route) => {
-    if (route.request.method !== 'GET' || !failList) {
-      await route.fallback();
-      return;
-    }
-    await route.fulfill({ status: 503, json: { message: 'Service Unavailable' } });
-  });
+  let failList = true, posts = 0;
+  await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, (route) => (
+    route.request.method === 'GET' && failList ? route.fulfill({ status: 503, json: { message: 'Service Unavailable' } }) : route.fallback()
+  ));
+  let refuse = { status: 422, json: { message: 'Validation failed.', errors: { subject: ['The subject field must not be greater than 255 characters.'] } } as object };
+  await browser.route(/\/api\/customers\/contact-us$/, (route) => { posts += 1; return route.fulfill(refuse); });
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' });
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
-  await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
-  await expect(main).not.toContainText('Service Unavailable');
+  const list = trouble(screen, 'تعذّر تحميل محادثات الدعم');
+  await expect(list).toContainText(SERVER_AR, { timeout: 10_000 });
+  await expect(list.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await expect(main(screen)).not.toContainText('Service Unavailable');
 
-  // The server allows a 255-character subject: it answers 422 «Validation failed.» with errors.subject.
-  await screen.getByLabel('الموضوع').fill('S'.repeat(256));
-  await screen.getByLabel('الرسالة').fill('A subject longer than the server accepts.');
-  await screen.getByRole('button', 'إرسال الرسالة').tap();
-  await expect(main.getByText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
-  await expect(screen.getByLabel('الموضوع')).toHaveAttribute('aria-invalid', 'true');
-  await expect(screen.getByLabel('الرسالة')).toHaveAttribute('aria-invalid', 'false');
-  await expect(main).not.toContainText('Validation failed');
+  // The server takes 255 characters: a longer subject is named before it is sent.
+  const subject = main(screen).getByLabel('الموضوع'), message = main(screen).getByLabel('الرسالة'), send = main(screen).getByRole('button', 'إرسال الرسالة');
+  await subject.fill('S'.repeat(256));
+  await message.fill('A subject longer than the server accepts.');
+  await send.tap();
+  await expect(main(screen).getByText(LONG_AR)).toBeVisible();
+  await expect(subject).toHaveAttribute('aria-invalid', 'true');
+  await expect(subject).toBeFocused();
+  await expect(message).not.toHaveAttribute('aria-invalid', 'true');
+  expect(posts).toBe(0);
 
-  // The list loads from here on, so the Toast below is the only place its server-error copy shows.
+  // And when the server refuses a subject, its words do not reach the page.
+  await subject.fill('A short subject');
+  await expect(main(screen).getByText(LONG_AR)).toHaveCount(0);
+  await send.tap();
+  await expect(main(screen).getByText(LONG_AR)).toBeVisible({ timeout: 10_000 });
+  expect(posts).toBe(1);
+  await expect(subject).toHaveAttribute('aria-invalid', 'true');
+  await expect(main(screen)).not.toContainText(/Validation failed|must not be greater/);
+
+  // The list loads from here on, so what follows is the only place that shows the words for a fault of the server.
   failList = false;
-  await usePreferences(browser, { language: 'en' });
-  await screen.getByLabel('Subject').fill('S'.repeat(256));
-  await screen.getByLabel('Message').fill('A subject longer than the server accepts.');
-  await screen.getByRole('button', 'Send message').tap();
-  await expect(main.getByText('The subject is too long. Shorten it and try again.')).toBeVisible({ timeout: 10_000 });
-  await expect(screen.getByLabel('Subject')).toHaveAttribute('aria-invalid', 'true');
-  await expect(main).not.toContainText('Validation failed');
-
-  await browser.route(/\/api\/customers\/contact-us$/, (route) => route.fulfill({ status: 500, json: { message: 'Unable to send support message right now.' } }));
-  await screen.getByLabel('Subject').fill('A short subject');
-  await screen.getByRole('button', 'Send message').tap();
-  await expect(toast(screen, 'Something went wrong on the server. Try again shortly.')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('Something went wrong on the server. Try again shortly.')).toHaveCount(0);
-  await expect(screen.getByLabel('Subject')).toHaveAttribute('aria-invalid', 'false');
+  refuse = { status: 500, json: { message: 'Unable to send support message right now.' } };
+  await list.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(list).toHaveCount(0);
+  await readIn(screen, 'en');
+  const written = main(screen).getByLabel('Subject');
+  await expect(written).toHaveValue('A short subject');
+  await main(screen).getByRole('button', 'Send message').tap();
+  await expect(trouble(screen, SERVER_EN)).toContainText('What you wrote is still here.', { timeout: 10_000 });
+  await expect(written).toHaveValue('A short subject');
+  await expect(written).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(toasts(screen)).toHaveCount(0);
   await expect(screen.getByText('Unable to send support message')).toHaveCount(0);
+});
+
+// #125: on a phone the form stood in another place once the conversations had come, and took away the photo field that was in use.
+test('on a phone the form of a new message comes once, in its place, so a photo chosen at once stays', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const list = Promise.withResolvers<void>();
+  const said = { id: 1, conversation_id: 92431, sender_role: 'customer', body: 'Earlier', attachments: [], created_at: '2026-12-12T10:00:00Z' };
+  await browser.route(/\/api\/customers\/support-conversations$/, async (route) => {
+    await list.promise;
+    await route.fulfill({ json: { data: { conversations: [{ id: 92431, subject: 'Earlier', status: 'open', unread_count: 0, last_message_at: said.created_at, linked_record: null, last_message: said }], total_unread_count: 0 } } });
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/contact?new');
+  try {
+    await expect(main(screen).getByText('جارٍ تحميل المحادثات')).toHaveCount(1, { timeout: 10_000 });
+    await expect(main(screen).getByLabel('الموضوع')).toHaveCount(0);
+  } finally { list.resolve(); }
+  await main(screen).getByLabel('ملف الصورة').setInputFiles(fixtureImagePath);
+  await expect(main(screen).getByRole('button', 'إزالة الصورة')).toBeVisible();
+  await expect(main(screen).getByRole('button', 'العودة إلى المحادثات')).toBeVisible();
 });
 
 // #179: a message shown before the language is switched used to stay in the old language.
 test('the messages of the contact page follow a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
-  let lists = 0;
+  let asked = 0;
   await browser.route(/\/api\/customers\/support-conversations(?:\/linkables)?$/, (route) => {
-    lists += 1;
+    asked += 1;
     return route.fulfill({ status: 503, json: { message: 'Service Unavailable' } });
   });
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' });
-  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
-  await main.getByLabel('ملف الصورة').setInputFiles('tests/support/toast.ts');
-  await main.getByRole('button', 'إرسال الرسالة').tap();
-  await expect(main.getByText('هذا الحقل مطلوب.')).toHaveCount(2);
-  await expect(main.getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
-  await expect(main.getByText('يُقبل JPG أو PNG أو WebP فقط.')).toBeVisible();
+  await expect(trouble(screen, 'تعذّر تحميل محادثات الدعم')).toContainText(SERVER_AR, { timeout: 10_000 });
+  await main(screen).getByLabel('ملف الصورة').setInputFiles('tests/support/toast.ts');
+  await main(screen).getByRole('button', 'إرسال الرسالة').tap();
+  await expect(main(screen).getByText('هذا الحقل مطلوب.')).toHaveCount(2);
+  await expect(main(screen).getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
+  await expect(main(screen).getByText('يُقبل JPG أو PNG أو WebP فقط.')).toBeVisible();
 
-  const asked = lists;
-  await header.getByRole('button', / قائمة الحساب$/).tap();
-  await header.getByRole('radio', 'English').tap();
-  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toContainText('Something went wrong on the server. Try again shortly.');
-  await expect(main.getByText('This field is required.')).toHaveCount(2);
-  await expect(main.getByText('Write a subject and a message to send it.')).toBeVisible();
-  await expect(main.getByText('Only JPG, PNG or WebP photos are accepted.')).toBeVisible();
-  await expect(main).not.toContainText(/حدث خطأ|هذا الحقل|يُقبل/);
+  const before = asked;
+  await readIn(screen, 'en');
+  await expect(trouble(screen, 'Could not load your support conversations')).toContainText(SERVER_EN);
+  await expect(main(screen).getByText('This field is required.')).toHaveCount(2);
+  await expect(main(screen).getByText('Write a subject and a message to send it.')).toBeVisible();
+  await expect(main(screen).getByText('Only JPG, PNG or WebP photos are accepted.')).toBeVisible();
+  await expect(main(screen)).not.toContainText(/حدث خطأ|هذا الحقل|يُقبل/);
   // Only the words change: nothing is asked from the server again.
-  expect(lists).toBe(asked);
+  expect(asked).toBe(before);
 
-  // The server's own refusal of a field follows the switch too.
-  await main.getByLabel('Subject').fill('S'.repeat(256));
-  await main.getByLabel('Message', { exact: true }).fill('A subject longer than the server accepts.');
-  await main.getByRole('button', 'Send message').tap();
-  await expect(main.getByText('The subject is too long. Shorten it and try again.')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('button', / account menu$/i).tap();
-  await header.getByRole('radio', 'العربية').tap();
-  await expect(main.getByText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible();
+  // A refused field follows the switch too.
+  await main(screen).getByRole('button', 'Remove the photo').tap();
+  await main(screen).getByLabel('Subject').fill('S'.repeat(256));
+  await main(screen).getByLabel('Message', { exact: true }).fill('A subject longer than the server accepts.');
+  await main(screen).getByRole('button', 'Send message').tap();
+  await expect(main(screen).getByText(LONG_EN)).toBeVisible({ timeout: 10_000 });
+  await readIn(screen, 'ar');
+  await expect(main(screen).getByText(LONG_AR)).toBeVisible();
 });
 
-// Round 2: a conversation that fails to load is a card with «إعادة المحاولة»; a refused reply body
-// is named under the reply box; a reply that fails to send for any other reason is a Toast; a failed
-// refresh shows the cards above what is already on screen instead of replacing it.
-test('a support conversation that fails to load offers a retry, a refused reply is named under the box, a failed reply is a Toast, and a failed refresh keeps loaded data', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const conversation = {
-    id: 92430, subject: 'Round 2 stub conversation', status: 'open', unread_count: 0,
-    last_message_at: '2026-12-12T10:00:00Z', linked_record: null,
-    last_message: { id: 1, body: 'Stub question', attachments: [] },
-  };
-  let failThread = true;
-  let failList = false;
+test('a conversation that fails to load offers a retry, a refused or failed reply is named at its box, and a failed refresh keeps what is on the page', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const name = 'Round 2 stub conversation', words = 'Thread message 92430';
+  const asked = { id: 1, conversation_id: 92430, sender_role: 'customer', body: words, attachments: [], created_at: '2026-12-12T10:00:00Z' };
+  const conversation = { id: 92430, subject: name, status: 'open', unread_count: 0, last_message_at: asked.created_at, linked_record: null, last_message: asked };
+  let failThread = true, failList = false;
   await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, (route) => {
     if (route.request.method !== 'GET') return route.fallback();
     return failList
@@ -774,65 +481,57 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   });
   await browser.route(/\/api\/customers\/support-conversations\/92430$/, (route) => (failThread
     ? route.fulfill({ status: 500, json: { message: 'Unable to load support conversation.' } })
-    : route.fulfill({ status: 200, json: { data: { conversation, messages: [
-      { id: 1, conversation_id: 92430, sender_role: 'customer', body: 'Thread message 92430', attachments: [], created_at: '2026-12-12T10:00:00Z' },
-    ] } } })));
-  const replyAnswers = [
+    : route.fulfill({ status: 200, json: { data: { conversation, messages: [asked] } } })));
+  const answers = [
     { status: 422, json: { message: 'The body field must not be greater than 5000 characters.', errors: { body: ['The body field must not be greater than 5000 characters.'] } } },
     { status: 500, json: { message: 'Unable to send reply.' } },
   ];
-  await browser.route(/\/api\/customers\/support-conversations\/92430\/messages$/, (route) => route.fulfill(replyAnswers.shift()!));
+  await browser.route(/\/api\/customers\/support-conversations\/92430\/messages$/, (route) => route.fulfill(answers.shift()!));
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  await main.getByRole('button', /Round 2 stub conversation/).tap();
-  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المحادثة' });
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
-  await expect(main).not.toContainText('Unable to load support conversation');
+  await row(screen, name).tap();
+  const thread = letters(screen, name), failed = thread.getByRole('alert').filter({ hasText: 'تعذّر تحميل المحادثة' });
+  await expect(failed).toContainText(SERVER_AR, { timeout: 10_000 });
+  await expect(main(screen)).not.toContainText('Unable to load support conversation');
 
   failThread = false;
-  await card.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('Thread message 92430')).toBeVisible({ timeout: 10_000 });
-  await expect(card).toHaveCount(0);
+  await failed.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(thread.getByText(words)).toBeVisible({ timeout: 10_000 });
+  await expect(failed).toHaveCount(0);
 
-  const replyBox = main.getByLabel('ردّك', { exact: true });
-  await replyBox.fill('A reply that will not send');
-  await main.getByRole('button', 'إرسال', { exact: true }).tap();
-  await expect(main.getByText('الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
-  await expect(replyBox).toHaveAttribute('aria-invalid', 'true');
-  // The box names it, and no Toast says it as well.
-  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(0);
+  const box = main(screen).getByLabel('ردّك', { exact: true }), typed = 'A reply that will not send';
+  await box.fill(typed);
+  await main(screen).getByRole('button', 'إرسال', { exact: true }).tap();
+  await expect(trouble(screen, 'الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
   await expect(screen.getByText('must not be greater than')).toHaveCount(0);
 
-  await main.getByRole('button', 'إرسال', { exact: true }).tap();
-  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-  await expect(replyBox).toHaveValue('A reply that will not send');
+  await main(screen).getByRole('button', 'إرسال', { exact: true }).tap();
+  await expect(trouble(screen, SERVER_AR)).toContainText('ما كتبته ما زال هنا.', { timeout: 10_000 });
+  await expect(box).toHaveValue(typed);
+  await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(main(screen).getByRole('button', 'أعد الإرسال')).toBeVisible();
   await expect(screen.getByText('Unable to send reply')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 
-  // Coming back to the tab refreshes the list and the open conversation; both now fail.
+  // Coming back to the tab asks for the list and the open conversation again; both now fail, in either language.
   const comeBack = () => browser.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  failList = true;
-  failThread = true;
-  await comeBack();
-  await expect(main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المحادثة' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
-  await expect(main.getByText('Thread message 92430')).toBeVisible();
+  for (const [listFailed, threadFailed] of [['تعذّر تحميل محادثات الدعم', 'تعذّر تحميل المحادثة'], ['Could not load your support conversations', 'Could not load the conversation']]) {
+    failList = true;
+    failThread = true;
+    await comeBack();
+    await expect(trouble(screen, listFailed)).toBeVisible({ timeout: 10_000 });
+    await expect(trouble(screen, threadFailed)).toBeVisible({ timeout: 10_000 });
+    await expect(main(screen).getByRole('button', new RegExp(name))).toBeVisible();
+    await expect(thread.getByText(words)).toBeVisible();
+    await expect(main(screen)).not.toContainText(/Unable to load support conversation/);
 
-  // The same two cards in English.
-  failList = false;
-  failThread = false;
-  await usePreferences(browser, { language: 'en' });
-  await main.getByRole('button', /Round 2 stub conversation/).tap();
-  await expect(main.getByText('Thread message 92430')).toBeVisible({ timeout: 10_000 });
-  failList = true;
-  failThread = true;
-  await comeBack();
-  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert').filter({ hasText: 'Could not load the conversation' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
-  await expect(main.getByText('Thread message 92430')).toBeVisible();
-  await expect(main).not.toContainText('Unable to load support conversation');
+    failList = false;
+    failThread = false;
+    await comeBack();
+    await expect(trouble(screen, listFailed)).toHaveCount(0);
+    await expect(trouble(screen, threadFailed)).toHaveCount(0);
+    if (listFailed.startsWith('تعذّر')) await readIn(screen, 'en');
+  }
 });

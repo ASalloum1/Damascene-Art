@@ -94,9 +94,11 @@ export function galleryPaths(database) {
 }
 
 // An artisan command of the round, shown as it runs and fatal when it fails.
-function runArtisan(caller, layout, env, args, { out }) {
+function runArtisan(caller, layout, env, args, { out, retryOnBusy = false }) {
   out(`  php artisan ${args.join(' ')}`);
   const result = artisan(caller, layout, env, args);
+  // The sync command asks for another run after a partial batch or a busy lease.
+  if (retryOnBusy && result.status === 75) return null;
   if (result.status !== 0) {
     throw new Error(`${caller}: "php artisan ${args[0]}" exited with code ${result.status}:\n${lastLines(result)}`);
   }
@@ -133,15 +135,21 @@ async function startVisualSearch(layout, env, { out }) {
   throw new Error(`buildBase: visual-search did not answer ${part.url} within 240 s`);
 }
 
-// Indexes every pending gallery change of the dataset; the sync command handles 1000 a run.
-export function syncVisualSearch(layout, env, { out }) {
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
-    const gallery = readGallery(layout, { env });
-    if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
-    if (gallery.pendingChanges === 0) return gallery;
-    runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
+// Fills the index. Only the command knows which photos the index lacks, so it runs once even when
+// nothing waits in Laravel. `npm run dev` runs it too, and while one run sends a photo the other ends
+// at once: this one then waits for it.
+export async function syncVisualSearch(layout, env, { out }) {
+  const deadline = Date.now() + 300_000;
+  while (Date.now() < deadline) {
+    const result = runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000', '--require-complete'], { out, retryOnBusy: true });
+    if (result !== null) {
+      const gallery = readGallery(layout, { env });
+      if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
+      if (gallery.pendingChanges === 0) return gallery;
+    }
+    await sleep(1000);
   }
-  throw new Error('syncVisualSearch: gallery changes are still pending after 5 runs of product-images:sync-visual-search');
+  throw new Error('syncVisualSearch: gallery changes are still pending after 5 minutes of product-images:sync-visual-search');
 }
 
 // The checkout's commit, for the dataset's manifest and the round report.
@@ -180,7 +188,7 @@ export async function buildBase(layout, live, { out = console.log } = {}) {
   await startVisualSearch(layout, env, { out });
   let gallery;
   try {
-    gallery = syncVisualSearch(layout, env, { out });
+    gallery = await syncVisualSearch(layout, env, { out });
   } finally {
     await stopIndexing();
   }

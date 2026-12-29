@@ -17,6 +17,9 @@ final class Customers
     /** The people of the written scenes of the last days, by their place in the file. */
     private const IN_SCENES = [1, 9];
 
+    /** The film's lists show this one too (#410), so their only order is written: left to chance, some builds would end before they come. */
+    public const IN_LISTS = 120;
+
     /** These put products in their cart in the last days and have not ordered them. */
     private const WITH_OPEN_CART = [50, 54];
 
@@ -44,6 +47,17 @@ final class Customers
     public function __construct(private readonly ShopFloor $floor)
     {
         $this->people = require database_path('demo/customers.php');
+    }
+
+    /** @return list<string> the emails of everybody in the file, in its order */
+    public static function emails(): array
+    {
+        return array_map(self::emailOf(...), array_keys(require database_path('demo/customers.php')));
+    }
+
+    private static function emailOf(int $number): string
+    {
+        return 'customer'.($number + 1).'@example.com';
     }
 
     public function plan(): void
@@ -85,7 +99,7 @@ final class Customers
     {
         if ($this->isNew($number)) {
             [$firstName, $lastName] = $this->people[$number];
-            $user = $this->floor->register('customer'.($number + 1).'@example.com', $firstName, $lastName, sprintf('0999%06d', self::FIRST_PHONE + $number), 'customers');
+            $user = $this->floor->register(self::emailOf($number), $firstName, $lastName, sprintf('0999%06d', self::FIRST_PHONE + $number), 'customers');
             $this->registered[$number] = $user->customer;
             $this->addAddress($number, array_slice($this->people[$number], 2));
         }
@@ -105,7 +119,7 @@ final class Customers
     /** @return list<int> everybody whose orders are left to chance */
     private function whoOrders(): array
     {
-        return array_values(array_filter(array_keys($this->people), fn (int $number): bool => $number > self::IN_SCENES[1]
+        return array_values(array_filter(array_keys($this->people), fn (int $number): bool => $number > self::IN_SCENES[1] && $number !== self::IN_LISTS
             && $number < self::LEFT_THEIR_CART[0] && ($number < self::WITH_OPEN_CART[0] || $number > self::WITH_OPEN_CART[1])));
     }
 

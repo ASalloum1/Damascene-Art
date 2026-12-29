@@ -1,0 +1,94 @@
+/* What the customer said: the page of their reviews, their own review on a product's page, and the window that asks about the store. */
+.sd { padding: clamp(12px, 3vw, 44px) var(--gutter) clamp(40px, 5vw, 72px); min-block-size: 70svh; }
+.sd-head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; }
+.sd-head h1 { font-size: min(clamp(3.75rem, 11vw, 11rem), 21vw); line-height: 1.24; padding-block-end: 0.06em; }
+:lang(en) .sd-head h1 { font-size: min(clamp(3.25rem, 8.5vw, 8.5rem), 17vw); line-height: 1.04; }
+.sd-head > p { max-inline-size: 52ch; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
+.sd-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sd section[aria-labelledby] { margin-block-start: clamp(44px, 5vw, 80px); }
+.sd section > h2 { font-size: clamp(1.875rem, 3.2vw, 3rem); padding-block-end: 0.3em; }
+.sd-more { font-size: 1.1875rem; }
+.sd-none { max-inline-size: 52ch; font-size: 1.1875rem; }
+
+/* A product and what was said about it, on the wall of its photo. The bands touch: one wall goes over into the next. */
+.sd-band { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--photo); min-block-size: clamp(34rem, 54vw, min(56rem, 100svh - 72px)); }
+.sd-band[data-words='few'] { --photo: 54%; }
+.sd-band[data-words='some'] { --photo: 47%; }
+.sd-band[data-words='many'] { --photo: 40%; }
+.sd-band[data-bare] { --photo: 0px; min-block-size: 0; }
+.sd-band > h1 { grid-area: 1 / 1; padding: clamp(8px, 2.6vw, 36px) var(--gutter) 0; font-size: clamp(2.75rem, 5.4vw, 5.25rem); }
+.sd-photo { grid-area: 1 / 2 / 3; display: block; contain: size; }
+.sd-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.sd-band > .sd-said { grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; justify-items: start; padding: clamp(28px, 3.4vw, 52px) var(--gutter); container-type: inline-size; }
+.sd-band:first-child > .sd-said { padding-block-start: 20px; }
+.sd-band .sd-state { align-self: start; }
+.sd-band h2 { position: static; margin-block: 20px 16px; font: 650 1.3125rem/1.45 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
+.sd-state { display: grid; gap: 2px; max-inline-size: 56ch; font-size: 1.0625rem; }
+.sd-state strong { font-size: min(1.375rem, 9.4cqi); line-height: 1.4; }
+.sd-band .sd-state { margin-block-end: clamp(22px, 3vw, 44px); }
+.sd-words { margin: 0; font-size: min(clamp(1.375rem, calc((62cqi + 3.4rem) / var(--root)), 5.75rem), max(1.25rem, 14.5cqi)); font-weight: 600; line-height: 1.42; }
+.sd-words p { overflow-wrap: anywhere; white-space: pre-line; text-wrap: pretty; padding-block-end: 0.1em; }
+:lang(en) .sd-words { line-height: 1.3; }
+.sd-five { display: inline-flex; gap: 3px; }
+.sd-five svg { inline-size: min(1.375rem, 8cqi); block-size: min(1.375rem, 8cqi); stroke-width: 1.5; opacity: 0.5; }
+.sd-five svg[data-on] { fill: currentColor; opacity: 1; }
+.sd-five[data-large] { gap: 0.1em; font-size: min(clamp(2.75rem, 13cqi, 6rem), 17cqi); }
+.sd-five[data-large] svg { inline-size: 1em; block-size: 1em; stroke-width: 1; }
+.sd-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-block-start: 12px; font-size: 1.0625rem; }
+.sd-note { margin-block-start: 6px; max-inline-size: 62ch; font-size: 1.0625rem; }
+.sd-own .sd-said > .outline { margin-block-start: 14px; }
+.sd-reply { overflow: hidden; margin-block-start: 16px; padding-inline-start: 20px; border-inline-start: 3px solid var(--ink); max-inline-size: 66ch; font-size: 1.125rem; }
+.sd-reply > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.sd-reply time, .sd-facts time { font-size: 1rem; }
+.sd-reply > p:last-child { overflow-wrap: anywhere; white-space: pre-line; }
+.sd-blank { margin-block-start: clamp(24px, 4vw, 56px); font: 700 min(clamp(5rem, 21vw, 20rem), 26vw)/1.35 var(--display); }
+:lang(en) .sd-blank { font-size: min(clamp(4rem, 15vw, 15rem), 19vw); line-height: 1.1; }
+
+/* About the store: one line for each rating */
+.sd-store { display: grid; grid-template-columns: repeat(4, auto); }
+.sd-store > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; gap: 4px clamp(20px, 3vw, 48px); padding-block: 16px; border-block-start: 1px solid var(--line); font-size: 1.125rem; }
+.sd-store h3 { font: 650 1.125rem/1.6 var(--text); letter-spacing: 0; }
+.sd-store h3 a, .sd-band h2 a { display: inline-block; padding-block: 10px; margin-block: -10px; }
+.sd-store > li > p:last-of-type { text-align: end; }
+.sd-given { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; container-type: normal; }
+.sd-given .sd-five svg { inline-size: 1.375rem; block-size: 1.375rem; }
+.sd-under { grid-column: 1 / -1; display: grid; gap: 4px; }
+.sd-under blockquote { margin: 0; font-size: 1.25rem; font-weight: 600; max-inline-size: 62ch; overflow-wrap: anywhere; }
+
+/* Giving stars */
+.sd-pick { display: grid; grid-template-columns: minmax(0, max-content); gap: 4px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.sd-pick legend { padding: 0; font-weight: 650; }
+.sd-pick > div { display: flex; margin-inline-start: -8px; }
+.sd-pick label { flex: 0 1 60px; min-inline-size: 48px; display: grid; place-items: center; block-size: 60px; cursor: pointer; border-radius: 8px; }
+.sd-pick label svg { inline-size: 40px; block-size: 40px; stroke-width: 1.4; transition: transform 160ms var(--ease-out); }
+.sd-pick label[data-lit] svg { fill: currentColor; }
+.sd-pick label:active svg { transform: scale(0.88); }
+.sd-pick label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -2px; }
+.sd-pick > p[aria-hidden] { display: flex; justify-content: space-between; min-block-size: 1.9em; font-size: 1.0625rem; }
+.sd-pick > p strong { font-size: 1.1875rem; }
+.sd-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sd-form .sd-note { margin: 0; }
+
+/* On a product's page */
+.sd-own { inline-size: 100%; max-inline-size: 680px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; margin-block-start: 22px; padding-block-start: 22px; border-block-start: 1px solid var(--ink); container-type: inline-size; }
+.sd-own h3 { font-size: 1.875rem; padding-block-end: 0.1em; }
+.sd-own .sd-said { inline-size: 100%; }
+.sd-own .sd-state { margin-block-end: 18px; }
+.sd-own .sd-said:focus-visible { outline-offset: 10px; }
+.sd-own .sd-words { font-size: clamp(1.25rem, calc((44cqi + 3.4rem) / var(--root)), 2.25rem); }
+.sd-own .sd-form { inline-size: 100%; }
+
+/* The question about the store in its window */
+.sd-ask:focus { outline: none; }
+@media (max-width: 900px) {
+  .sd-band { grid-template: auto auto auto / minmax(0, 1fr); min-block-size: 0; }
+  .sd-band > h1 { padding-block: 4px 10px; font-size: min(2.875rem, 15vw); }
+  .sd-photo { grid-area: 2 / 1; contain: none; }
+  .sd-photo img { block-size: auto; aspect-ratio: 4 / 5; max-block-size: 58svh; }
+  .sd-band > .sd-said { grid-area: 3 / 1; padding-block: 18px 36px; }
+  .sd-band .sd-state { margin-block-end: 18px; }
+  .sd-band .outline { inline-size: 100%; }
+  .sd-store { grid-template-columns: minmax(0, 1fr); }
+  .sd-store > li { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  .sd-store > li > :is(h3, .sd-given, .sd-under) { flex: 1 0 100%; min-inline-size: 0; }
+}

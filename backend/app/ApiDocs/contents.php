@@ -100,11 +100,11 @@ return [
             'PUT api/customers/addresses/{address}' => 'Change an address',
             'POST api/customers/addresses/delete' => 'Remove an address',
         ],
-        'Room photo editor' => [
+        'Pictures made for me' => [
             'GET api/customers/scene/themes' => 'List the room themes',
-            'POST api/customers/scene/customer-edit' => 'Place a product in my room photo',
-            'GET api/customers/scene/customer-edits' => 'List my latest room pictures',
-            'POST api/customers/scene/customer-edit/{sceneEdit}/used-in-order' => 'Mark a room picture as used in a request',
+            'POST api/customers/scene/customer-edit' => 'Make a picture of a product, in my room or as I wish it',
+            'GET api/customers/scene/customer-edits' => 'List my latest pictures',
+            'POST api/customers/scene/customer-edit/{sceneEdit}/used-in-order' => 'Mark a picture as used in a request',
         ],
         'Contact and support' => [
             'POST api/customers/contact-us' => 'Send a contact message',
@@ -524,7 +524,8 @@ return [
             'DELETE api/pos/phone' => 'Disconnect the phone',
         ],
         'Shopping assistant and visual search' => [
-            'POST api/chat' => 'Ask the shopping assistant',
+            'POST api/chat' => 'Ask the shopping assistant or prepare a message to the team as a guest',
+            'POST api/customers/chat' => 'Ask the shopping assistant or prepare a message to the team as a signed-in customer',
             'GET api/chat/health' => 'Check that the assistant answers',
             'POST api/visual-search' => 'Search the shop with a photo',
             'POST api/visual-search/click' => 'Record which result was opened',

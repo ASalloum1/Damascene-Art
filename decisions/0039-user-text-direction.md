@@ -30,7 +30,7 @@ On every form, what somebody types in an email, password or phone field, and its
 
 ### Empty free-text fields (owner amendment, 2026-12-23)
 
-A free-text field with nothing in it follows the page, on the right in Arabic: its cursor and its placeholder too. A browser takes an empty `dir="auto"` field for left to right. What is typed then chooses the side, Arabic on the right and English on the left. On the storefront `InputField` does this by giving `dir="auto"` only once there is text.
+A free-text field with nothing in it follows the page, on the right in Arabic: its cursor and its placeholder too. A browser takes an empty `dir="auto"` field for left to right. What is typed then chooses the side, Arabic on the right and English on the left. On the storefront `Field` (`src/parts/Field.tsx`) does this by giving `dir="auto"` only once there is text.
 
 ## Consequences
 

@@ -5,6 +5,7 @@ namespace Tests\Feature\reviews;
 use App\Models\ProductImage;
 use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
+use App\Services\shared\SmallProductPhotos;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,24 @@ class ProductImageCleanupCommandTest extends TestCase
             'updated_at' => $now,
         ]);
 
+        $this->artisan('product-images:cleanup')->assertExitCode(0);
+        $this->assertDatabaseMissing('product_image_cleanup_outbox', ['path' => $path]);
+    }
+
+    public function test_a_failed_thumbnail_deletion_stays_queued_after_the_original_is_gone(): void
+    {
+        $path = 'product-images/7/retired.webp';
+        DB::table('product_image_cleanup_outbox')->insert([
+            'disk' => 'public', 'path' => $path, 'attempts' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $disk = Mockery::mock(FilesystemAdapter::class);
+        $disk->shouldReceive('url')->with($path)->andReturn('/storage/'.$path);
+        $disk->shouldReceive('exists')->with($path)->andReturn(false);
+        $disk->shouldReceive('delete')->with(SmallProductPhotos::of($path))->twice()->andReturn(false, true);
+        Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+
+        $this->artisan('product-images:cleanup')->assertExitCode(1);
+        $this->assertDatabaseHas('product_image_cleanup_outbox', ['path' => $path, 'attempts' => 1]);
         $this->artisan('product-images:cleanup')->assertExitCode(0);
         $this->assertDatabaseMissing('product_image_cleanup_outbox', ['path' => $path]);
     }

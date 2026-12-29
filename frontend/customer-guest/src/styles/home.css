@@ -1,0 +1,53 @@
+/* The account: a greeting with the customer's name, what is on its way, and the ways to their things. */
+.hm { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); column-gap: clamp(28px, 5vw, 96px); padding: 0 var(--gutter); }
+.hm-door { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block-end: clamp(20px, 3vw, 44px); }
+.hm-door > p { max-inline-size: 72ch; font-size: clamp(1.0625rem, 1.3vw, 1.25rem); }
+.hm-door h1 { font-size: clamp(2.5rem, 4.2vw, 3.75rem); line-height: 1.25; letter-spacing: 0; overflow-wrap: anywhere; }
+
+/* What is on its way */
+.hm-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); align-items: center; gap: clamp(18px, 2.4vw, 44px); align-content: start; }
+.hm-now-words { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
+.hm-now h2 { font-size: clamp(2.5rem, 4.6vw, 4.5rem); padding-block-end: 0.1em; }
+.hm-do { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* The ways to their things */
+.hm-ways li + li { border-block-start: 1px solid var(--line); }
+.hm-ways a { --field: 5px max(-16px, var(--gutter) * -0.6); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; padding-block: clamp(8px, 1.1vw, 15px); text-decoration: none; }
+.hm-ways strong { font-size: clamp(1.875rem, 3vw, 3rem); font-weight: 700; line-height: 1.5; }
+.hm-ways b { font-size: clamp(1.875rem, 3vw, 3rem); font-weight: 700; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
+.hm-ways span { font-size: 1.125rem; color: var(--soft); }
+
+/* What the store knows about them, as sentences */
+.hm-self { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); padding: clamp(56px, 7vw, 112px) var(--gutter) clamp(24px, 3vw, 48px); }
+.hm-self > h2 { font-size: clamp(2.5rem, 5vw, 5rem); padding-block-end: 0.1em; }
+.hm-know { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 24vw, 360px); align-items: start; gap: clamp(28px, 5vw, 96px); }
+.hm-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 1.8vw, 28px); }
+.hm-lines .hm-says { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 22px; }
+.hm-lines .hm-says > p { font-size: clamp(1.375rem, 2.1vw, 2rem); line-height: 1.6; overflow-wrap: anywhere; min-inline-size: 0; }
+.hm-says [role='status'] { min-inline-size: 0; overflow-wrap: anywhere; }
+.hm-says > p strong { font-weight: 700; }
+.hm-says > :is(.hm-change, .hm-waits) { flex-basis: 100%; margin-block: 14px 18px; }
+.hm-said { font-weight: 650; }
+.hm-said:empty { display: none; }
+.hm-change { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-inline-size: 34rem; }
+.hm-waits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-inline-size: 62ch; overflow-wrap: anywhere; }
+.hm-photo { display: grid; justify-items: start; gap: 14px; }
+.hm-photo img, .hm-photo-none { inline-size: 100%; block-size: auto; aspect-ratio: 1; border-radius: 10px; object-fit: cover; }
+.hm-photo-none { container-type: inline-size; display: grid; place-items: center; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.4); }
+[data-theme='dark'] .hm-photo-none { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.34); }
+.hm-photo-none > span { font: 700 44cqi/1.6 var(--display); }
+.hm-calm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: 32px clamp(28px, 5vw, 96px); padding-block-start: clamp(24px, 3vw, 44px); border-block-start: 1px solid var(--line); }
+.hm-calm .hm-says { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; }
+.hm-calm .hm-says > p { max-inline-size: 52ch; font-size: 1.125rem; }
+.hm-calm .hm-change { inline-size: 100%; }
+
+@media (max-width: 900px) {
+  .hm { grid-template-columns: minmax(0, 1fr); }
+  .hm-now { grid-template-columns: minmax(0, 1fr); }
+  .relief.hm-now-piece { aspect-ratio: 1; }
+  .hm-ways { padding-block-start: 32px; }
+  .hm-know { grid-template-columns: minmax(0, 1fr); }
+  .hm-photo { grid-template-columns: 132px minmax(0, 1fr); align-items: center; }
+  .hm-photo > :is(p, .hm-do) { grid-column: 2; }
+  .hm-photo > :is(img, .hm-photo-none) { grid-row: 1 / span 2; }
+}

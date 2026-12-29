@@ -1,0 +1,30 @@
+/* The customer's orders and their message to the store's team (#199), on the same light sheet as the products of an answer. */
+.as { --says: var(--mine); }
+[data-theme='dark'] .as { --says: var(--ink); }
+.as-order { display: flex; min-block-size: 104px; }
+button.as-order { inline-size: 100%; text-align: start; }
+button.as-order:focus-visible { outline-offset: -4px; border-radius: 16px; }
+@media (hover: hover) and (pointer: fine) { button.as-order:hover { background: color-mix(in oklab, var(--raised) 55%, var(--ground)); } }
+.as-order > i { flex: none; }
+.as-order > span { flex: 1; min-inline-size: 0; }
+.as-order > svg { inline-size: 22px; block-size: 22px; color: var(--soft); }
+.as-order b { display: flex; align-items: baseline; gap: 8px; font-size: 1rem; font-weight: 650; color: var(--says); }
+.as-order b::before { content: ''; flex: none; inline-size: 9px; block-size: 9px; border-radius: 50%; background: currentColor; }
+.as-letter { display: grid; gap: 12px; padding: 14px 16px 16px; }
+.as-choosing { gap: 4px; padding-block: 4px 12px; justify-items: center; }
+.as-letter > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin-block: -8px; }
+/* The letter keeps its link until the picture card in this answer offers sign-in itself. */
+.pc:has(.as-login) + .as-products .as-letter .as-login { display: none; }
+ul + .as-letter, .as-gone + .as-letter { border-block-start: 1px solid var(--line); }
+.as-letter h3 { font: 500 0.9375rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); }
+.as-letter > p { padding-inline-start: 12px; border-inline-start: 3px solid var(--says); font-size: 1.0625rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.as-letter > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
+.as-letter .link { margin: 0; font-size: 1rem; font-weight: 600; }
+.as-letter > div { margin-block: -4px -8px; }
+/* Under the assistant's sentence, and as wide as one can get. */
+.as-sign-in, .as-signed-in { justify-self: left; margin-left: 40px; inline-size: min(calc(92% - 40px), 430px); }
+.as-sign-in { margin-block-start: -6px; }
+/* They are signed in now: the same place, with a line above the button. */
+.as-signed-in { text-align: center; font-size: 1rem; font-weight: 600; color: var(--soft); }
+.as-signed-in + .as-sign-in { margin-block-start: -4px; }
+@container (max-width: 17rem) { .as-sign-in, .as-signed-in { margin: 0; inline-size: 100%; } }

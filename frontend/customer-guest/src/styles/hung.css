@@ -1,0 +1,74 @@
+/* The customers' words on the home page and on a product's page: sheets of handmade paper on a string (said/Hung.tsx). The paper keeps its own light in both themes and both languages. */
+.hw { position: relative; padding-block-start: 58px; }
+.hw ul { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-evenly; gap: 92px var(--between); --between: clamp(20px, 3vw, 44px); }
+.hw-one { position: relative; inline-size: min(100%, 460px); container-type: inline-size; }
+@media (min-width: 40em) { .hw-one { inline-size: min(100% / 2 - var(--between), 460px); } }
+@media (min-width: 60em) { .hw-one { inline-size: min(100% / 3 - var(--between), 460px); } }
+.hw-one:nth-child(3n + 2) { inset-block-start: 9px; }
+.hw-one:nth-child(3n) { inset-block-start: 2px; }
+/* On a product's page two sheets share a string. */
+.hw[data-beside] { padding-block-start: 34px; }
+.hw[data-beside] ul { justify-content: space-between; row-gap: 84px; }
+@media (min-width: 40em) { .hw[data-beside] .hw-one { inline-size: min(50% - var(--between) / 2, 540px); } }
+
+.hw-string { position: absolute; left: 0; top: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 1; }
+.hw-shade { stroke: oklch(0.2 0.05 30 / 0.28); stroke-width: 5; transform: translate(-5px, 9px); filter: blur(3px); }
+.hw-edge { stroke: #8b6338; stroke-width: 5.5; }
+.hw-body { stroke: #c89f68; stroke-width: 3.6; }
+.hw-twist { stroke: #7a5429; stroke-width: 4.6; stroke-dasharray: 1.3 5.2; opacity: 0.75; }
+.hw-light { stroke: #efd3a2; stroke-width: 1.5; stroke-dasharray: 2.6 3.9; transform: translateY(-1.2px); opacity: 0.8; }
+.hw-pin { position: absolute; inline-size: 17px; block-size: 17px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3dca6, #b98a3f 55%, #6f4b1d); box-shadow: -3px 5px 5px oklch(0.2 0.05 30 / 0.45); }
+.hw-pin, .hw-peg { pointer-events: none; }
+
+.hw-swing {
+  --ground: oklch(0.962 0.018 84); --ink: oklch(0.27 0.06 20); --soft: oklch(0.43 0.045 30); --line: oklch(0.43 0.045 30 / 0.4); --star: oklch(0.62 0.135 62); --lean: -1.1deg;
+  position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: start; gap: 12px; min-block-size: 262px; padding: 54px clamp(24px, 9%, 36px) 32px; color: var(--ink); rotate: var(--lean); transform-origin: 50% 5px;
+}
+.hw-one[data-short] .hw-swing { min-block-size: 0; padding-block: 56px 26px; }
+.hw-one:nth-child(3n + 2) .hw-swing { --lean: 0.8deg; }
+.hw-one:nth-child(3n) .hw-swing { --lean: -0.7deg; }
+.hw-one[data-long] .hw-swing { --lean: 0.4deg; }
+.hw-one[data-long]:nth-child(odd) .hw-swing { --lean: -0.4deg; }
+
+.hw-paper { position: absolute; inset: 0; z-index: -1; }
+.hw-swing { isolation: isolate; }
+.hw-paper::before { content: ''; position: absolute; inset: 22px 14px -10px; border-radius: 40px 40px 14px 14px / 14px; background: oklch(0.2 0.05 30 / 0.42); filter: blur(13px); transform: translate(-6px, 8px) skewY(-1.2deg); }
+.hw-one:nth-child(even) .hw-paper::before { transform: translate(-5px, 9px) skewY(1.4deg); }
+.hw-paper > span { position: absolute; inset: 0; filter: drop-shadow(0 1px 1px oklch(0.2 0.05 30 / 0.35)); }
+/* Four torn sides: each is one half of a strip that keeps its size, taken away from the whole sheet. */
+.hw-paper > span::before { content: ''; position: absolute; inset: 0; background-color: var(--ground); }
+.hw[data-near] .hw-paper > span::before {
+  --top: var(--cut); --foot: calc(var(--cut) - 311px); --left: var(--cut); --right: calc(var(--cut) - 173px);
+  background-image: url('/said/rim-x.webp'), url('/said/rim-x.webp'), url('/said/rim-y.webp'), url('/said/rim-y.webp'), linear-gradient(to top right, oklch(1 0 0 / 0.2), oklch(0.4 0.05 45 / 0.07) 74px, transparent 112px), linear-gradient(to top left, oklch(1 0 0 / 0.2), oklch(0.4 0.05 45 / 0.07) 74px, transparent 112px), url('/said/grain.webp');
+  background-position: var(--top) -30px, var(--foot) calc(100% + 30px), -30px var(--left), calc(100% + 30px) var(--right), 0 0, 0 0, var(--cloud); background-size: 900px 60px, 900px 60px, 60px 900px, 60px 900px, auto, auto, 600px 480px; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, no-repeat, no-repeat, repeat;
+  mask-image: linear-gradient(#000 0 0), url('/said/torn-x.webp'), url('/said/torn-x.webp'), url('/said/torn-y.webp'), url('/said/torn-y.webp');
+  mask-position: 0 0, var(--top) -18px, var(--foot) calc(100% + 18px), -18px var(--left), calc(100% + 18px) var(--right); mask-size: auto, 900px 36px, 900px 36px, 36px 900px, 36px 900px; mask-repeat: no-repeat, repeat-x, repeat-x, repeat-y, repeat-y; mask-composite: subtract, add, add, add;
+}
+[data-theme='dark'] .hw-paper > span::before { filter: brightness(0.93); }
+.hw-peg { position: absolute; top: -25px; left: calc(50% - 12px); z-index: 1; inline-size: 24px; block-size: 72px; background: url('/said/peg.svg') center / contain no-repeat; filter: drop-shadow(-3px 5px 3px oklch(0.2 0.05 30 / 0.45)); }
+
+.hw-swing .stars { gap: 3px; }
+.hw-swing .stars svg { inline-size: 22px; block-size: 22px; stroke-width: 1.5; }
+.hw-swing .stars svg[data-on] { stroke-width: 0.5; }
+.hw-words { font: 400 min(1.7rem, 14.5cqi)/1.55 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
+.hw-words[data-arabic] { font-size: min(2.05rem, 17cqi); line-height: 1.6; }
+[data-long] .hw-words { font: 500 1.1875rem/1.75 var(--text); text-wrap: pretty; }
+.hw-who { inline-size: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; color: var(--soft); font-size: 1rem; line-height: 1.5; }
+.hw-who strong { font: 700 1.3rem/1.4 var(--display); color: var(--ink); }
+.hw-who strong[data-arabic] { font-size: 1.5rem; }
+.hw-swing .sheet-reply { padding-inline-start: 16px; font: 500 1.0625rem/1.7 var(--text); }
+
+/* The sheet comes down on the string, swings and comes to rest. */
+.hw-one[data-state='waits'] .hw-swing { opacity: 0; }
+.hw-one[data-state='comes'] .hw-swing { animation: hw-comes 2.5s calc(var(--turn, 0) * 190ms) ease-in-out both; will-change: transform; }
+@keyframes hw-comes {
+  0% { opacity: 0; transform: translateY(-34px) rotate(-8deg); }
+  7% { opacity: 1; }
+  20% { transform: rotate(7.2deg); }
+  40% { transform: rotate(-4.2deg); }
+  60% { transform: rotate(3deg); }
+  80% { transform: rotate(-1.2deg); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hw-one .hw-swing { animation: none !important; opacity: 1 !important; } }
+@media print { .hw-one .hw-swing { opacity: 1 !important; } }

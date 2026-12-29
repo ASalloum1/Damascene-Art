@@ -90,6 +90,9 @@ class ProductRequestService
 
         try {
             $request = DB::transaction(function () use ($requester, $store, $data, $galleryManifest, $images, $proposal, &$storedPaths): ProductRequest {
+                if ($requester->type === 'store-manager') {
+                    BranchTrading::lock($store->id);
+                }
                 $product = isset($data['product_id'])
                     ? $this->galleryService->lockForGalleryChange(Product::query()->findOrFail((int) $data['product_id']))
                     : null;
@@ -195,6 +198,9 @@ class ProductRequestService
     public function submitRestock(User $requester, Store $store, array $items): array
     {
         $restockRequest = DB::transaction(function () use ($requester, $store, $items): RestockRequest {
+            if ($requester->type === 'store-manager') {
+                BranchTrading::lock($store->id);
+            }
             $restockRequest = RestockRequest::query()->create([
                 'requester_id' => $requester->id,
                 'requester_name' => $this->userName($requester),
@@ -712,7 +718,7 @@ class ProductRequestService
 
             abort_unless($onlineStoreId && (int) $onlineStoreId === $store->id, 403, 'Online managers can add stock only to the Online store.');
         } elseif ($actor->type === 'admin') {
-            abort_unless($store->kind === 'physical' || $store->system_key === 'central-warehouse', 422, 'Choose a physical store or warehouse.');
+            abort_unless($store->acceptsAdminStock(), 422, 'Choose a physical store or warehouse.');
         } else {
             abort(403);
         }

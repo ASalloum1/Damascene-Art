@@ -2,7 +2,9 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Services\shared\SmallProductPhotos;
 use Closure;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
@@ -72,10 +74,31 @@ final readonly class DemoFiles
             $shared = Storage::disk($disk);
             foreach (File::allFiles("{$this->folder}/{$disk}") as $file) {
                 $path = $file->getRelativePathname();
-                if (! $shared->exists($path) || $shared->checksum($path, ['checksum_algo' => 'xxh128']) !== hash_file('xxh128', $file->getPathname())) {
-                    $shared->writeStream($path, fopen($file->getPathname(), 'rb'));
+                $isAnother = ! $shared->exists($path) || $shared->checksum($path, ['checksum_algo' => 'xxh128']) !== hash_file('xxh128', $file->getPathname());
+                // Remove old copies first. On failure a retry still sees a different original,
+                // even if the two files were written in the same second.
+                if (str_starts_with($path, SmallProductPhotos::FOLDER)) {
+                    $copies = $this->copiesOfAnother($shared, $path, $isAnother);
+                    if ($copies && ! $shared->delete($copies)) {
+                        throw new CannotBuild("Could not remove the old copies of {$path} on the {$disk} disk.");
+                    }
+                }
+                if ($isAnother && ! $shared->writeStream($path, fopen($file->getPathname(), 'rb'))) {
+                    throw new CannotBuild("Could not publish {$path} on the {$disk} disk.");
                 }
             }
         }
+    }
+
+    /**
+     * The small copies that were made from another photo at this path. Two builds draw the same names, so another order of
+     * the products is enough for that, and a copy that is there is never made again.
+     *
+     * @return list<string>
+     */
+    private function copiesOfAnother(Filesystem $disk, string $photo, bool $isNew): array
+    {
+        return array_values(array_filter(SmallProductPhotos::of($photo), fn (string $copy): bool => $disk->exists($copy)
+            && ($isNew || $disk->lastModified($copy) < $disk->lastModified($photo))));
     }
 }

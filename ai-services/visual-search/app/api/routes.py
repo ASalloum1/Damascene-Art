@@ -16,17 +16,19 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.dependencies import get_service, require_api_key
 from app.config import settings
 from app.api.schemas import (
     IndexAddResponse,
     IndexDeleteResponse,
+    IndexItemsResponse,
     IndexStatsResponse,
     SearchHit,
     SearchResponse,
 )
-from app.core.visual_search_service import VisualSearchService
+from app.core.visual_search_service import Views, VisualSearchService
 
 
 # Type alias to keep route signatures readable
@@ -66,7 +68,8 @@ async def add_to_index(
     image_bytes = await file.read()
 
     try:
-        applied = service.add_image(image_bytes, item_id=item_id, revision=revision)
+        # The model works outside the event loop, so that the service answers others meanwhile.
+        applied = await run_in_threadpool(service.add_image, image_bytes, item_id=item_id, revision=revision)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -96,8 +99,19 @@ def index_stats(service: ServiceDep):
         total_vectors=stats.total_vectors,
         embedding_dim=stats.embedding_dim,
         model_name=stats.model_name,
+        preparation=stats.preparation,
         device=stats.device,
     )
+
+
+@router.get(
+    "/index/items",
+    response_model=IndexItemsResponse,
+    summary="List the indexed images",
+)
+def index_items(service: ServiceDep):
+    """Return the ID of every image that has a fingerprint. Laravel compares it with its galleries and sends what is missing."""
+    return IndexItemsResponse(items=service.indexed_items(), preparation=service.get_stats().preparation)
 
 
 @router.delete(
@@ -134,6 +148,10 @@ async def search_similar(
     file: Annotated[UploadFile, File(description="Query image.")],
     k: Annotated[int, Form(ge=1, le=100, description="Top K results.")] = 10,
     all_matches: Annotated[bool, Form(description="Return every indexed image hit for product-level grouping.")] = False,
+    views: Annotated[Views, Form(description=(
+        "`whole` compares the whole photo. `auto` is for a customer's photo: when the whole of it is not sure, its "
+        "parts are compared too."
+    ))] = "whole",
     min_score: Annotated[float | None, Form(ge=-1.0, le=1.0, description=(
         "Override the configured similarity threshold for this request, e.g. -1 to read "
         "raw scores while calibrating. Only reachable with the internal key."
@@ -155,7 +173,7 @@ async def search_similar(
     start = time.perf_counter()
     try:
         search_limit = None if all_matches else k
-        results = service.search(image_bytes, k=search_limit)
+        results = await run_in_threadpool(service.search, image_bytes, k=search_limit, views=views)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

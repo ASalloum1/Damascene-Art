@@ -38,11 +38,11 @@ LLM_API_KEY=            # from Google AI Studio
 API_KEY=                # the same value as CHATBOT_API_KEY in backend/.env
 ```
 
-The service refuses to start while either is empty ([ADR 0028](../../decisions/0028-chatbot-refuses-to-start-without-its-keys.md)). The endpoint and model default to Gemini's OpenAI-compatible endpoint and `gemini-3.5-flash` in `app/config.py`; `.env.example` shows them commented out.
+The service refuses to start while either is empty ([ADR 0028](../../decisions/0028-chatbot-refuses-to-start-without-its-keys.md)). The endpoint and model default to Gemini's OpenAI-compatible endpoint and `gemini-helium` in `app/config.py`; `.env.example` shows them commented out. Check for an existing `LLM_MODEL` override before restarting the service.
 
 - **Key:** create one at <https://aistudio.google.com/apikey> (Google AI Studio). Put it in `.env` on your machine, or in the environment's secrets in cloud sessions. Never commit it. The SDK sends it as `Authorization: Bearer <key>`, which the Gemini endpoint accepts.
-- **Model:** any Gemini text model your key can use. List them with `curl -H "Authorization: Bearer $LLM_API_KEY" https://generativelanguage.googleapis.com/v1beta/openai/models`. Google retires older models for new keys (for example `gemini-2.5-flash` answers 404 "no longer available to new users"), so switch `LLM_MODEL` if that happens.
-- **Thinking effort:** `LLM_REASONING_EFFORT` (default `low`) is sent as `reasoning_effort`. On 2026-12-07, `low` cut the live median from 7.5 s to 3.6 s with the same policy answers (NFR-P06). Use `minimal`, `medium` or `high` to trade speed for depth, or leave it empty for the model's own default.
+- **Model:** all agents, plain answers and translations use the same model. We omit `temperature` and `top_p` because [Helium ignores in-range values and rejects out-of-range values](https://ai.google.dev/gemini-api/docs/whats-new-gemini-helium). Translation checks still apply to every answer.
+- **Thinking effort:** every call uses `LLM_REASONING_EFFORT` (default `low`). Empty or `default` omits `reasoning_effort`, which selects [Helium’s default of `high`](https://ai.google.dev/gemini-api/docs/thinking). The [compatibility guide](https://ai.google.dev/gemini-api/docs/openai) also lists `minimal`, `medium` and `xhigh` for Helium.
 - **Base URL:** keep the trailing slash; the SDK appends `chat/completions` to it.
 - **Errors:** a `503 UNAVAILABLE` ("high demand") or `429 RESOURCE_EXHAUSTED` comes from Google, not the service; retry later, pick another model, or check the key's quota.
 
@@ -164,12 +164,39 @@ python -m venv .venv && .venv/bin/pip install -r requirements-test.txt
 
 CI runs them in the `chatbot-tests` job.
 
-## Out of scope: multi-agent upgrade
+## Agents
 
-The current service is a fixed RAG pipeline over the knowledge base. A later
-upgrade to a multi-agent design (for example Google ADK: a conversation agent,
-an agent that searches the live product database, and product suggestions) is
-future work outside the scope of the #93 audit and #118.
+`POST /chat` is the conversation agent: it answers from the knowledge base. When
+Laravel names other agents in the request, it may hand the question over to one
+of them instead of answering. Each of those is a file in `app/agents/` with a
+route of its own, `POST /agents/<name>`, which returns the tool that its model
+chose. Laravel carries the tool out, owns the loop and checks every word
+([ADR 0067](../../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
+
+- `products.py`: finds products for a wish. The rows come with the request; this
+  service never reads the shop's database.
+- `orders.py`: says which of the signed-in customer's own orders a question means,
+  and what about them. It writes no text.
+- `person.py`: hands over to the store's team. It has no route: the topic and the
+  customer's message come with the hand-over.
+- `picture.py`: offers a picture of a product as the customer wishes it. It has no route
+  either, and makes no picture: it only says which product, and what is known.
+
+The service requests `tool_choice="required"` for agent steps and rejects a missing or unknown choice. Google’s [OpenAI compatibility guide](https://ai.google.dev/gemini-api/docs/openai) shows `auto` and leaves `required`, chunk boundaries and tool-call indexes unspecified. The [native API guide](https://ai.google.dev/gemini-api/docs/function-calling) describes parallel calls and partial arguments. Our reader keeps only the first call and joins its pieces before parsing JSON.
+
+A new agent needs its file, a line in `app/agents/__init__.py` and its class in
+Laravel (`backend/app/Services/assistant/`). To try the real models on the
+questions of `backend/resources/assistant/` (this costs money), run
+`php artisan assistant:questions` against a database such as
+[the demo shop](../../docs/demo-shop.md).
+
+The command checks the configured model through `/health` before asking.
+Each answer or step carries an internal `X-Assistant-Usage` header with the
+requested and served models and token counts. A missing count or an unpriced
+model stops the run before the next call. The estimate discounts only reported
+cache hits. The ceiling prices every input token at the full rate. Both cover
+calls already made. [Helium’s implicit cache](https://ai.google.dev/gemini-api/docs/whats-new-gemini-helium)
+starts at 4,096 prompt tokens, with no guarantee of a hit.
 
 ## Project Structure
 
@@ -177,12 +204,14 @@ future work outside the scope of the #93 audit and #118.
 damascene-chatbot/
 ├── app/
 │   ├── __init__.py
+│   ├── agents/            # The agents that a question can be handed over to
 │   ├── config.py          # Environment configuration
 │   ├── embeddings.py      # ChromaDB + embedding model
 │   ├── errors.py          # Typed failures and their HTTP statuses
 │   ├── language.py        # Session language (short replies keep it)
 │   ├── llm.py             # OpenAI-compatible LLM client
 │   ├── prompts.py         # System prompts (AR/EN)
+│   ├── store_amounts.py   # The amounts of money that the store's own texts name
 │   └── main.py            # FastAPI app + endpoints
 ├── scripts/
 │   ├── ingest.py          # KB ingestion script
@@ -216,9 +245,8 @@ class ChatbotService
 
     public function chat(string $message, string $sessionId, array $history = []): array
     {
-        // Timeout is 60s because the RAG service streams the LLM response
-        // and very long answers can take 20–30s to fully arrive.
-        $response = Http::timeout(60)
+        // A little more than the service gives the provider (ANSWER_SECONDS in app/llm.py).
+        $response = Http::timeout(10)
             ->post("{$this->ragUrl}/chat", [
                 'message'              => $message,
                 'session_id'           => $sessionId,

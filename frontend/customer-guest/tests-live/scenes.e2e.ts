@@ -2,11 +2,14 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import type { Screen } from 'e2e';
 import {
   ARABIC_INDIC_DIGITS, fitsViewport, heldOutProducts, imageLoaded, inputs, judgeScreen, mainText, note,
   observeFetches, query, serviceCalls, staffLogin, usePreferences,
 } from './support/round';
-import { next, pickProduct } from '../tests/support/customOrderForm.ts';
+import { budgetField, next } from '../tests/support/customOrderForm.ts';
+import { accountButton, goTo } from '../tests/support/header.ts';
+import { expectSceneInOrder, madePicture, makeButton, orderLink, pictured, whereField } from '../tests/support/scene.ts';
 
 // A value from the backend source that owns it, so the tests follow it when it changes.
 function fromBackend(file: string, pattern: RegExp): string {
@@ -29,10 +32,13 @@ function count(sql: string, ...params: (string | number)[]): number {
   return Number(query<{ c: number }>(sql, ...params)[0].c);
 }
 
-test('path C: a customer photo becomes exactly one generated scene, ready to download and order', { session: 'customer', tags: ['live-model', 'case:scene-c', 'case:scene-duplicate', 'case:scene-download', 'case:scene-handoff', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
-  const header = screen.getByRole('banner');
+/** The first product that the page offers. Every product of the round has a photo of the owner's. */
+const firstProduct = (screen: Screen, dialog: string) => screen.getByRole('dialog', dialog).getByRole('listitem').getByRole('button').first();
+
+test('path C: a product of the shop in a photo of a room becomes exactly one generated scene, ready to download and order', { session: 'customer', tags: ['live-model', 'case:scene-c', 'case:scene-duplicate', 'case:scene-download', 'case:scene-handoff', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
   const main = screen.getByRole('main');
-  const photo = inputs().scenes.customerEdit;
+  const place = inputs().scenes.customerPlace;
+  const words = 'ضعه على الطاولة التي في وسط الغرفة';
   await usePreferences(browser, 'customer', 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 900 });
   const generations = await observeFetches(browser, '/api/customers/scene/customer-edit');
@@ -40,59 +46,60 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   const callsBefore = serviceCalls('scene-generation', '/customer-edit');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 15_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
-  await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(photo.file);
-  await main.getByLabel('وصف المشهد').fill('ضع العلبة على طاولة خشبية في فناء بيت دمشقي قديم بضوء الصباح');
+  await expect(accountButton(screen, 'Rama')).toBeVisible({ timeout: 15_000 });
+  await goTo(screen, 'المنتج في غرفتك');
+  await main.getByRole('region', 'المنتج', { exact: true }).getByRole('button', 'اختر منتجاً').tap();
+  await firstProduct(screen, 'أي منتج تريد أن تراه؟').tap();
+  const product = await browser.evaluate(() => document.querySelector('.rm-slot > strong')!.textContent!);
+  await main.getByRole('region', 'صورة المكان').getByRole('button', 'ارفع صورة المكان').setInputFiles(place.file);
+  await expect(main.getByRole('img', 'صورة المكان التي اخترتها')).toBeVisible();
+  await whereField(screen).fill(words);
 
-  // Two clicks in one task, faster than any re-render: the editor must still send one request.
+  // Two clicks in one task, faster than any re-render: the page must still send one request.
+  await expect(makeButton(screen)).toBeEnabled();
   const generated = browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/, GENERATION);
   await browser.evaluate(() => {
-    const button = document.querySelector('button[aria-label="توليد المشهد"]');
-    if (!(button instanceof HTMLButtonElement)) throw new Error('The generate button was not found');
+    const button = [...document.querySelectorAll('main button')].find((one) => one.textContent === 'اصنع الصورة');
+    if (!(button instanceof HTMLButtonElement)) throw new Error('The button that makes the picture was not found');
     button.click();
     button.click();
   });
   const response = await generated;
   expect(response.status).toBe(200);
   const scene = await response.json();
-  await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => imageLoaded(browser, 'المشهد المُولَّد')).toBe(true);
+  await expect(madePicture(screen, words)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => imageLoaded(browser, words)).toBe(true);
   expect(await generations()).toEqual({ started: 1, aborted: 0, settled: 1 });
   expect(count('select count(*) c from customer_scene_edits')).toBe(rowsBefore + 1);
   expect(serviceCalls('scene-generation', '/customer-edit').total).toBe(callsBefore.total + 1);
-  await judgeScreen(agent, 'the generated scene shows a mother-of-pearl inlaid box like the uploaded photo, placed in a new setting rather than the original background');
+  await judgeScreen(agent, 'the made picture shows the room of the photo of the place, and the chosen product of the shop stands in it at a believable size');
   expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
   await app.screenshot('scene-path-c-result-ar-light-1280');
 
-  const download = await browser.waitForDownload(() => main.getByRole('button', 'تنزيل').tap());
+  const download = await browser.waitForDownload(() => main.getByRole('button', 'احفظ الصورة').tap());
   expect(download.suggestedFilename).toBe(`damascene-scene-${scene.id}.jpg`);
   const bytes = readFileSync(download.absolutePath);
   expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
   expect(statSync(download.absolutePath).size).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   note('path C', { sceneId: scene.id, downloadBytes: bytes.length });
 
-  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
-  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
-  // #258: the stepped form opens on its product step; the scene's photo waits on «الميزانية والصورة».
-  await pickProduct(screen, main, 1, 'أخرى');
-  await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  await expect(pictured(screen, product)).toBeVisible();
+  await orderLink(screen).tap();
+  await expectSceneInOrder(screen, product);
   await expect.poll(() => count('select count(*) c from customer_scene_edits where id = ? and used_in_order = 1', scene.id)).toBe(1);
   const ordersBefore = count('select count(*) c from special_orders where photo is not null');
-  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await budgetField(main).fill('500');
   await next(main, 'مراجعة وإرسال');
   await main.getByRole('button', 'إرسال الطلب').tap();
-  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'وصلنا طلبك', { level: 1 })).toBeVisible({ timeout: 15_000 });
   expect(count('select count(*) c from special_orders where photo is not null')).toBe(ordersBefore + 1);
 });
 
 // Leaving aborts the browser's request only: the provider job is not cancelled, so this test
 // records whether it still finished (and was billed) and whether the server kept its result.
-test('leaving the scene editor mid-generation keeps the new page, on an English dark phone', { session: 'customer', tags: ['case:scene-leave', 'case:combo-en', 'case:combo-dark', 'case:combo-mobile', 'case:combo-digits'] }, async ({ app, browser, screen }) => {
+test('leaving the room page while the picture is made keeps the new page, on an English dark phone', { session: 'customer', tags: ['case:scene-leave', 'case:combo-en', 'case:combo-dark', 'case:combo-mobile', 'case:combo-digits'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const photo = inputs().scenes.customerEdit;
+  const place = inputs().scenes.customerPlace;
   await usePreferences(browser, 'customer', 'en', 'dark');
   await browser.setViewport({ width: 390, height: 844 });
   const generations = await observeFetches(browser, '/api/customers/scene/customer-edit');
@@ -101,16 +108,19 @@ test('leaving the scene editor mid-generation keeps the new page, on an English 
 
   await app.open('/');
   await app.open('/scene-editor');
-  await expect(main.getByRole('heading', 'Scene Editor')).toBeVisible({ timeout: 15_000 });
-  await main.getByRole('button', /Drag a photo here or click to choose/).setInputFiles(photo.file);
-  await main.getByLabel('Scene description').fill('Put the box on a brass tray in a sunlit Damascene courtyard');
-  await main.getByRole('button', 'Generate Scene').tap();
+  const words = main.getByRole('textbox', /^Where should we put it\?/);
+  await expect(words).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('region', 'The product').getByRole('button').tap();
+  await firstProduct(screen, 'Which product do you want to see?').tap();
+  await main.getByRole('region', 'Photo of the place').getByRole('button').first().setInputFiles(place.file);
+  await words.fill('On the table in the middle of the room');
+  await main.getByRole('button', 'Make the picture').tap();
   await expect.poll(generations).toEqual({ started: 1, aborted: 0, settled: 0 });
-  // The digits rule (#133) is the scene editor's; the home page it leaves for is not an AI path.
+  // The digits rule (#133) is the room page's; the home page it leaves for is not an AI path.
   expect(ARABIC_INDIC_DIGITS.test(await mainText(browser))).toBe(false);
 
-  await main.getByRole('button', 'Back').tap();
-  await expect(main.getByRole('heading', 'Scene Editor')).toHaveCount(0);
+  await screen.getByRole('banner').getByRole('link', 'Damascene Art', { exact: true }).tap();
+  await expect(words).toHaveCount(0);
   expect(await generations()).toEqual({ started: 1, aborted: 1, settled: 0 });
   expect(await browser.evaluate(() => window.location.pathname)).toBe('/');
 
@@ -127,7 +137,7 @@ test('leaving the scene editor mid-generation keeps the new page, on an English 
     sceneRowKept: count('select count(*) c from customer_scene_edits') === rowsBefore + 1,
   });
   expect(await browser.evaluate(() => window.location.pathname)).toBe('/');
-  await expect(main.getByRole('img', 'Generated scene')).toHaveCount(0);
+  await expect(main.getByRole('region', 'Your picture')).toHaveCount(0);
   await expect(main.getByRole('alert')).toHaveCount(0);
   expect(await fitsViewport(browser)).toBe(true);
   await app.screenshot('scene-left-mid-generation-en-dark-390');

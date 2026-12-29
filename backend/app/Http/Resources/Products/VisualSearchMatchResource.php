@@ -19,6 +19,8 @@ class VisualSearchMatchResource extends ApiResource
         Product $product,
         private readonly ProductImage $image,
         private readonly float $score,
+        /** @var 'closest'|'close'|'same_kind' */
+        private readonly string $group,
         private readonly int $rank,
     ) {
         parent::__construct($product);
@@ -46,6 +48,13 @@ class VisualSearchMatchResource extends ApiResource
             'product_image_id' => (int) $this->image->id,
             'matched_image_url' => ProductImagePath::url($this->image->image_path),
             'similarity_score' => $this->score,
+            /**
+             * The closest product stands alone, then come the next closest of any kind, then the others of its kind. Without `same_kind` when the closest is unsure or fewer than two would stand there.
+             *
+             * @var 'closest'|'close'|'same_kind'
+             */
+            'group' => $this->group,
+            /** Its place among all the results, from 1. */
             'rank' => $this->rank,
         ];
     }

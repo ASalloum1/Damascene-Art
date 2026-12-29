@@ -1,0 +1,18 @@
+/* The products of an answer (#199), under the assistant's sentence: one light sheet with a row for each, and the whole row opens the product. */
+.as-products { inline-size: min(100%, 430px); margin-block-start: -6px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); overflow: clip; }
+.as-products li + li { border-block-start: 1px solid var(--line); }
+.as-product { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-block: 10px; padding-inline: 10px 16px; font-size: 1.0625rem; font-weight: 650; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.as-product > i { inline-size: 76px; block-size: 84px; border-radius: 9px; background: var(--ground); overflow: hidden; }
+.as-product img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.as-product small { display: block; font-size: 0.9375rem; font-weight: 500; color: var(--soft); }
+.as-product strong { font-size: 1.1875rem; text-align: end; }
+.as-product s { display: block; font-size: 0.9375rem; font-weight: 500; color: var(--soft); }
+.as-product em { max-inline-size: 5.5em; font-style: normal; font-size: 0.9375rem; font-weight: 500; color: var(--soft); }
+.as-gone, p.as-products { padding: 14px 16px; font-size: 1.0625rem; color: var(--soft); }
+a.as-product:focus-visible { outline-offset: -4px; border-radius: 16px; }
+@media (hover: hover) and (pointer: fine) { a.as-product:hover { background: color-mix(in oklab, var(--raised) 55%, var(--ground)); } }
+/* Beside the page the window has room for the flower at the left, and the sheet stands under the sentence. On a phone it takes the whole width, in both languages. */
+.as-products { justify-self: left; }
+@container (min-width: 28rem) { .as-products { margin-left: 40px; inline-size: min(100% - 40px, 430px); } }
+/* Very large letters on a phone: the price goes under the name, and the sheet stays clear of the flower under the sentence. */
+@container (max-width: 17rem) { .as-product { grid-template-columns: 76px minmax(0, 1fr); } .as-product > :last-child:not(span) { grid-column: 2; text-align: start; } .as-products { margin-block-start: 0; } }

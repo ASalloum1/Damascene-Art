@@ -1,113 +1,129 @@
-import { test } from '@e2e-dev/web';
+import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import type { App, Screen } from 'e2e';
+import { chooseCountry, countryField } from './support/address.ts';
+import { lookIn, readIn } from './support/header.ts';
 
 const zone = process.env.E2E_BROWSER_TIMEZONE ?? 'Asia/Damascus';
-const suggested = zone === 'Europe/Berlin' ? 'DE' : 'SY';
+const suggested = zone === 'Europe/Berlin' ? 'ألمانيا' : 'سوريا';
 
-// The dropdown keeps the size of the field it lines up with. Locators check sizes, model-free so CI runs them in every
-// zone: the model misjudged them both ways.
-const expectSameSize = async (field, other) => {
-  const [a, b] = [await field.boundingBox(), await other.boundingBox()];
-  expect(Math.abs(a.width - b.width)).toBeLessThan(1.5);
-  expect(Math.abs(a.height - b.height)).toBeLessThan(1.5);
-};
+const mainOf = (screen: Screen) => screen.getByRole('main');
+
+/** Opens the form of a new address on «عناويني». */
+async function newAddress(app: App, screen: Screen) {
+  await app.open('/addresses');
+  await mainOf(screen).getByRole('button', 'إضافة عنوان').tap({ timeout: 10_000 });
+}
+/** Opens the same form at the checkout, without changing the saved session's real cart. */
+async function newAddressAtCheckout(app: App, browser: Browser, screen: Screen) {
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ json: { data: {
+    items_count: 1, subtotal: 42, discount: 0, total: 42,
+    payment_method: 'cash_on_delivery', payment_method_label: 'الدفع عند الاستلام', payment_method_label_en: 'Cash on delivery', product_carts: [{ id: 1, product_id: 1, count: 1, current_unit_price: 42, current_sum_price: 42, in_stock: true, quantity_available: true, customer_visible: true, max_quantity: 10,
+      product: { id: 1, name: 'Wooden Box', image: '/storage/wooden-box.jpg' } }],
+  } } }));
+  await app.open('/checkout');
+  await mainOf(screen).getByRole('button', 'غيّر العنوان').tap({ timeout: 10_000 });
+  await mainOf(screen).getByRole('radio', /عنوان آخر/).check();
+}
+
+/** The country is a button that opens a list, and looks like a field of the sheet: as wide as the street, and as high as the
+ *  postal code, which a country without codes does not ask for. Locators check sizes, model-free so CI runs them in every
+ *  zone: the model misjudged them both ways. */
+async function expectSizeOfField(screen: Screen) {
+  await chooseCountry(screen, 'ألمانيا');
+  const size = (name: RegExp) => mainOf(screen).getByRole('textbox', name).boundingBox();
+  const country = await countryField(screen).boundingBox(), street = await size(/^الشارع والبناء/), code = await size(/^الرمز البريدي/);
+  expect.soft(Math.abs(country!.width - street!.width)).toBeLessThan(1.5);
+  expect.soft(Math.abs(country!.height - code!.height)).toBeLessThan(1.5);
+}
+
+/** Opens the list, reads it and closes it again. */
+async function readList(browser: Browser, screen: Screen) {
+  await countryField(screen).tap();
+  await expect(screen.getByRole('option').first()).toBeVisible();
+  const list = await browser.evaluate(() => {
+    const names = [...document.querySelectorAll('[role="option"]')].map((option) => option.textContent!.trim());
+    const collator = new Intl.Collator(document.documentElement.lang), [first, ...others] = names;
+    return {
+      count: names.length, first, direction: getComputedStyle(document.querySelector('[role="listbox"]')!).direction,
+      // The country of the device stands first, and the others follow by name.
+      sorted: others.every((name, i) => !i || collator.compare(others[i - 1], name) <= 0),
+      fits: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+  await browser.keyboard.press('Escape');
+  await expect(screen.getByRole('option')).toHaveCount(0);
+  return list;
+}
 
 // One form per test: the model reads the test's name too, and looked for the other form in the picture.
 test('the country name is legible in the account address form', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/addresses');
-  await main.getByRole('button', /^إضافة عنوان/).tap();
-  await main.getByRole('combobox', 'البلد').selectOption('ألمانيا');
+  await newAddress(app, screen);
+  await chooseCountry(screen, 'ألمانيا');
   await agent.assert(
-    'In the form headed عنوان جديد, the first field has the label البلد above it and shows ألمانيا at its right side. The name is fully legible, with no clipping or overlap.',
+    'On the sheet headed عنوان جديد, the first field has the label البلد above it. It shows a small German flag at its right side, then the name ألمانيا beside the flag, and a small arrow at its left end. The name is easy to read, not pale or faint, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
 
 test('the country name is legible in the checkout address form', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
-  // Show the form without changing the saved session's real cart.
-  await browser.route('**/api/customers/cart-summary', route => route.fulfill({ json: { data: {
-    items_count: 1, total: 42, product_carts: [{ id: 1, count: 1, current_unit_price: 42, current_sum_price: 42,
-      product: { id: 1, name: 'Wooden Box', image: '/storage/wooden-box.jpg' } }],
-  } } }));
-  await app.open('/checkout');
-  await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
-  await main.getByRole('combobox', 'البلد').selectOption('سوريا');
-  await browser.evaluate(() => document.querySelector('select[name="country"]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await newAddressAtCheckout(app, browser, screen);
+  await chooseCountry(screen, 'سوريا');
+  await countryField(screen).scrollIntoView();
   await agent.assert(
-    'In the new address form of the checkout, the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It is fully legible, without clipping or overlap.',
+    'On the sheet headed عنوان جديد, the field under the label البلد shows a small Syrian flag at its right side, then the name سوريا beside the flag, and a small arrow at its left end. The name is easy to read, not pale or faint, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
 
 test(`new addresses suggest the device country in ${zone} and preserve a manual choice`, { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/addresses');
-  const main = screen.getByRole('main');
-  await main.getByRole('button', /^إضافة عنوان/).tap();
-  const country = main.getByRole('combobox', 'البلد');
-  await expect(country).toHaveValue(suggested);
-  await expectSameSize(country, main.getByRole('textbox', 'المدينة'));
+  await newAddress(app, screen);
+  const country = countryField(screen);
+  await expect(country).toHaveText(suggested);
+  await expectSizeOfField(screen);
   expect(await browser.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(zone);
-  const readOptions = () => browser.evaluate(() => {
-    const select = document.querySelector<HTMLSelectElement>('select[name="country"]')!;
-    const names = [...select.options].filter(option => option.value).map(option => option.text);
-    const collator = new Intl.Collator(document.documentElement.lang);
-    return {
-      count: names.length, label: select.selectedOptions[0].text, direction: getComputedStyle(select).direction,
-      sorted: names.every((name, i) => !i || collator.compare(names[i - 1], name) <= 0),
-      fits: document.documentElement.scrollWidth <= window.innerWidth,
-    };
-  });
   // Every ISO 3166 code except IL, left out until the owner decides (ADR 0050).
-  expect(await readOptions()).toEqual({ count: 248, label: suggested === 'DE' ? 'ألمانيا' : 'سوريا', direction: 'rtl', sorted: true, fits: true });
-  await country.selectOption('لبنان');
+  expect.soft(await readList(browser, screen)).toEqual({ count: 248, first: suggested, direction: 'rtl', sorted: true, fits: true });
+  await chooseCountry(screen, 'لبنان');
+  await readIn(screen, 'en');
+  await lookIn(screen, 'dark');
   await browser.setViewport({ width: 390, height: 844 });
-  await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
-  const drawer = screen.getByRole('dialog', 'Menu');
-  await drawer.getByRole('radio', 'Dark').tap();
-  await drawer.getByRole('button', 'Close menu').tap();
-  await expect(main.getByRole('combobox', 'Country')).toHaveValue('LB');
-  expect(await readOptions()).toEqual({ count: 248, label: 'Lebanon', direction: 'ltr', sorted: true, fits: true });
+  await expect.soft(country).toHaveText('Lebanon');
+  expect.soft(await readList(browser, screen)).toEqual({ count: 248, first: suggested === 'ألمانيا' ? 'Germany' : 'Syria', direction: 'ltr', sorted: true, fits: true });
 });
 
-test(`the checkout country dropdown suggests the device country in ${zone} at the postal code field's size`, { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
+test(`the checkout suggests the device country in ${zone} in a field like the others`, { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
-  // Show the form without changing the saved session's real cart.
-  await browser.route('**/api/customers/cart-summary', route => route.fulfill({ json: { data: {
-    items_count: 1, total: 42, product_carts: [{ id: 1, count: 1, current_unit_price: 42, current_sum_price: 42,
-      product: { id: 1, name: 'Wooden Box', image: '/storage/wooden-box.jpg' } }],
-  } } }));
-  await app.open('/checkout');
-  await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
-  const country = main.getByRole('combobox', 'البلد');
-  await expect(country).toHaveValue(suggested);
-  await expectSameSize(country, main.getByRole('textbox', 'الرمز البريدي'));
+  await newAddressAtCheckout(app, browser, screen);
+  await expect(countryField(screen)).toHaveText(suggested);
+  await expectSizeOfField(screen);
 });
 
 test('editing recognizes saved codes and legacy names but requires a choice for unknown text', { session: 'customer' }, async ({ app, browser, screen }) => {
   const addresses = ['LB', 'Germany', 'سوريا', 'Unknown'].map((country, id) => ({
     id: id + 1, city: 'City' + id, street: 'Main Road', country, zip_code: '10011',
   }));
-  await browser.route('**/api/customers/addresses', route => route.fulfill({ json: { data: { addresses } } }));
+  await browser.route('**/api/customers/addresses', (route) => route.fulfill({ json: { data: { addresses } } }));
+  let saved = 0;
+  await browser.route(/\/api\/customers\/addresses\/\d+$/, (route) => { saved += 1; return route.fulfill({ status: 500, json: {} }); });
   await app.open('/addresses');
-  const main = screen.getByRole('main');
-  await expect(main.getByText('لبنان')).toBeVisible();
-  await expect(main.getByText('Germany')).toBeVisible();
-  for (const [index, code] of ['LB', 'DE', 'SY', ''].entries()) {
-    await main.getByRole('button', 'تعديل عنوان City' + index).tap();
-    const country = main.getByRole('combobox', 'البلد');
-    await expect(country).toHaveValue(code);
-    if (!code) {
+  const main = mainOf(screen);
+  await expect.soft(main.getByRole('listitem').filter({ hasText: 'City0' })).toContainText('لبنان', { timeout: 10_000 });
+  await expect.soft(main.getByRole('listitem').filter({ hasText: 'City1' })).toContainText('Germany');
+  for (const [index, name] of ['لبنان', 'ألمانيا', 'سوريا', 'اختر بلداً'].entries()) {
+    await main.getByRole('button', `تعديل العنوان: City${index}`).tap();
+    const country = countryField(screen);
+    await expect.soft(country).toHaveText(name);
+    if (index === 3) {
       await main.getByRole('button', 'حفظ التعديل').tap();
-      await expect(country).toHaveAttribute('aria-invalid', 'true');
-      await expect(country).toBeFocused();
+      await expect.soft(main.getByText('اختر بلداً من القائمة.')).toBeVisible();
+      await expect.soft(country).toHaveAttribute('aria-invalid', 'true');
+      await expect.soft(country).toBeFocused();
+      expect.soft(saved).toBe(0);
     }
-    await main.getByRole('button', 'إغلاق', { exact: true }).tap();
+    await main.getByRole('button', 'إلغاء').tap();
   }
 });

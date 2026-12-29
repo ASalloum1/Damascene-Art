@@ -40,7 +40,7 @@ The development database holds demo rows and whatever the developer last did. Vi
 
   The report, e2e's output and the service logs stay in the round folder. Their text passes through the redactor, and saved sign-in sessions are not copied.
 - **A signal stops everything the round started**, in order: e2e's own process group, the visual-search started for indexing, then every service resumed, as a paused one ignores SIGTERM, and the stack.
-- **Each scene test spends exactly one generation.** A full round spends four, about 0.07 USD at ADR 0026's price. The owner approves the spend before each round.
+- **Each scene test spends exactly one generation.** A full round spends four, about 0.07 USD at ADR 0026's price (since 2026-12-28 about 0.19 USD: two of them are products in a room, which have a model of their own). The owner approves the spend before each round.
 
 ## Alternatives rejected
 

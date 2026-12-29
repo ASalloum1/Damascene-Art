@@ -3,14 +3,22 @@ import { credentials, expect } from 'e2e';
 import type { App, Screen } from 'e2e';
 import { waitForEmail } from '../../../tests/support/capturedEmails.mjs';
 
+/** The first step of the open Arabic sign-up page: who the customer is. The second one asks for the password. */
+export async function fillSignUpDetails(screen: Screen, email: string, { first = 'Huda', last = 'Haddad', phone = '0999000379' } = {}) {
+  const main = screen.getByRole('main');
+  await main.getByLabel('الاسم الأول').fill(first);
+  await main.getByLabel('اسم العائلة').fill(last);
+  await main.getByLabel('البريد الإلكتروني').fill(email);
+  await main.getByLabel('رقم الهاتف').fill(phone);
+  await main.getByRole('button', 'التالي: كلمة المرور').tap();
+  await expect(main.getByRole('heading', 'اختر كلمة المرور')).toBeVisible();
+}
+
 /** Signs up a new customer in Arabic. The account then waits for the link that it was sent. */
 export async function signUp(app: App, screen: Screen, email: string, password: string) {
   const main = screen.getByRole('main');
   await app.open('/register');
-  await main.getByLabel('الاسم الأول').fill('Huda');
-  await main.getByLabel('اسم العائلة').fill('Haddad');
-  await main.getByLabel('البريد الإلكتروني').fill(email);
-  await main.getByLabel('رقم الهاتف').fill('0999000379');
+  await fillSignUpDetails(screen, email);
   await main.getByLabel('كلمة المرور', { exact: true }).fill(password);
   await main.getByLabel('تأكيد كلمة المرور').fill(password);
   await main.getByRole('button', 'إنشاء الحساب').tap();
@@ -21,7 +29,7 @@ export async function signUp(app: App, screen: Screen, email: string, password: 
 export async function expectEmailSent(screen: Screen, email: string) {
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(email)).toBeVisible();
+  await expect(main).toContainText(email);
   // An outage of the mail service can hold the message for hours, so the page gives no time.
   await expect(main).not.toContainText('دقائق');
 }
@@ -34,19 +42,18 @@ export async function signIn(screen: Screen, email: string, password: string) {
   await main.getByRole('button', 'تسجيل الدخول').tap();
 }
 
+/** Opens a page of the customer's own as a visitor. It says why it asks for signing in, and its link leads there and back. */
+export async function askToSignIn(app: App, screen: Screen, page: string, english = false) {
+  const main = screen.getByRole('main'), name = english ? 'Sign in' : 'تسجيل الدخول';
+  await app.open(page);
+  await main.getByRole('link', name).tap();
+  await expect(main.getByRole('heading', name, { level: 1 })).toBeVisible();
+}
+
 /** Signs in a seeded customer by the name e2e.config.ts gives them. */
 export function signInAs(screen: Screen, name: string) {
   const { username, password } = credentials.user(name);
   return signIn(screen, username, password);
-}
-
-/** Types a first delivery address on the open Arabic order page and saves it. */
-export async function saveFirstAddress(screen: Screen) {
-  const main = screen.getByRole('main');
-  await main.getByLabel('الشارع').fill('شارع باب توما');
-  await main.getByLabel('المدينة').fill('دمشق');
-  await main.getByLabel('الرمز البريدي').fill('00000');
-  await main.getByRole('button', 'حفظ العنوان').tap();
 }
 
 const LINKS = {

@@ -1,30 +1,25 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
+import { close, load } from './load.mjs';
+import { failure, standIn } from './support/customer.mjs';
 
-// The API module reads the page's address when it loads.
-globalThis.window ??= Object.assign(new EventTarget(), { location: { origin: 'http://localhost:5173' } });
-globalThis.document ??= Object.assign(new EventTarget(), { cookie: '', documentElement: { lang: 'ar' } });
-const { fetchCustomerSupportConversations, supportErrorCopy, SUPPORT_ERRORS } = await import('../src/api/customerSupportApi.js');
-
-const COPY = SUPPORT_ERRORS.conversations;
+after(close);
+const { refusal, support } = await load('contact/support.ts');
+const { SUPPORT_ERRORS } = await load('contact/words/errors.ts');
+const COPY = SUPPORT_ERRORS.list;
 
 test('a failed contact request can be worded in both languages, whichever one it failed in', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'SQLSTATE[HY000]' }, { status: 418 }));
-  const error = await fetchCustomerSupportConversations().then(() => assert.fail('it must throw'), (thrown) => thrown);
-  assert.deepEqual(supportErrorCopy(error, COPY), {
-    ar: 'تعذّر تحميل محادثات الدعم.',
-    en: 'Could not load your support conversations.',
-  });
+  standIn(t, () => Response.json({ message: 'SQLSTATE[HY000]' }, { status: 418 }));
+  assert.deepEqual(refusal(await failure(support.list()), COPY), ['تعذّر تحميل محادثات الدعم.', 'Could not load your support conversations.']);
 });
 
 test('a server error and a lost connection are worded in both languages too', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 503 }));
-  const error = await fetchCustomerSupportConversations().then(() => assert.fail('it must throw'), (thrown) => thrown);
-  for (const failure of [error, new TypeError('Failed to fetch')]) {
-    const { ar, en } = supportErrorCopy(failure, COPY);
+  standIn(t, () => Response.json({}, { status: 503 }));
+  for (const error of [await failure(support.list()), new TypeError('Failed to fetch')]) {
+    const [ar, en] = refusal(error, COPY);
     assert.match(ar, /[ء-ي]/);
     assert.doesNotMatch(en, /[ء-ي]/);
-    assert.ok(en && en !== COPY.fallback.en);
+    assert.ok(en && en !== COPY.fallback[1]);
   }
-  assert.deepEqual(supportErrorCopy(new Error('x'), COPY), COPY.fallback);
+  assert.deepEqual(refusal(new Error('x'), COPY), COPY.fallback);
 });

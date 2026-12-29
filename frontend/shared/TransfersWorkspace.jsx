@@ -22,7 +22,7 @@ const newKey = () => window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.rand
  * @param {React.ReactNode} children — the window for a new transfer
  */
 export default function TransfersWorkspace({
-  name, headingId, english, data, loadFinished, error, refresh, viewer, online, perform, showToast, navigationOptions, onFilterChange, imageFor, onCreate, canCreate, children,
+  name, headingId, english, data, loadFinished, error, refresh, viewer, online, perform, showToast, navigationOptions, onFilterChange, imageFor, onCreate, canCreate, children, notice,
 }) {
   const tx = (ar, en) => (english ? en : ar);
   const admin = Boolean(viewer.admin);
@@ -67,6 +67,7 @@ export default function TransfersWorkspace({
 
   return (
     <section className={t.workspace} aria-labelledby={headingId} data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+      {notice}
       <TransferList
         headingId={headingId} english={english} online={online} viewer={viewer} list={list} finished={finished} filters={filters} onFilterChange={onFilterChange}
         openId={openId} onOpen={open}

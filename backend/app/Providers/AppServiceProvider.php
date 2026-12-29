@@ -6,6 +6,7 @@ use App\Auth\PortalSessionManager;
 use App\Exceptions\RestorationRefused;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SceneController;
+use App\Http\Resources\Scenes\SceneAllowanceResource;
 use App\Queue\PatientDatabaseConnector;
 use App\Queue\PoliteSqliteConnection;
 use App\Services\Auth\AccountEmailLimit;
@@ -53,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
             ->by($request->ip().'|'.($request->is('api/customers/google/login') ? 'api/customers/login' : $request->path())));
         // POST /api/customers/register: each attempt costs a password hash and can send an email, so
-        // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
+        // attempts are capped per IP, failed ones included (#243). The form says the 429 in words of its own.
         RateLimiter::for('customer-register', function (Request $request): array {
             $tooMany = $this->tooMany('Too many registration attempts. Try again later.');
 
@@ -109,7 +110,7 @@ class AppServiceProvider extends ServiceProvider
             return $scope && $request->hasSession() ? Auth::guard($scope)->user() : null;
         });
         // POST /api/chat: guests included, so the key is the IP. The body
-        // carries the error_code the chat widget reads (useChatbot.js).
+        // carries the error_code the chat window reads (src/assistant/chat.ts).
         RateLimiter::for('chat', function (Request $request): Limit {
             return Limit::perMinute((int) config('services.chatbot.per_minute', 10))
                 ->by('chat:'.$request->ip())
@@ -118,16 +119,10 @@ class AppServiceProvider extends ServiceProvider
                     'message' => ChatbotController::RATE_LIMITED_MESSAGE,
                 ], 429, $headers));
         });
-        // POST /api/scene/customer-edit: every call is a billed image
-        // generation. The answer carries the error_code the scene editor
-        // reads (SceneEditorPage.jsx, describeError).
-        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): array => $this->sceneLimits(
-            $request,
-            'customer_edit_per_minute',
-            5,
-            'customer_edit_per_day',
-            30,
-        ));
+        // Every upload counts for the minute. SceneAllowance reserves the day atomically just before drawing.
+        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): Limit => Limit::perMinute(
+            (int) config('services.scene.customer_edit_per_minute'),
+        )->by('minute:'.$request->user()->id)->response($this->tooMany(SceneController::RATE_LIMITED_MESSAGE)));
         // GET /api/customers/scene/customer-edits («توليداتي السابقة»): read on every editor open
         // and after every generation. Plain `throttle:30,1` keys on the user alone
         // (ThrottleRequests::resolveRequestSignature), so the themes and used-in-order routes share
@@ -142,6 +137,7 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn (Request $request, array $headers): Response => (new RestorationRefused('rate_limited', 429, headers: $headers))->getResponse()));
         // Staff marketing scenes (direct and branch request routes) share one budget per user.
         RateLimiter::for(SceneAllowance::LIMITER, fn (Request $request): array => $this->sceneLimits(
+            SceneAllowance::LIMITER,
             $request,
             'staff_per_minute',
             5,
@@ -199,11 +195,12 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Scene generation is billed per image. The 429 answer carries the error_code the scene
-     * pages read (SceneEditorPage.jsx and the staff MarketingScenePage).
+     * pages read (the site's src/room/scenes.ts and the staff MarketingScenePage). Only the limit of the
+     * day brings the `allowance`, with the time of the next picture.
      *
      * @return array<int, Limit>
      */
-    private function sceneLimits(Request $request, string $perMinuteKey, int $perMinute, string $perDayKey, int $perDay): array
+    private function sceneLimits(string $limiter, Request $request, string $perMinuteKey, int $perMinute, string $perDayKey, int $perDay): array
     {
         $key = (string) ($request->user()?->id ?? $request->ip());
         $tooMany = $this->tooMany(SceneController::RATE_LIMITED_MESSAGE);
@@ -214,7 +211,10 @@ class AppServiceProvider extends ServiceProvider
                 ->response($tooMany),
             Limit::perDay((int) config('services.scene.'.$perDayKey, $perDay))
                 ->by('day:'.$key)
-                ->response($tooMany),
+                ->response(fn (Request $request, array $headers): JsonResponse => response()->json([
+                    ...$tooMany($request, $headers)->getData(true),
+                    'allowance' => SceneAllowanceResource::make(app(SceneAllowance::class)->of($limiter, $request))->resolve(),
+                ], 429, $headers)),
         ];
     }
 }

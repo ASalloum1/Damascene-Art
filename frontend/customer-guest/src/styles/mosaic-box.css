@@ -1,0 +1,21 @@
+/* The mosaic box: the lid fills the screen and the words stand around it. */
+.mosaic-scene { position: relative; overflow: clip; touch-action: pan-y; --side: var(--gutter); padding-top: 5.75rem; min-height: var(--stage, 75rem); }
+.mosaic-scene h2 { position: relative; pointer-events: none; padding-inline: var(--side); font-size: clamp(2.75rem, 8.2vw, 8.8rem); line-height: 1.12; width: fit-content; }
+:lang(en) .mosaic-scene h2 { font-size: clamp(2.75rem, 7vw, 7.5rem); line-height: 1.02; }
+.mosaic-stage { position: absolute; inset: 0; direction: ltr; }
+.mosaic-stage img { position: absolute; top: 0; left: 0; max-width: none; }
+.mosaic-stage[data-live] img { visibility: hidden; }
+.mosaic-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mosaic-side { position: absolute; inset-inline-end: var(--side); top: 7.4rem; width: min(21rem, 24vw); }
+.mosaic-side > p { font-size: 1.1875rem; line-height: 1.5; }
+.mosaic-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.1rem; }
+.mosaic-actions [aria-disabled='true'] { opacity: 0.55; }
+.mosaic-piece { position: absolute; inset-inline-start: var(--side); bottom: calc(100% - min(100svh, 62.5rem) + 1.5rem); max-width: 13rem; }
+
+@media (max-width: 899px) {
+  .mosaic-scene { padding-top: 4.75rem; }
+  .mosaic-scene h2 { font-size: clamp(2.5rem, 15vw, 5rem); line-height: 1.1; }
+  :lang(en) .mosaic-scene h2 { font-size: clamp(2.5rem, 12.4vw, 4rem); line-height: 1.02; }
+  .mosaic-side { position: relative; inset: auto; width: auto; margin: calc(var(--stage) - 14rem) var(--side) 0; padding-bottom: 2.5rem; }
+  .mosaic-piece { position: relative; inset: auto; margin: 0 var(--side) 3rem; max-width: none; }
+}

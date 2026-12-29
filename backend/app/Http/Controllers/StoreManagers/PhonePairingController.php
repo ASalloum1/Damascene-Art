@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StoreManagers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pos\PairPhoneRequest;
 use App\Http\Requests\Pos\RenamePhoneRequest;
+use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\Auth\PortalActorAccess;
@@ -27,7 +28,7 @@ class PhonePairingController extends Controller
         return response()->json([
             /** @var list<array{id: int, label: string, device_name: string|null, expires_at: string, last_scanned_at: string|null, last_seen_at: string|null, scan_count: int}> */
             'devices' => $devices,
-            'pos_ready' => $this->readyDraft($storeId) !== null,
+            'pos_ready' => $this->readyDraft(Store::findOrFail($storeId)) !== null,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -74,15 +75,15 @@ class PhonePairingController extends Controller
     public function phone(Request $request): JsonResponse
     {
         $device = $request->attributes->get('phone.device');
-        $store = DB::table('stores')->where('id', $device->store_id)->value('name');
-
-        $draft = $this->readyDraft($device->store_id);
+        $store = Store::findOrFail($device->store_id);
+        $draft = $this->readyDraft($store);
 
         return response()->json([
             /** @var string */
             'label' => $device->label,
             /** @var string */
-            'store_name' => $store,
+            'store_name' => $store->name,
+            'branch_disabled' => ! $store->isActive(),
             /** @var string */
             'expires_at' => $device->expires_at,
             'ready' => $draft !== null,
@@ -95,9 +96,12 @@ class PhonePairingController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
-    private function readyDraft(int $storeId): ?object
+    private function readyDraft(Store $store): ?object
     {
-        $draft = DB::table('pos_drafts')->where('store_id', $storeId)->where('state', 'editing')->where('phone_ready', true)->where('lease_expires_at', '>', now())->first();
+        if (! $store->isActive()) {
+            return null;
+        }
+        $draft = DB::table('pos_drafts')->where('store_id', $store->id)->where('state', 'editing')->where('phone_ready', true)->where('lease_expires_at', '>', now())->first();
         $ready = $draft && DB::table(config('session.table'))->where('id', $draft->session_id)->where('scope', 'staff')
             ->where('user_id', $draft->user_id)->where('auth_version', $draft->auth_version)->where('expires_at', '>', now())
             ->where(fn ($query) => $query->whereNull('absolute_expires_at')->orWhere('absolute_expires_at', '>', now()))->exists()

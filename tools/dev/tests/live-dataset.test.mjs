@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { datasetEnv, restoreImages } from '../live/dataset.mjs';
+import { datasetEnv, restoreImages, syncVisualSearch } from '../live/dataset.mjs';
+import { makeFixture } from './fixture.mjs';
 
 function folder(name) {
   return mkdtempSync(path.join(tmpdir(), `live-dataset-${name}-`));
@@ -57,4 +58,43 @@ test('a dataset path that climbs out of storage is refused', () => {
     () => restoreImages({ master, storage, paths: ['../escape.jpg'] }),
     /restoreImages: \.\.\/escape\.jpg is not a path inside storage/,
   );
+});
+
+test('an occupied sync lease needs another inventory check even with an empty outbox', async () => {
+  const { root, layout } = makeFixture({ 'backend/artisan': '' });
+  const log = path.join(root, 'runs.txt');
+  mkdirSync(path.join(root, 'bin'));
+  writeFileSync(path.join(root, 'bin/php'), `#!/bin/sh
+if [ "$1" = artisan ]; then
+  echo "$*" >> "${log}"
+  [ "$(grep -c . "${log}")" -gt 1 ] || exit 75
+  exit 0
+fi
+echo '{"productImages":1,"pendingChanges":0}'
+`);
+  chmodSync(path.join(root, 'bin/php'), 0o755);
+  const env = { ...process.env, PATH: `${path.join(root, 'bin')}:${process.env.PATH}` };
+  await syncVisualSearch(layout, env, { out: () => {} });
+  assert.equal(readFileSync(log, 'utf8').match(/--require-complete/g)?.length, 2);
+});
+
+test('the photo search is filled though nothing waits in the dataset, because its index can lack photos', async () => {
+  const { root, layout } = makeFixture({ 'backend/artisan': '' });
+  const log = path.join(root, 'runs.txt');
+  writeFileSync(log, '');
+  // A php that writes down each run. The gallery has a photo waiting until the second run.
+  mkdirSync(path.join(root, 'bin'));
+  writeFileSync(path.join(root, 'bin/php'), `#!/bin/sh
+if [ "$1" = artisan ]; then echo "$2" >> "${log}"; exit 0; fi
+[ "$(grep -c . "${log}")" -lt 2 ] && echo '{"productImages":3,"pendingChanges":1}' || echo '{"productImages":3,"pendingChanges":0}'
+`);
+  chmodSync(path.join(root, 'bin/php'), 0o755);
+
+  const gallery = await syncVisualSearch(layout, { ...process.env, PATH: `${path.join(root, 'bin')}:${process.env.PATH}` }, { out: () => {} });
+
+  assert.deepEqual(gallery, { productImages: 3, pendingChanges: 0 });
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), Array(2).fill('product-images:sync-visual-search'));
+  writeFileSync(log, 'one\ntwo\n');
+  await syncVisualSearch(layout, { ...process.env, PATH: `${path.join(root, 'bin')}:${process.env.PATH}` }, { out: () => {} });
+  assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3, 'the command runs once even when nothing waits');
 });

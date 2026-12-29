@@ -10,6 +10,21 @@ The full manager suite runs each discovered test file in a separate seeded stack
 
 Run these commands from `frontend/store-manager-dashboard`. The runner uses the same tag selection for inventory, planning and execution. It reconciles the reports against the selected business tests, each of which must run exactly once. Session setup dependencies may run repeatedly in fresh stacks and are accounted for separately. Both modes use zero retries. Remaining invocations still run after a failure, then the command returns an overall failure.
 
+### Cross-role journeys
+
+Run these separately on a machine with the [demo photo folder](../../docs/demo-shop.md) and the dependencies above. The ordinary suites use their own seeders. From this directory use a new shop folder for each build. Rebuild when changing the apps or starting a new business day.
+
+```sh
+export JOURNEY_DIR="$(mktemp -d)/shop"
+node scripts/journeys.mjs prepare
+node scripts/journeys.mjs order
+node scripts/journeys.mjs order --phone
+```
+
+Choose `order`, `last`, `transfer`, `cash`, `messages` or `approval`. The additional `branch` check disables and re-enables a branch with forms open, in English dark on the laptop and Arabic with `--phone`. On the shared laptop prefix each browser command with `~/.local/share/damascene-art/e2e-slot.sh`. Preparation builds the three production bundles and a demo database without private names. Each invocation copies that database to a new temporary directory and runs one test with the real PHP API and Reverb, a local scene stand-in and file mail. It uses separate Chromium contexts for concurrent roles, sharing the portal cookies only in the session isolation check.
+
+The command prints the evidence directory. Keep it private along with the matching report and log under `.e2e/`. Screenshots, captured messages and the SQLite file can include shop photos, account links or pairing codes. Never attach the raw artifacts to a public issue.
+
 ### CI and laptop replay
 
 CI discovers `tests/` with strict replay and excludes `live-model`. Preserve the recordings in `.e2e/cache/`.

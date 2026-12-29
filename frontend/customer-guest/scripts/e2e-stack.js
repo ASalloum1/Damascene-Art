@@ -39,7 +39,7 @@ const sceneService = createHttpServer(async (request, response) => {
     response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
     return;
   }
-  if (request.method === 'POST' && request.url === '/customer-edit') {
+  if (request.method === 'POST' && ['/customer-edit', '/product-wish'].includes(request.url)) {
     if (Buffer.concat(chunks).includes('[slow]')) {
       await new Promise((resolve) => setTimeout(resolve, SLOW_SCENE_MS));
     }
@@ -97,14 +97,14 @@ await stack.startBackend({
     // And for the emails to one address: the people of the Google stand-in keep theirs between runs.
     ACCOUNT_EMAILS_PER_ADDRESS: '1000',
     // The editor reads «توليداتي السابقة» on every open, twice in development because
-    // src/main.jsx wraps the app in StrictMode.
+    // src/main.tsx wraps the app in StrictMode.
     SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',
     VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
     VISUAL_SEARCH_API_KEY: visualSearchApiKey,
     CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,
     CHATBOT_API_KEY: CHATBOT_STAND_IN_KEY,
-    // Every chat journey shares one IP; tests/chatbot.e2e.ts exhausts it on purpose last.
-    CHATBOT_PER_MINUTE: '30',
+    // Every chat journey shares one IP, and all files with one can be in the same part; tests/chatbot.e2e.ts exhausts it on purpose last.
+    CHATBOT_PER_MINUTE: '60',
   },
   seeders: [
     'E2ECheckoutInventorySeeder',
@@ -129,6 +129,9 @@ await stack.startBackend({
     // Keep the sold-out product among the newest before shop pagination.
     'E2ECustomerShopAvailabilitySeeder',
     'E2ECustomerBranchesSeeder',
+    // #402: the five products whose scenes stand on the home page.
+    'E2ECustomerSceneProductsSeeder',
+    'E2EAssistantOrdersSeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses,
     // and products that are unavailable now.
     // E2E runs never set the flag, so their data stays as above.

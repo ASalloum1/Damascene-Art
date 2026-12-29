@@ -42,10 +42,13 @@ final readonly class SpecialRequests
             'budget_basis' => $request['budget_basis'] ?? null, 'customizations' => $request['customizations'], 'notes' => $request['notes'] ?? null,
         ] : [];
 
-        return app(SpecialOrderService::class)->store($this->customers->get($request['customer']), [
+        $customer = $this->customers->get($request['customer']);
+
+        return app(SpecialOrderService::class)->store($customer, [
             'type' => $request['type'], 'budget' => $request['budget'], ...$wholesale,
             'lines' => array_map(fn (array $line): array => [
-                'product_id' => $line[0] === null ? null : $this->floor->productId($line[0]), 'quantity' => $line[1], 'description' => $line[2],
+                'product_id' => $line[0] === null ? null : $this->floor->productId($line[0]), 'quantity' => $line[1],
+                'description' => $line[2] === null ? null : $this->floor->wordsFor($customer->user, $line[2]),
             ], $request['lines']),
         ]);
     }
@@ -75,6 +78,7 @@ final readonly class SpecialRequests
 
     private function say(SpecialOrder $order, string $words): void
     {
+        $words = $this->floor->wordsFor($order->customer->user, $words);
         $conversations = app(SupportConversationService::class);
         $conversation = $this->conversationAbout($order);
         if ($conversation === null) {

@@ -1,0 +1,170 @@
+/* The header: one row over the double line. The sections, the seal with the name exactly in the middle of the page, the tools. */
+:root {
+  --head: 5.25rem; --low: 4.375rem; --seal: 3.875rem; --name: 2rem; --stuck: var(--low);
+  scroll-padding-top: calc(var(--low) + 24px);
+}
+/* The header keeps its room in the page when its row gets lower, so nothing below it moves. */
+/* `--spot`: what every word, entry and sign of the header has behind it under the pointer. */
+.hr, .hr-sheet { --spot: color-mix(in oklab, var(--ink) 13%, transparent); }
+.hr { position: sticky; inset-block-start: 0; z-index: 20; block-size: var(--head); pointer-events: none; }
+.hr-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 24px; block-size: var(--head); padding-inline: var(--gutter); pointer-events: auto; transition: block-size 260ms var(--ease-out); }
+.hr-row > .hr-house { grid-column: 2; }
+/* The wall comes along once the page moves under the row. */
+.hr-row::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; opacity: 0; transition: opacity 200ms ease; }
+/* The double line, as the thin strips of wood that frame an inlay. */
+.hr-row::after { content: ''; position: absolute; inset: auto 0 0; block-size: 6px; border-block: 1px solid color-mix(in oklab, var(--ink) 46%, transparent); pointer-events: none; }
+.hr[data-stuck] .hr-row { block-size: var(--low); }
+.hr[data-stuck] .hr-row::before { opacity: 1; }
+.hr-house { display: flex; align-items: center; gap: 12px; min-block-size: 48px; text-decoration: none; }
+.hr-house img { flex: none; inline-size: var(--seal); block-size: var(--seal); max-inline-size: none; filter: drop-shadow(0 4px 5px oklch(0.2 0.05 30 / 0.32)); transition: inline-size 260ms var(--ease-out), block-size 260ms var(--ease-out); }
+/* The letters lie low in the text's box: they go up until the middle of the seal is their middle too. */
+.hr-house span { font: 700 var(--name)/1 var(--display); white-space: nowrap; translate: 0 -0.2em; }
+.hr[data-stuck] .hr-house img { inline-size: calc(var(--seal) * 0.84); block-size: calc(var(--seal) * 0.84); }
+
+.hr-start { grid-column: 1; display: flex; align-items: center; min-inline-size: 0; }
+.hr-nav { --gap: clamp(24px, 2vw, 40px); flex: none; display: flex; align-items: center; gap: var(--gap); }
+.hr-nav > a, .hr-nav .hr-drop > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-inline-size: 44px; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.hr-nav .hr-drop > button svg { inline-size: 18px; block-size: 18px; stroke-width: 2; transition: rotate 200ms var(--ease-out); }
+.hr-nav .hr-drop > button[aria-expanded='true'] svg { rotate: 180deg; }
+/* The page that is open, also on the word whose list holds it. */
+.hr-nav > a[aria-current], .hr-nav button[aria-current] span { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.46em; }
+/* The tools, all in one frame that ends where the text of the page ends. */
+.hr-tools { --edge: color-mix(in oklab, var(--ink) 38%, transparent); --part: color-mix(in oklab, var(--ink) 25%, transparent); position: relative; grid-column: 3; justify-self: end; display: flex; align-items: center; block-size: 2.875rem; padding-inline: 5px; border: 1px solid var(--edge); border-radius: 1.4375rem; background: color-mix(in oklab, var(--ink) 3%, transparent); }
+.hr-tools :is(.icon, .hr-account > button) { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: auto; min-inline-size: 50px; block-size: 2.75rem; min-block-size: 44px; padding: 0; background: none; transform: none; }
+.hr-tools :is(svg, .face) { inline-size: 20px; block-size: 20px; }
+/* A short thin line before every cell but the first. */
+.hr-tools > * + *::before { content: ''; position: absolute; inset-block: 0; margin-block: auto; block-size: 20px; inline-size: 1px; background: var(--part); }
+.hr-tools > .hr-account::before { position: static; margin: 0; flex: none; }
+.hr-tools > .icon::before { inset-inline-start: 0; }
+/* The spot of a cell is round and lies inside it. */
+.hr-tools :is(.icon, .hr-account > button)::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 36px; block-size: 36px; border-radius: 18px; background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+.hr-tools button[aria-expanded='true']::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .hr-tools :is(.icon, .hr-account > button):hover::after { opacity: 1; } .hr-tools .icon:hover { background: none; } }
+.hr-tools :is(.icon, .hr-account > button):focus-visible { outline: none; }
+.hr-tools :is(.icon, .hr-account > button):focus-visible::after { opacity: 1; outline: 2.5px solid var(--ink); outline-offset: 0; }
+/* The number stands after the bag and lies on its upper outer corner. It takes room of its own, so with three digits it is still inside the frame and the bag stays readable. */
+:root .hr-tools .hd-bag { align-items: flex-start; }
+:root .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: calc(9px - 1.0625rem); padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
+.hr-tools .cart-link:has(b) { padding-inline: 15px 8px; }
+.hr-tools .cart-link:has(b)::after { inset-inline: 7px auto; }
+
+/* The lists: under their own word, with a line between the entries. */
+.hr-drop { --tall: 48px; --row: var(--head); position: relative; }
+.hr[data-stuck] .hr-drop { --row: var(--low); }
+.hr-list { position: absolute; z-index: 3; inset-block-start: calc((var(--row) + var(--tall)) / 2 + 6px); inset-inline-start: -22px; display: grid; inline-size: max-content; min-inline-size: 13.5rem; max-inline-size: 20rem; max-block-size: calc(100dvh - var(--head) - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 22px; border-radius: 10px; background: var(--raised); box-shadow: 0 20px 44px -14px oklch(0.15 0.04 20 / 0.55), 0 0 0 1px var(--line); transform-origin: top; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+@starting-style { .hr-list { opacity: 0; transform: translateY(-6px); } }
+/* The account's list hangs from the frame and ends with it. */
+.hr-account { --tall: 2.75rem; position: static; display: flex; align-items: center; }
+.hr-account .hr-list { inset-inline: auto -1px; }
+/* With little room the last word stands close to the name: its list keeps to its own side, away from the name. */
+@media (max-width: 79.99em) { .hr-nav > :last-child .hr-list { inset-inline: auto -14px; } }
+.hr-list :is(a, button, p) { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 50px; font-size: 1.0625rem; font-weight: 600; text-align: start; text-decoration: none; overflow-wrap: anywhere; }
+.hr-list > * + * { border-block-start: 1px solid var(--line); }
+.hr-list p { gap: 0.35em; font-weight: 500; color: var(--soft); }
+.hr-list bdi { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-list [aria-current] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.36em; }
+/* The menu of the phone */
+.hr .hr-menu { display: none; } /* only in the header: the open menu keeps its X when a phone is turned */
+.hd-sheet.hr-sheet { transform: translateY(-100%); }
+.hd-sheet.hr-sheet[open] { transform: none; }
+@starting-style { .hd-sheet.hr-sheet[open] { transform: translateY(-100%); } }
+.hr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-inline-size: 34rem; margin-inline: auto; padding: 22px var(--gutter) 40px; }
+.hr-names { display: grid; text-align: center; margin-block: -8px; }
+.hr-names a { display: grid; place-items: center; min-block-size: 58px; font: 700 1.75rem/1.35 var(--display); text-decoration: none; }
+.hr-names a + a { border-block-start: 1px solid var(--line); }
+.hr-names a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+
+/* The words of the row, the entries of the lists and what the menu holds have the same spot, as a rounded field behind the word:
+   under the pointer, while its list is open, reached with the keyboard, and on a touch screen while pressed. Nothing changes its size.
+   `--field`: how far it stays inside its word, or goes out of it (less than 0). Two neighbours in the row keep 4px between them. */
+.hr-nav { --field: 6px max(-11px, (var(--gap) - 4px) / -2); --round: 18px; }
+.hr-list { --field: 5px -12px; --round: 12px; }
+.hr-names { --field: 5px -8px; --round: 12px; }
+.hr-menu, .hr-sheet .hd-camera { --field: 6px; --round: 18px; }
+.hr-sheet .hd-kinds { --field: 6px -10px; --round: 18px; }
+.hr-sheet .hd-out { --field: 4px 0px; --round: 20px; }
+.hr-sheet :is(.quiet, .outline) { --field: 0px; --round: 26px; }
+:is(.hr-nav > a, .hr-nav .hr-drop > button, .hr-list :is(a, button), .hr-start .hr-menu, .hr-names a, .hr-sheet :is(.hd-camera, .hd-kinds a, .hd-out, .quiet, .outline)) {
+  position: relative; isolation: isolate;
+  &::before { content: ''; position: absolute; z-index: -1; inset: var(--field); border-radius: var(--round); background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+  &[aria-expanded='true']::before { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) { &:hover::before { opacity: 1; } }
+  &:focus-visible { outline: none; }
+  &:focus-visible::before { opacity: 1; outline: 2.5px solid var(--ink); }
+  /* A tap is short: the field is there at once, and fades when the finger leaves. */
+  &:active { transform: none; }
+  &:active::before { opacity: 1; transition-duration: 40ms; }
+}
+.hr-tools :is(.icon, .hr-account > button):active::after { opacity: 1; transition-duration: 40ms; }
+.hr-sheet .find .hd-camera { position: absolute; }
+.hr-sheet .hd-kinds a { text-decoration-thickness: 1px; }
+/* Where the system sets the colours the field has none of its own: a thin line goes around it instead. */
+@media (forced-colors: active) { :is(.hr-nav > a, .hr-nav .hr-drop > button, .hr-list :is(a, button), .hr-start .hr-menu, .hr-names a, .hr-sheet :is(.hd-camera, .hd-kinds a, .hd-out)):not(:focus-visible)::before, .hr-tools :is(.icon, .hr-account > button):not(:focus-visible)::after { outline: 1px solid; } }
+@media (hover: hover) and (pointer: fine) { .hr-start .hr-menu:hover { background: none; } }
+
+/* The pages under it. The home page begins behind the header, as it does today; the first letters of its Arabic title reach more than half their size above their line. */
+:root main:not(:has(.hero)) { padding-block-start: 8px; }
+:root .hero { margin-block-start: calc(var(--head) * -1); }
+@media (min-width: 901px) {
+  :root .hero { padding-block-start: calc(var(--head) + 34px + 0.56 * clamp(3.5rem, 8.4vw, 8.5rem)); }
+  :root:lang(en) .hero { padding-block-start: calc(var(--head) + 48px); }
+  :root .mirror-slot { inset-block-start: calc(3.2svh + 66px); }
+}
+@media (max-width: 900px) { :root .hero { padding-block-start: calc(96px + min(74vw, 380px)); } :root .mirror-slot { inset-block-start: 56px; } }
+:root .eg-says { inset-block-start: var(--low); }
+
+/* A small laptop: the name a little smaller, so the three words keep their size. */
+@media (max-width: 67.99em) { :root { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { --gap: 22px; } .hr-house { gap: 9px; } }
+/* A phone, and a tablet held upright. */
+@media (max-width: 59.99em) {
+  :root { --head: 4.5rem; --low: 4.5rem; --stuck: 0px; }
+  .hr { transition: transform 300ms var(--ease-drawer); }
+  .hr[data-away]:not(:has(:focus-visible)) { transform: translateY(-110%); }
+  .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
+  /* The first cell of the frame is gone, and with it the line before the second. */
+  .hr-tools > .hr-theme::before { content: none; }
+  .hr-row { display: flex; column-gap: 8px; }
+  /* The assistant stands with the tools, and the seal and the name have the same room on both sides of them (the owner, 29 Dec 2026). */
+  .hr-house { margin-inline: auto; }
+  .hr-tools :is(.icon, .hr-account > button) { min-inline-size: 44px; }
+  .hr .hr-menu { display: inline-flex; }
+  /* Its sign is smaller than its button: what is left over beside the seal does not count as room. */
+  .hr-menu { margin-inline: -13px -9px; }
+  .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
+  :root .eg-says { inset-block-start: 0; }
+}
+/* The cart alone, without the frame: on a phone, and on a small tablet that has no room for the frame beside the name. */
+@media (max-width: 47.99em) {
+  .hr-row .hr-tools > :is(.hr-theme, .hr-search, .hr-account) { display: none; }
+  .hr-tools { block-size: auto; margin-inline-end: -13px; padding: 0; border: 0; background: none; }
+  .hr-row .hr-tools .icon { min-inline-size: 48px; block-size: 48px; }
+  .hr-tools > .icon::before { content: none; }
+  .hr-row .hr-tools svg { inline-size: 22px; block-size: 22px; }
+}
+@media (min-width: 48em) { .hr-sheet .hd-theme { display: none; } }
+@media (max-width: 37.49em) {
+  .hr-tools { margin-inline: 0; }
+  .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }
+  :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.4rem, 9.6vw); --name: min(1.36rem, 5.55vw); }
+  .hr-row { column-gap: 0; padding-inline: 6px; }
+  .hr-house { gap: 7px; }
+  .hr-menu { margin-inline-start: 0; }
+}
+/* A phone has no room to spare: the name stays beside the menu, as the owner chose on 28 Dec 2026. */
+@media (width < 26.875em) { .hr-house { margin-inline: 2px auto; } .hr-menu { margin-inline-end: 0; } }
+@media (max-width: 22.49em) { :root { --seal: 8.6vw; --name: 5vw; } }
+/* While the page is on its way: the room of the buttons, without them. */
+.hr-still :is(.hr-asks, .hr-tools) { visibility: hidden; }
+@media (min-width: 60em) { .hr-still .hr-asks { display: none; } }
+/* The assistant in the header of a phone and a tablet: the flower as a sign beside the cart, and once, for whoever is new, a word under it. */
+.hr-asks { position: relative; flex: none; display: flex; }
+.hr-ask img { inline-size: 40px; block-size: 40px; max-inline-size: none; filter: drop-shadow(0 2px 3px oklch(0.24 0.09 15 / 0.3)); }
+[data-theme='dark'] .hr-ask img { filter: drop-shadow(0.6px 0 0 #f3e6d2) drop-shadow(-0.6px 0 0 #f3e6d2) drop-shadow(0 0.6px 0 #f3e6d2) drop-shadow(0 -0.6px 0 #f3e6d2); }
+.hr-ask[data-fresh] img { animation: ask-greet 900ms var(--ease-in-out) 1.4s 2; }
+@keyframes ask-greet { 40% { transform: rotate(-9deg) scale(1.07); } 75% { transform: rotate(5deg); } }
+/* It takes no presses: whoever aims at the page reaches the page. */
+.hr-here { position: absolute; inset-block-start: calc((var(--head) + 100%) / 2 + 7px); inset-inline-end: -36px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); font-size: 1rem; font-weight: 600; line-height: 1.5; white-space: nowrap; pointer-events: none; filter: drop-shadow(0 5px 8px oklch(0.2 0.05 30 / 0.22)); animation: hr-here 260ms var(--ease-out); }
+.hr-here::before { content: ''; position: absolute; inset-block-start: -7px; inset-inline-end: 53px; inline-size: 12px; block-size: 12px; border: 1px solid var(--line); border-block-end: 0; border-right: 0; background: var(--raised); rotate: 45deg; }
+@keyframes hr-here { from { opacity: 0; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .hr-ask[data-fresh] img, .hr-here { animation: none; } }
+@media print { .hr { display: none !important; } }

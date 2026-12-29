@@ -332,10 +332,12 @@ export function useMarketingSceneWorkspace({
       if (err?.status === 403 && err?.errorCode === 'forbidden_actor') {
         setForbidden(true);
       }
+      if (err?.errorCode === 'scene.down') {
+        setFailure({ say: (en) => sceneErrorMessage(err, 'generate', en), retry: canRetry(err) });
+        return;
+      }
       console.error('useMarketingSceneWorkspace.handleGenerate: no scene came back', {
-        productId: targetProductId,
-        status: err?.status,
-        errorCode: err?.errorCode,
+        productId: targetProductId, status: err?.status, errorCode: err?.errorCode,
       });
       // Another tab may have used the day's last picture: then a minute's wait would not help.
       const left = err?.status === 429 ? await refreshAllowance() : null;

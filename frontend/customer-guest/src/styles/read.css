@@ -1,0 +1,82 @@
+/* The pages that are only read. No picture: size, space and one line of text at a comfortable width do the work. */
+.rd h1 { font-size: clamp(min(2.75rem, 13vw), 5.6vw, 5.25rem); outline: none; overflow-wrap: anywhere; }
+:lang(ar) .rd h1 { padding-block-end: 0.18em; }
+/* `:is` with the page's own places: the heading of the help below keeps the look it has everywhere. */
+:is(.rd-asks, .rd-parts) h2 { font: 700 1.5rem/1.45 var(--text); letter-spacing: 0; text-wrap: balance; }
+.rd-head { display: grid; gap: 6px; padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(14px, 1.6vw, 24px); }
+.rd-head p { font-size: 1.1875rem; }
+.rd :is(section, li):focus { outline: none; } /* where a link inside the page leads: it takes no key, so it needs no ring */
+
+/* Questions, and the answer to the one that was asked, in the light of a window. */
+.rd-asks { padding: 0 var(--gutter) clamp(28px, 4vw, 64px); }
+.rd-asks h2.rd-ask { font-size: clamp(1.4375rem, 2.6vw, 2.5rem); line-height: 1.4; }
+.rd-asks button { inline-size: 100%; min-block-size: 3.25rem; padding-block: 10px; font: inherit; color: inherit; text-align: start; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); text-underline-offset: 0.34em; }
+.rd-asks [data-open] button { text-decoration-thickness: 3px; text-decoration-color: currentColor; }
+.rd-answer { display: none; }
+[data-open] > .rd-answer { display: block; }
+.rd-answer > div { position: relative; isolation: isolate; display: grid; justify-items: start; align-content: center; gap: clamp(18px, 1.8vw, 28px); padding: 22px 0 34px; font-size: 1.3125rem; line-height: 1.8; animation: rd-say 320ms var(--ease-out); }
+.rd-answer p { max-inline-size: 54ch; }
+/* The light: a leaning, soft edge, and the shadow of the bars of the window. */
+.rd-answer > div::before { --light: oklch(from var(--raised) min(0.95, calc(l * 1.085)) c h); --bar: color-mix(in oklab, var(--ground) 38%, var(--light)); content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gutter)) 8px; background: linear-gradient(90deg, #0000 calc(50% - 7px), var(--bar) 50%, #0000 calc(50% + 7px)), linear-gradient(#0000 calc(38% - 7px), var(--bar) 38%, #0000 calc(38% + 7px)), var(--light); filter: blur(7px); transform: skewY(-2.5deg); }
+[dir='rtl'] .rd-answer > div::before { transform: skewY(2.5deg); }
+@keyframes rd-say { from { opacity: 0; } }
+@media (hover: hover) and (pointer: fine) { .rd-asks button:hover { text-decoration-color: currentColor; } }
+@media (min-width: 62em) {
+  .rd-asks svg { display: none; }
+  .rd-asks { position: relative; min-block-size: 40rem; }
+  .rd-asks li { inline-size: 46%; scroll-margin-block-start: 42svh; } /* opened by its address, a question leaves the room above it to the answer */
+  .rd-asks li:not([data-open]) h2.rd-ask { color: var(--soft); font-weight: 600; }
+  /* The answers share one place, which stays on the screen while the questions are read. */
+  .rd-answer { position: absolute; inset-block: 0 clamp(28px, 4vw, 64px); inset-inline-end: var(--gutter); inline-size: calc((100% - 2 * var(--gutter)) * 0.47); }
+  .rd-answer > div { position: sticky; inset-block-start: 104px; min-block-size: min(30rem, 62svh); padding: 44px clamp(28px, 3.4vw, 60px); font-size: clamp(1.3125rem, 2vw, 1.9375rem); line-height: 1.75; }
+  .rd-answer > div::before { inset: 0; transform: skewY(-4deg) skewX(3deg); }
+  [dir='rtl'] .rd-answer > div::before { transform: skewY(4deg) skewX(-3deg); }
+}
+
+/* The two promises of the shop, its return policy and its privacy, lie on the rose of the hand mirror: one column to read, with its headings beside it. */
+/* The return policy: how long, where, in what condition. The number is the page. */
+.rd-short { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: clamp(8px, 1.4vw, 22px) clamp(28px, 6vw, 110px); padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(32px, 4.4vw, 72px); }
+.rd-short h1 { grid-column: 1 / -1; }
+.rd-case { max-inline-size: 26ch; font-size: 1.25rem; font-weight: 700; line-height: 1.55; }
+.rd-days { display: flex; align-items: center; gap: 0.1em; font-size: min(34vw, 27rem); line-height: 1; }
+.rd-days b { font: 700 1em/0.98 var(--text); font-variant-numeric: lining-nums; letter-spacing: -0.03em; color: var(--fill); }
+.rd-days span { display: grid; font: 700 0.24em/1.3 var(--display); }
+:lang(ar) .rd-days span { line-height: 1.72; }
+.rd-days small { font: 700 clamp(1.1875rem, 0.24em, 1.625rem)/1.5 var(--text); }
+.rd-facts { align-self: center; display: grid; justify-items: start; gap: clamp(20px, 2.4vw, 36px); }
+.rd-facts h2 { font: 700 1.25rem/1.55 var(--text); letter-spacing: 0; margin-block-end: -0.6em; }
+.rd-facts ul { display: grid; gap: clamp(14px, 1.6vw, 24px); }
+.rd-facts li { font-size: clamp(1.3125rem, 2.1vw, 2rem); font-weight: 700; line-height: 1.5; max-inline-size: 30ch; text-wrap: balance; }
+.rd-other { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 26px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
+.rd-other ul { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.rd-other .link { margin: 0; }
+.rd-parts { display: grid; gap: clamp(30px, 3.4vw, 54px); padding: clamp(24px, 4vw, 64px) var(--gutter); }
+.rd-parts section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px clamp(28px, 6vw, 110px); scroll-margin-block-start: 24px; }
+.rd-parts h2 { font-size: clamp(1.5rem, 2vw, 1.875rem); }
+.rd-parts p { font-size: clamp(1.25rem, 1.5vw, 1.4375rem); line-height: 1.9; max-inline-size: 60ch; }
+
+@media (max-width: 61.99em) {
+  .rd-asks li:not([data-open]) { border-block-end: 1px solid var(--line); }
+  .rd-asks button { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-decoration: none; padding-block: 13px; }
+  .rd-asks svg { display: block; inline-size: 22px; block-size: 22px; transition: rotate 200ms ease; }
+  .rd-asks [data-open] svg { rotate: 180deg; }
+  .rd-asks [data-open] button { text-decoration: none; }
+  .rd-short, .rd-parts section { grid-template-columns: minmax(0, 1fr); }
+  .rd-days { font-size: min(48vw, 20rem); }
+  .rd-facts { inline-size: 100%; }
+  .rd-other, .rd-other ul { display: grid; }
+}
+@media (max-width: 600px) { .rd-facts .solid { inline-size: 100%; } }
+
+/* On paper: every text, also what is closed on the screen, and nothing of the site around it. */
+@media print {
+  .rd-asks svg { display: none !important; }
+  body:has(.rd) :is(.foot, .help, .skip, .toasts), .rd-other, .rd-facts .solid, .rd-head p { display: none !important; }
+  body:has(.rd) { background: none; color: #000; }
+  .rd-asks li, .rd-asks li:not([data-open]), .rd-asks li:not([data-open]) h2.rd-ask { inline-size: 100%; color: inherit; border: 0; break-inside: avoid; }
+  .rd-asks button { text-decoration: none; }
+  .rd-asks li > .rd-answer { display: block; position: static; inline-size: auto; }
+  .rd-answer > div { position: static; min-block-size: 0; padding: 4pt 0 10pt; font-size: 12pt; animation: none; }
+  .rd-answer > div::before, .rd-answer .outline { display: none; }
+  .rd section { break-inside: avoid; }
+}

@@ -92,6 +92,9 @@ class ProductImageCleanupService
                     if ($disk->exists($path) && ! $disk->delete($path) && $disk->exists($path)) {
                         throw new \RuntimeException('Image deletion returned false.');
                     }
+                    if ($item->disk === 'public' && ! $disk->delete(SmallProductPhotos::of($path))) {
+                        throw new \RuntimeException('Thumbnail deletion returned false.');
+                    }
                     DB::table('product_image_cleanup_outbox')->where('id', $item->id)->delete();
                 } catch (Throwable $exception) {
                     DB::table('product_image_cleanup_outbox')->where('id', $item->id)->update([

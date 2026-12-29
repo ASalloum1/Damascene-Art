@@ -9,7 +9,8 @@ cash; cancellation through the team before shipping; no direct exchange.
 
 Rule 18 terms (fee amounts, delivery times, express shipping, card, PayPal or
 wallet payments, certificates of authenticity, GDPR, store credit, currency
-conversion, phone or WhatsApp numbers) are not mentioned at all. The facts #193
+conversion) are not mentioned at all. The phone, WhatsApp and Instagram are in
+test_contact.py. The facts #193
 itself denies (tracking numbers, SMS, direct exchanges) may appear only in a
 sentence that denies them.
 
@@ -40,6 +41,30 @@ def test_the_store_is_called_damascene_art_in_arabic_too():
     assert named == []
 
 
+def test_cigar_storage_needs_a_custom_request_and_the_teams_confirmation():
+    entry = next(item for item in KB if item["id"] == "CST-106")
+    assert "طلب خاص" in entry["answer_ar"] and "يؤكد الفريق إمكان تنفيذه" in entry["answer_ar"]
+    assert "custom request" in entry["answer_en"] and "team confirms whether it can be made" in entry["answer_en"]
+
+
+def test_custom_writing_on_brass_leaves_the_method_to_the_team():
+    for entry in KB:
+        if entry["id"] in {"ORD-185", "ORD-243"}:
+            assert "engraved" not in entry["answer_en"] and "engraving" not in entry["answer_en"]
+            assert "النقش" not in entry["answer_ar"]
+
+
+def test_3d_models_are_named_only_to_a_customer_who_asks_for_them():
+    """The owner's decision of 2026-12-28 (#402): the store usually has none, and tries to get them for whoever contacts it."""
+    models = re.compile(r"3D|(?:نماذج|تصاميم) ثلاثية|three-dimensional (?:model|render|design)")
+    naming = {entry["id"]: entry for entry in KB if models.search(entry["answer_ar"] + entry["answer_en"])}
+    assert set(naming) == {"SVC-115", "CST-133"}
+    for entry in naming.values():
+        assert "3D" in entry["question_ar"] and "3D" in entry["question_en"]
+        assert "عادةً" in entry["answer_ar"] and "تواصلوا معنا" in entry["answer_ar"]
+        assert "do not usually" in entry["answer_en"] and "contact us" in entry["answer_en"]
+
+
 @pytest.mark.parametrize("entry_id", ["CAT-012", "ORD-011", "SVC-121"])
 def test_currency_answers_explain_the_dollar_prefix(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
@@ -63,16 +88,15 @@ UNSTATED_EN = re.compile(
     r"express (?:shipping|delivery|option|service)|or express|expedited|priority shipping|certificate|certif|gdpr|"
     r"general data protection|store credit|account credit|\bcurrenc|exchange rate|"
     r"(?:credit|debit|bank|payment|gift) cards?|\bcards?,? (?:or|and) (?:online|bank)|(?:take|accept)\w* cards?|"
-    r"card payments?|paypal|apple pay|google pay|stripe|wallet|whatsapp|call us|hotline|telephone|"
-    r"\bour (?:phone|number)|newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
+    r"card payments?|paypal|apple pay|google pay|stripe|wallet|hotline|"
+    r"newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
     re.IGNORECASE,
 )
 UNSTATED_AR = re.compile(
     r"(?:شحن|توصيل)\S*\s+(?:ال)?(?:سريع|مستعجل|السريع)|شهادة (?:ال)?أصالة|شهادة توثق|شهادة منشأ|GDPR|"
     r"حماية البيانات العامة|رصيد|تحويل (?:ال)?عمل|سعر الصرف|عملة|عملات|بطاقة ائتمان|"
     r"بطاقات الائتمان|بطاقات? (?:ال)?دفع|بطاقة مصرفية|(?:بال|أو ال|نقبل ال|يقبل ال)بطاقات|بطاقات? (?:ال)?هدايا|"
-    r"بطاقة هدية|باي ?بال|محفظ|واتس|"
-    r"اتصلوا بنا|اتصل بنا|أرقام (?:ال)?هاتف|رقم هاتفنا|الخط الساخن|بريدية|"
+    r"بطاقة هدية|باي ?بال|محفظ|الخط الساخن|بريدية|"
     r"النشرة البريدية|\$ ?\d|\d+ ?دولار"
 )
 # Spec #379: what only the entries in ABOUT_EMAILS may name.
@@ -148,8 +172,8 @@ def test_no_answer_keeps_the_policy_before_decision_193(language, old_policy):
 
 INVOICE = ("فاتور", "بريد حساب"), ("invoice", "email of your account")
 INVOICE_AGAIN = (
-    ("«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»"),
-    ("'Send invoice again'", "order details in My Orders"),
+    ("«أرسل الفاتورة إلى بريدي»", "صفحة الطلب التي تُفتح من «طلباتي»"),
+    ("'Email me the invoice'", "on the order's page, which opens from My orders"),
 )
 FORGOTTEN_PASSWORD = (
     ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "كلمة مرور جديدة", "لمدة ساعة", "مرة واحدة", "رابطاً جديداً"),
@@ -163,7 +187,7 @@ GOOGLE_HAS_NONE = ("فُتح حسابكم عبر Google", "حتى تنشئوها
 NEW_EMAIL_CONFIRMED = ("صفحة «حسابي»", "رابط التأكيد", "البريد الجديد"), ("My account page", "confirmation link", "new address")
 CANCELLATION = ("عند إلغائه", "بريد حسابك"), ("When it is cancelled", "email of your account")
 RATING_ONCE = ("بعد تسليم طلبكم", "رسالة واحدة", "تقييم المتجر"), ("After your order is delivered", "one email", "rate the store", "My Orders")
-NO_PROGRESS_EMAIL = ("لا نرسل رسائل بالبريد", "«طلباتي»"), ("do not send emails", "My Orders")
+NO_PROGRESS_EMAIL = ("لا نرسل رسائل بالبريد", "«طلباتي»"), ("do not send emails", "My orders")
 NO_MARKETING = ("لا نرسل رسائل تسويقية",), ("do not send marketing emails",)
 SPAM_FIRST = ("مجلد البريد غير المرغوب",), ("spam folder",)
 
@@ -270,8 +294,8 @@ def test_an_answer_about_an_email_or_google_says_what_the_site_does(entry_id):
 @pytest.mark.parametrize("entry_id", [entry_id for entry_id, facts in ABOUT_EMAILS.items() if SPAM_FIRST in facts and INVOICE_AGAIN in facts])
 def test_a_missing_invoice_is_looked_for_then_sent_again_then_the_team_is_asked(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
-    assert in_order(entry["answer_ar"], ("مجلد البريد غير المرغوب", "«إعادة إرسال الفاتورة»", "تواصل معنا"))
-    assert in_order(entry["answer_en"], ("spam folder", "'Send invoice again'", "Contact us"))
+    assert in_order(entry["answer_ar"], ("مجلد البريد غير المرغوب", INVOICE_AGAIN[0][0], "تواصل معنا"))
+    assert in_order(entry["answer_en"], ("spam folder", INVOICE_AGAIN[1][0], "Contact us"))
 
 
 @pytest.mark.parametrize(("language", "topic"), [("en", EMAIL_TOPIC_EN), ("ar", EMAIL_TOPIC_AR)], ids=["en", "ar"])
@@ -307,6 +331,22 @@ def test_no_answer_offers_privacy_settings_the_site_does_not_have():
     # The site has no visitor analytics and no cookie settings (SVC-123).
     offered = re.compile(r"cookie settings|decline analytics|إعدادات ملفات تعريف الارتباط|رفض التحليلات")
     assert [e["id"] for e in KB if offered.search(e["answer_en"] + e["answer_ar"])] == []
+
+
+PRIVACY_PAGE = KB_PATH.resolve().parents[2] / "frontend/customer-guest/src/reading/words/privacy.ts"
+# What the site gives to other companies, and what it gives to none. The privacy page says it, and an answer that leaves one out misleads.
+GIVEN = {
+    "ar": ["لا نبيع", "بالذكاء الاصطناعي لدى شركات أخرى", "للمساعد", "صورة غرفت", "نص تقييم", "رمّم صندوقك", "ولا نرسلها إلى أي شركة"],
+    "en": ["do not sell your data", "artificial intelligence run by other companies", "write to the assistant", "photo of your room", "text of your review", "Repair your box", "go to no other company"],
+}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_the_answers_about_third_parties_say_what_the_privacy_page_says(language):
+    asked = [e for e in KB if "third parties" in e["question_en"]]
+    assert {e["id"] for e in asked} >= {"SVC-020", "ORD-206"}
+    texts = {"the page": PRIVACY_PAGE.read_text(encoding="utf-8")} | {e["id"]: e[f"answer_{language}"] for e in asked}
+    assert {name: missing for name, text in texts.items() if (missing := [words for words in GIVEN[language] if words not in text])} == {}
 
 
 @pytest.mark.parametrize(("path", "times"), [("README.md", 2), ("INTEGRATION.md", 3), ("../../docs/api.md", 1)])
@@ -360,6 +400,99 @@ def test_an_answer_about_an_email_never_says_when_it_arrives(entry_id):
 def test_no_answer_uses_an_em_dash():
     offenders = [e["id"] for e in KB if "—" in e["answer_en"] + e["answer_ar"]]
     assert offenders == []
+
+
+# #402. A sentence-wide negation exception would hide promises such as
+# "no limit" and "no plastic". Allow denials only at the relevant verb.
+UNSUPPORTED = {
+    "lead": (r"خال[يةٍ]* (?:تماماً )?من الرصاص|بلا رصاص|لا يحتوي على الرصاص", r"lead[- ]free|free of lead|contains? no lead"),
+    "food": (
+        r"آمن\S* (?:تماماً |ومناسبة )?ل(?:لطعام|لأغذية|(?:تقديم|حفظ|ملامسة) (?:الأطعمة|الطعام))|آمن\S* غذائياً",
+        r"food[- ]safe\b|safe (?:for (?:serving )?|to serve )food",
+    ),
+    "sterilisation": (r"تعقيم|نعقّم|نعقم|معقّ?م", r"sterili[sz]|saniti[sz]"),
+    "crates": (
+        r"(?:صناديق|صندوق) (?:ال)?خشبي\S* (?:للشحن|(?:ال)?مبطن|(?:ال)?مخصص)|صناديق شحن خشبية|"
+        r"صناديقنا الخشبية (?:مصنوعة من مواد متينة|مثبتة)|(?:نصنع|نشحن|نغلّ?ف|نستخدم)[^.]*صناديق خشبية",
+        r"wooden (?:shipping )?crates?",
+    ),
+    "contracts": (
+        r"توقيع اتفاقيات عدم الإفصاح|(?:نقدّ?م|نوقّ?ع|تطوير|نضمن|نوفّ?ر)[^.]*?(?:عقود|اتفاقيات|تصاميم) حصرية",
+        r"sign(?:ing)? (?:an? )?(?:non-disclosure|exclusive|NDAs?)|(?:offer|develop|guarantee|provide)[^.]*exclusive (?:contracts?|designs?|agreements?)",
+    ),
+    "glass": (
+        r"زجاجنا|مصابيحنا الزجاجية|كؤوسنا الزجاجية|(?<!لا )ن(?:عرض|بيع|صنع|وفّ?ر) (?:منتجات من |كؤوساً? من )?(?:ال)?زجاج\S* (?:ال)?منفوخ",
+        r"\bour (?:hand[- ])?blown[- ]glass|our (?:syrian |ornamental )?glass (?:tumblers|lamps|globes)|"
+        r"\bwe (?:offer|sell|make) (?:hand[- ])?blown[- ]glass",
+    ),
+    "tea": (
+        r"ت(?:تحمل|حمل) حرارة الشاي|مناسب\S* للشاي الساخن|يمكن[^.]*الشاي الساخن[^.]*الزجاج المنفوخ",
+        r"(?:withstand|suitable for|safe for|can (?:serve|hold|pour|drink))[^.]*hot tea|hot tea (?:is safe|can be served)",
+    ),
+    "range": (
+        r"صابوننا|بروكارنا|حريرنا|أعوادنا|صناعنا[^.]*آلات عود|(?<!لا )ن(?:بيع|قدّ?م|وفّ?ر|عرض|صنع) "
+        r"(?:أقمشة |آلة |منتجات من )?(?:ال)?(?:حرير|عود\b|آلات عود|صابون|بروكار)",
+        r"\bour (?:heritage |silk |damask |syrian )?(?:brocade|silk|ouds?\b|soap)|our [^.]*luthiers[^.]*ouds?\b|"
+        r"\bwe (?:sell|offer|make|craft) (?:custom |laurel |an? |damascene )?(?:silk|ouds?\b|soap|brocade)",
+    ),
+    "deletion": (
+        r"تُ?محى البيانات بشكل نهائي|تلبية طلبكم فوراً|(?:نحذف|حذف) (?:ال)?(?:حساب|بيانات)\S* (?:فور|مباشرة|في الحال)",
+        r"data is permanently erased|fulfill your request promptly|delet\w* (?:your |the )?(?:account|data) (?:at once|immediately|instantly)|"
+        r"account (?:is |will be )?deleted (?:at once|immediately|instantly)",
+    ),
+    "person": (r"(?:فرد|شخص) حقيقي[^.]*يقرأ|يقرأ[^.]*شخص حقيقي", r"real (?:person|member|human)[^.]*reads"),
+    "quantity": (
+        r"لا (?:يوجد |نضع )?حد(?:وداً?|اً)?(?: أقصى)? (?:ل(?!ه\b)|على)|ما تشاء من القطع|كمي(?:ة|ات) غير محدودة",
+        r"no (?:maximum |quantity )?limits?\b|no maximum (?:order )?quantity|not impose a maximum|"
+        r"unlimited (?:quantity|quantities)|as many (?:available )?(?:pieces|items) as you wish",
+    ),
+    "shell": (
+        r"صدف[^.]*100%|100%[^.]*صدف|صدف\S* (?:ال)?طبيعي\S* (?:فقط|حصراً)|(?:حصرياً|فقط|سوى)[^.]*صدف\S* (?:ال)?طبيعي|"
+        r"(?:لا نستخدم|نتجنب|دون بدائل|لا نلجأ)[^.]*بلاستيك|صدفنا (?:كله )?طبيعي",
+        r"100% natural|exclusively (?:use |on )?natural|only natural (?:shell|mother-of-pearl)|"
+        r"natural (?:shell|mother-of-pearl) only|(?:no|avoiding any|never use) plastic (?:alternatives?|substitutes?|or synthetic)|"
+        r"our (?:shell|mother-of-pearl) is (?:always |entirely |exclusively )?natural",
+    ),
+    "wood": (
+        r"(?<!لا )(?:نستخدم|نعتمد|أخشابنا|نقدّ?م|نصنع|نوفّ?ر)(?:(?!لا نستخدم)[^.])*?"
+        r"(?:المشمش|الحور\b|السرو|الأبنوس|البلوط|الكينا|الأرز|الصنوبر|الماهوجني|القيقب|الساج)",
+        r"\b(?:we (?:use|offer|select|make)|our (?:wood|timber|foundation|boxes)|we selectively use)"
+        r"(?:(?!exclude )[^.])*?\b(?:apricot|poplar|cypress|ebony|oak|eucalyptus|cedar|pine|mahogany|maple|teak)\b",
+    ),
+    "wood_care": (
+        r"(?:مسحة|قطرة|استخدام|استخدم|ضع|افرك|امسح|ادهن|بفرك)[^.]*?"
+        r"(?:زيت (?:الزيتون|الجوز|(?:بذر )?الكتان)|شمع العسل|الزيت\b|الشمع\b|زيتاً|شمعاً|نواة جوز)|(?:زيّ?توا|شمّ?عوا) الخشب",
+        r"(?:apply|application of|use|drop of|rub)[^.]*(?:olive oil|walnut oil|linseed oil|mineral oil|beeswax|wood wax)|"
+        r"(?:oil|wax) (?:your |the )?(?:wood|inlay)|apply (?:oil|wax) to",
+    ),
+    "tiles": (
+        r"إدخال عناصر خاصة|(?<!لا )(?:ننقش|نكتب|نحفر|نضيف|نضع|يمكن(?:نا|كم)? (?:نقش|كتابة|حفر|إضافة|وضع))[^.]*(?:القيشاني|البلاط)",
+        r"introduce personalized elements|(?:engrave|write|add|put)[^.]*(?:name|logo)[^.]*tiles?|"
+        r"tiles? can be (?:engraved|personalized)",
+    ),
+}
+
+
+@pytest.mark.parametrize("topic", UNSUPPORTED)
+def test_no_unsupported_shop_claim(topic):
+    offenders = {}
+    for language, pattern in zip(("ar", "en"), UNSUPPORTED[topic]):
+        promise = re.compile(pattern, re.IGNORECASE)
+        for entry in KB:
+            if hit := promise.search(entry[f"answer_{language}"]):
+                offenders[entry["id"], language] = hit.group()
+    assert offenders == {}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_answers_are_distinct(language):
+    # The owner expressly froze these two pairs of identical replies in #402.
+    frozen = [{"SVC-115", "CST-133"}, {"CST-065", "CST-110"}]
+    by_answer = {}
+    for entry in KB:
+        answer = " ".join(entry[f"answer_{language}"].casefold().split())
+        by_answer.setdefault(answer, set()).add(entry["id"])
+    assert [ids for ids in by_answer.values() if len(ids) > 1 and ids not in frozen] == []
 
 
 @pytest.mark.parametrize("entry_id", ["ORD-089", "ORD-169", "ORD-180", "ORD-196", "SVC-192"])

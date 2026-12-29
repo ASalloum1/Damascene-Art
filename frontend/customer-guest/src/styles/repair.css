@@ -1,0 +1,179 @@
+/* «رمّم صندوقك» (src/repair). What is broken is carved in the plaster of the wall, and the picture gives it its colour back. */
+.rp h1 { font-size: min(clamp(2.375rem, min(4.6vw, 9svh), 4.75rem), 12vw); overflow-wrap: anywhere; }
+.rp h1:focus { outline: none; }
+.rp-pad { padding-inline: var(--gutter); }
+
+/* A photo, and the place in it that is missing. */
+.rp-pic { display: block; position: relative; aspect-ratio: var(--ratio); overflow: hidden; border-radius: 6px; background: oklch(from var(--ground) calc(l * 0.93) c h); }
+.rp-pic-in { position: absolute; inset: 0; display: block; transition: transform 500ms var(--ease-in-out); }
+.rp-pic img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.rp-hole { position: absolute; inset: 0; filter: drop-shadow(-1px -1.5px 0 oklch(0.18 0.03 40 / 0.85)) drop-shadow(1px 1.5px 0 oklch(0.99 0.01 80 / 0.9)); }
+.rp-hole > span { position: absolute; inset: 0; background: url('/surface/plaster-pearl.webp') 0 0 / 660px auto oklch(0.915 0.011 78); background-blend-mode: soft-light; mask-size: 100% 100%; mask-repeat: no-repeat; }
+.rp-hole canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+
+/* The first screen: the box twice. */
+.rp-start { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr); gap: clamp(24px, 4vw, 72px); align-items: center; padding: clamp(8px, 2svh, 28px) var(--gutter) clamp(32px, 5vw, 72px); min-block-size: calc(100svh - 84px); }
+.rp-start-words { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; }
+.rp-start h1 { font-size: min(clamp(3.5rem, min(8vw, 17svh), 8.5rem), 17vw); line-height: 1.15; }
+:lang(en) .rp-start h1 { line-height: 0.98; }
+.rp-lead { font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); max-inline-size: 34ch; }
+.rp-start-words > p { max-inline-size: 46ch; }
+.rp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1vw, 16px); inline-size: 100%; }
+.rp-pair figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.rp-pair figcaption { font: 700 clamp(1.625rem, 2.6vw, 2.5rem)/1.4 var(--display); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+.rp-pair small { font: 650 1.125rem/1.5 var(--text); }
+.rp-pair > p { grid-column: 1 / -1; color: var(--soft); }
+.rp-pair[data-example] .rp-pic img, .rp-pair[data-example] .rp-hole { transform: none; }
+
+/* The three steps, by number. */
+.rp-how { padding: 0 var(--gutter) clamp(40px, 5vw, 80px); display: grid; gap: 20px; }
+.rp :is(.rp-how, .rp-past) h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); }
+.rp-how ol, .rp-steps, .rp-next { list-style: none; margin: 0; padding: 0; }
+.rp-how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 72px); }
+.rp-how li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 20px; align-items: start; }
+.rp-how b { font: 700 clamp(3.5rem, 6vw, 5.75rem)/1 var(--text); }
+.rp-how strong { font-size: 1.25rem; }
+.rp-steps { display: flex; flex-wrap: wrap; gap: 0 clamp(14px, 1.8vw, 28px); }
+.rp-steps li { display: flex; align-items: baseline; gap: 8px; color: var(--soft); }
+.rp-steps b { font: 700 1.875rem/1.5 var(--text); }
+.rp-steps [aria-current] { color: var(--ink); font-weight: 700; }
+
+/* One screen of the way: words, picture, buttons. */
+.rp-screen { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px clamp(24px, 4.5vw, 84px); padding: clamp(8px, 2svh, 28px) var(--gutter) clamp(32px, 5vw, 72px); min-block-size: calc(100svh - 84px); }
+.rp-screen[data-wide] { grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr); }
+.rp-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; font-size: 1.1875rem; }
+.rp-head > p { max-inline-size: 48ch; }
+.rp-foot { grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: start; align-content: start; }
+.rp-stage { grid-area: 1 / 2 / 3; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.rp-stage > .rp-pic, .rp-stage > .rp-advice { inline-size: min(100%, calc(var(--ratio) * (100svh - 210px))); margin-inline: auto; }
+.rp-stage > .rp-paint { inline-size: min(100%, calc(var(--ratio) * (100svh - 280px))); }
+.rp-stage > .rp-pic ~ :is(.rp-tools, .rp-map) { justify-content: center; }
+.rp-do { display: flex; flex-wrap: wrap; gap: 12px; }
+/* What to do, drawn on the wall in ink. The lid has the same colour on the box and on the phone. */
+.rp-advice { --ratio: 1.059; border-radius: 6px; }
+.rp-above { display: block; inline-size: 100%; block-size: auto; fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.rp-side { fill: color-mix(in oklab, var(--ink) 9%, transparent); } .rp-side[data-dim] { fill: color-mix(in oklab, var(--ink) 22%, transparent); }
+.rp-lid { fill: oklch(0.86 0.09 78); } .rp-sight { stroke-width: 1.75; stroke-dasharray: 5 6; }
+.rp-phone { fill: var(--ink); stroke-width: 9; } .rp-glass { fill: var(--raised); stroke: var(--raised); stroke-width: 3; } .rp-frame { stroke-width: 2; }
+.rp-advice[data-over] { outline: 4px solid var(--ink); outline-offset: 4px; }
+.rp-foot .field-error { max-inline-size: 52ch; }
+.rp-foot .link { margin-block: 0; text-align: start; }
+
+/* The five tools over the photo. */
+.rp-kit { display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: color-mix(in oklab, var(--ink) 12%, transparent); margin-inline: auto; }
+.rp-kit label { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-block-size: 48px; padding-inline: 17px; border-radius: 14px; font-size: 1.0625rem; white-space: nowrap; cursor: pointer; }
+.rp-kit svg { inline-size: 20px; block-size: 20px; flex: none; }
+.rp-kit label:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.rp-kit label:has(:checked) { background: var(--ink); color: var(--raised); }
+.rp-kit label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.rp-does { display: grid; }
+.rp-does > span { grid-area: 1 / 1; }
+.rp-does > [aria-hidden] { visibility: hidden; }
+
+/* Painting. The finger paints, and the photo stays visible under it. The hand shows it twice, then rests at the end of its stroke until the first touch. */
+.rp-paint { overflow: visible; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rp-view { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.rp-paint .rp-pic-in { transform-origin: 0 0; transition-duration: 300ms; }
+.rp-paint .rp-pic-in canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: #fffaf0; opacity: 0.74; filter: drop-shadow(0 0 1px oklch(0.2 0.05 30)) drop-shadow(0 0 1px oklch(0.2 0.05 30)); }
+/* A shape that can still be moved lies on a stage of its own (`Scene.tsx`), a little larger than the photo. The keyboard's hold on it shows only while the keyboard is there. */
+.rp-scene { position: absolute; inset: -14px; }
+.rp-grips > button { position: absolute; translate: -50% -50%; opacity: 0; pointer-events: none; }
+.rp-grips > button:focus-visible { opacity: 1; }
+.rp-grips > .outline { left: 50%; top: 50%; inline-size: max-content; max-inline-size: 90%; background: var(--raised); }
+.rp-grips > button:not(.outline) { inline-size: 48px; block-size: 48px; border-radius: 50%; outline: 3px solid #fffaf0; outline-offset: 0; box-shadow: 0 0 0 5px #1d0b0b; }
+.rp-show { position: absolute; left: 34%; top: 58%; inline-size: 32%; block-size: 44px; pointer-events: none; }
+.rp-show i { position: absolute; inset: 0; border-radius: 22px; background: #fffaf0; opacity: 0.74; transform-origin: left; animation: rp-stroke 2.4s var(--ease-in-out) 2; }
+.rp-show svg { position: absolute; left: 0; top: 14px; inline-size: 52px; block-size: 52px; stroke-width: 1.5; color: #1d0b0b; fill: #fffaf0; animation: rp-finger 2.4s var(--ease-in-out) 2; translate: calc(min(100vw, 40rem) * 0.26) 0; }
+@keyframes rp-stroke { from { clip-path: inset(0 100% 0 0 round 22px); } 60%, 90% { clip-path: inset(0 0 0 0 round 22px); opacity: 0.74; } to { clip-path: inset(0 0 0 0 round 22px); opacity: 0; } }
+@keyframes rp-finger { from { translate: 0 0; } 60%, to { translate: calc(min(100vw, 40rem) * 0.26) 0; } }
+@media (prefers-reduced-motion: reduce) { .rp-pic-in { transition: none !important; } }
+.rp-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.rp-tools .outline { padding-inline: 18px; }
+.rp-tools [aria-disabled] { cursor: default; opacity: 0.5; }
+.rp-map { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.rp-map button { position: relative; aspect-ratio: var(--ratio); block-size: 7.5rem; border-radius: 4px; overflow: hidden; }
+.rp-map img { inline-size: 100%; block-size: 100%; }
+.rp-map i { position: absolute; border: 3px solid #fffaf0; outline: 1.5px solid #1d0b0b; border-radius: 2px; }
+.rp-map p { flex: 1 1 12rem; }
+
+/* The corners of the lid. What it says takes the room of its longest sentence: the photo never moves under the finger. */
+.rp-count { display: grid; }
+.rp-count > span { grid-area: 1 / 1; }
+.rp-count > [aria-hidden] { visibility: hidden; }
+.rp-shapes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.rp-shapes button { display: grid; gap: 14px; align-content: start; justify-items: center; text-align: center; }
+.rp-shapes img { inline-size: 100%; border-radius: 6px; }
+.rp-count { font-size: 1.1875rem; font-weight: 650; }
+.rp-corners { overflow: visible; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.rp-corners > img { border-radius: 6px; }
+.rp-corners svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: none; stroke: #1d0b0b; }
+.rp-corners svg > * { vector-effect: non-scaling-stroke; stroke-width: 5px; stroke-linejoin: round; }
+.rp-corners svg > :last-child { stroke: #fffaf0; stroke-width: 2.5px; }
+.rp-corners > button { position: absolute; inline-size: 48px; block-size: 48px; translate: -50% -50%; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.rp-corners > button b { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: #fffaf0; color: #1d0b0b; border: 2px solid #1d0b0b; font-size: 1.0625rem; line-height: 1; }
+.rp-corners > button[data-held] b { background: none; color: transparent; border-color: #fffaf0; outline: 2px solid #1d0b0b; }
+.rp-loupe { position: absolute; inline-size: 132px; block-size: 132px; translate: -50% calc(-100% - 44px); border-radius: 50%; overflow: hidden; border: 4px solid #fffaf0; outline: 2px solid #1d0b0b; pointer-events: none; z-index: 2; }
+.rp-loupe[data-under] { translate: -50% 44px; }
+.rp-loupe img { position: absolute; inset: auto; inline-size: var(--big); block-size: calc(var(--big) / var(--ratio)); max-inline-size: none; }
+.rp-loupe::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#fffaf0, #fffaf0) 50% 50% / 2px 26px no-repeat, linear-gradient(#fffaf0, #fffaf0) 50% 50% / 26px 2px no-repeat; }
+
+/* While it is prepared. */
+.rp-cut { display: block; block-size: 14px; background: var(--ink); mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 28px 14px repeat-x; inline-size: min(100%, calc(var(--ratio, 1) * (100svh - 210px))); margin-inline: auto; animation: rp-cut 2.4s var(--ease-in-out) infinite; }
+@keyframes rp-cut { from { clip-path: inset(0 0 0 100%); } 55% { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
+@media (prefers-reduced-motion: reduce) { .rp-cut { animation: none; } }
+
+/* The two pictures of the answer. */
+.rp-stage .rp-pair:not([data-low]) { inline-size: min(100%, calc(2 * 0.78 * (100svh - 230px))); }
+.rp-stage .rp-pair[data-low] { grid-template-columns: minmax(0, 1fr); gap: 14px; inline-size: min(100%, 60rem); }
+.rp-stage figcaption { font-size: clamp(1.625rem, 2.2vw, 2.125rem); }
+.rp-closer { justify-self: start; }
+
+/* To the store. */
+.rp-send { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; inline-size: min(100%, 34rem); }
+.rp-send .field { inline-size: 100%; }
+.rp-price { font-weight: 650; }
+.rp-next { display: grid; gap: 14px; font-size: 1.1875rem; max-inline-size: 40ch; margin-block-end: 8px; }
+.rp-next li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 14px; align-items: baseline; }
+.rp-next b { font: 700 2.25rem/1.2 var(--text); }
+
+/* Earlier photos. */
+.rp-past { padding: 0 var(--gutter) clamp(40px, 5vw, 80px); display: grid; gap: 8px; }
+.rp-past ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 28px clamp(14px, 1.6vw, 24px); margin-block-start: 14px; }
+.rp-past li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; }
+.rp-past li > a { display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; text-decoration: none; }
+.rp-past strong { margin-block-start: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
+.rp-past .link { margin-block: 0; min-inline-size: 48px; justify-content: start; }
+
+@media (max-width: 900px) {
+  .rp-start, .rp-screen, .rp-screen[data-wide] { grid-template: none; grid-template-columns: minmax(0, 1fr); min-block-size: 0; gap: 16px; align-content: start; padding-block-start: 4px; }
+  .rp-start { gap: 26px; }
+  .rp-start-words { gap: 14px; }
+  .rp-start h1 { font-size: min(3.5rem, 15vw); }
+  .rp-lead { font-size: 1.125rem; max-inline-size: none; }
+  .rp-start .solid, .rp-foot > .solid, .rp-do > *, .rp-send .solid { inline-size: 100%; }
+  .rp-do { inline-size: 100%; }
+  .rp-foot, .rp-stage { grid-area: auto; }
+  .rp-head { font-size: 1.0625rem; gap: 6px; }
+  .rp-screen h1 { font-size: min(2.25rem, 10vw); }
+  .rp-steps b { font-size: 1.375rem; }
+  .rp-steps { gap: 0 14px; }
+  .rp-stage > .rp-pic, .rp-stage > .rp-paint, .rp-stage > .rp-advice, .rp-cut { inline-size: min(100%, calc(var(--ratio, 1) * 48svh)); margin-inline: auto; }
+  .rp-stage .rp-pair:not([data-low]) { inline-size: 100%; }
+  .rp-stage .rp-pair[data-low] { inline-size: min(100%, calc(1.35 * 60svh)); margin-inline: auto; }
+  .rp-pair { gap: 8px; }
+  .rp-pair small { font-size: 1.0625rem; }
+  .rp-kit { gap: 2px; inline-size: min(100%, 36rem); }
+  .rp-kit label { flex: 1 1 0; flex-direction: column; gap: 3px; min-block-size: 58px; padding-inline: 2px; font-size: 0.875rem; }
+  .rp-kit svg { inline-size: 21px; block-size: 21px; }
+  .rp-tools { gap: 8px; }
+  .rp-tools .outline { flex: 1 1 auto; padding-inline: 12px; }
+  .rp-tools .solid { flex: 1 1 100%; }
+  .rp-how ol { grid-template-columns: minmax(0, 1fr); }
+  .rp-past ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-closer { inline-size: 100%; }
+}
+@media (max-width: 22rem) { .rp-past ul { grid-template-columns: minmax(0, 1fr); } }
+
+/* The same pictures in the customer's request (src/my-orders). */
+.rp-sent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 16px 12px; inline-size: 100%; }
+.rp-sent li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }

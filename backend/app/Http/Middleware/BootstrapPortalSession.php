@@ -27,10 +27,11 @@ class BootstrapPortalSession
         'api/staff/broadcasting/auth',
     ];
 
-    /** Pages that wait for another service. They only read, and a transaction around them would hold the database too. */
+    /** Requests that wait for another service. They only read, and a transaction around them would hold the database too. */
     private const WAITS_FOR_A_SERVICE = [
         'api/customers/scene/themes',
         'api/staff/scene/themes',
+        'api/customers/chat',
     ];
 
     /**
@@ -90,7 +91,7 @@ class BootstrapPortalSession
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
         $route = $request->route()->uri();
         $commitsItself = $request->isMethod('POST') && in_array($route, self::COMMITS_ITSELF, true)
-            || $request->isMethodSafe() && in_array($route, self::WAITS_FOR_A_SERVICE, true);
+            || in_array($route, self::WAITS_FOR_A_SERVICE, true);
         $onlyReads = in_array($route, self::ONLY_READ, true)
             || $request->isMethodSafe() && ! $bootstrap && ! in_array($route, self::PAGES_THAT_WRITE, true);
         // SQLite only: a request reads its session before it writes, and SQLite refuses such a write at once while anybody

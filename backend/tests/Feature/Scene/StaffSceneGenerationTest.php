@@ -61,6 +61,19 @@ class StaffSceneGenerationTest extends TestCase
 
     // ── What is left, said before the press (#404) ─────────────────
 
+    public function test_the_same_outage_message_on_both_staff_routes_and_both_presses_still_count(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $request = $this->submitNewProductRequest();
+        Http::fake(['*' => Http::response(['detail' => 'generation unavailable'], 502)]);
+        foreach ([$this->generateDirect(), $this->generateRequestScene($request)] as $answer) {
+            $answer->assertServiceUnavailable()->assertExactJson(['error_code' => 'scene.down', 'message' => 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.']);
+        }
+        Http::assertSentCount(2);
+        $this->getJson('/api/staff/scene/allowance')->assertJsonPath('remaining', 98);
+    }
+
     public function test_the_allowance_falls_with_each_picture_and_reaches_nothing_with_the_limit(): void
     {
         $this->freezeSecond();
@@ -485,7 +498,7 @@ class StaffSceneGenerationTest extends TestCase
             $bootstrap = $this->get('/sanctum/customers/csrf-cookie');
             $this->withUnencryptedCookie('damascene_customer_session', $bootstrap->getCookie('damascene_customer_session', false)->getValue())->withCredentials();
             $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());
-            // The customer login page shows «هذا الحساب مخصّص للمدراء.» for this code (LoginPage.jsx).
+            // The customer login page shows «هذا الحساب مخصّص لمدخل المدراء.» for this code (sign-in/words/auth.ts).
             $this->postJson('/api/customers/login', ['email' => $manager->email, 'password' => 'password123'])
                 ->assertForbidden()
                 ->assertJsonPath('code', 'wrong_portal')

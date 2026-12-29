@@ -1,23 +1,40 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="منتجات فنية أصيلة من Damascene Art، مصنوعة بأيدي أمهر الحرفيين السوريين" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Damascene Art</title>
+    <meta name="description" content="صناديق وصوانٍ وشناتٍ من الخشب والصدف، وفازات قيشاني. صُنعت باليد في سوريا." />
+    <meta name="theme-color" content="#e9e4db" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2b1518" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/logo/icon-32.png" sizes="32x32" />
+    <link rel="icon" href="/logo/icon-180.png" sizes="180x180" />
+    <link rel="apple-touch-icon" href="/logo/icon-180.png" />
     <script>
-      // The first paint already has the reader's theme; shared/pagePreferences.mjs takes over.
-      (() => {
-        let theme;
-        try { theme = localStorage.getItem('damascene.auth.customer.theme.v1'); } catch { /* storage is blocked */ }
-        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+      // Language, direction and theme before the first paint (src/lib/preferences.ts).
+      (function () {
+        var root = document.documentElement, query = new URLSearchParams(location.search), lang, theme;
+        try { lang = localStorage.getItem('damascene.auth.customer.language.v1'); theme = localStorage.getItem('damascene.auth.customer.theme.v1'); } catch (e) { /* private window */ }
+        lang = query.get('lang') || lang; theme = query.get('theme') || theme;
+        if (lang === 'en') { root.lang = 'en'; root.dir = 'ltr'; }
+        if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.dataset.theme = theme;
+        // The home page opens with the mirror, so its pictures are asked for before the script that draws them (src/mirror/scene.ts).
+        if (location.pathname === '/') (matchMedia('(prefers-reduced-motion: reduce)').matches ? ['mirror'] : ['mirror', 'mirror-data', 'mirror-shadow']).forEach(function (name) {
+          document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: '/mirror/' + name + '.webp', crossOrigin: 'anonymous' }));
+        });
       })();
     </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <header><p>Damascene Art</p><nav><a href="/shop">المتجر</a> <a href="/cart">السلة</a> <a href="/login">تسجيل الدخول</a></nav></header>
+      <main>
+        <h1>المتجر كلّه في مرآة</h1>
+        <p>صناديق وصوانٍ وشناتٍ من الخشب والصدف، وفازات قيشاني. صُنعت باليد في سوريا.</p>
+        <noscript><p>يحتاج هذا الموقع إلى JavaScript ليعرض المنتجات وأسعارها. / This site needs JavaScript to show the products and their prices.</p></noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

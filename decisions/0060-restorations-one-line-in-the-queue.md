@@ -57,7 +57,7 @@ What this can show: only a transaction of the worker refuses a staff write, and 
 
 What it did not measure: staff actions that also send an email, customers' changes, a scene being drawn beside a restoration (later, with scenes of 9 to 18 seconds: 0 of 10 drawn scenes were saved beside the old worker and 2 of 9 beside this first polite one), and a server that answers several requests at once.
 
-The worker found a free moment every time, also beside the writes without a pause. Three open pages that asked for their pictures every 3 seconds changed nothing. (The laptop's server answers one request at a time, so there only the worker can be in a staff request's way.)
+The worker found a free moment every time, also beside the writes without a pause. Three open pages that asked for their pictures every 3 seconds changed nothing. (The laptop's server answered one request at a time then, so there only the worker could be in a staff request's way. Since 2026-12-28 it answers several, [ADR 0029](0029-one-command-dev-launcher.md); requests that write wait for each other, ADR 0054.)
 
 A small chance stays, because each try holds the lock for some microseconds: in a loop made to meet it, 12 of 27,595 writes were refused.
 
@@ -102,7 +102,7 @@ Everything below was measured with the first version of the polite worker.
 - The worker's transactions behave differently from everybody else's, only for `php artisan queue:work` and only on SQLite.
 - The protection needs SQLite's rollback journal, its default and ours (`journal_mode` in `config/database.php`). In WAL mode the worker gets in beside a request that has read, and SQLite then refuses that request's write ([SQLite on transactions](https://www.sqlite.org/lang_transaction.html)).
 - PHP needs `gd` and `exif`.
-- An uploaded phone photo needs up to about half a gigabyte for two seconds. Several at the same moment add up, and the laptop's server, which answers one request at a time, answers nobody else meanwhile.
+- An uploaded phone photo needs up to about half a gigabyte for two seconds. Several at the same moment add up: the laptop's server takes as many at once as it has workers ([ADR 0029](0029-one-command-dev-launcher.md)).
 - The E2E stacks run no queue worker, so a test there has to run the line's steps itself.
 
 ## To remove with PostgreSQL (map #152)

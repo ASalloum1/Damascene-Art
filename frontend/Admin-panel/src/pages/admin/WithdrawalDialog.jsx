@@ -171,11 +171,12 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
       console.error('WithdrawalDialog.withdraw: failed to record withdrawal', { storeId: site.store.id, status: error?.status });
       const conflict = error instanceof ApiError && error.status === 409;
       const correction = applyVariance && countForWithdrawal && !adjustmentForWithdrawal ? correctionConflict(error) : null;
-      let errorMessage = conflict
-        ? (correction && correction !== 'stale' ? correctionCopy.conflicts[correction] : (countForWithdrawal ? copy.withdrawalStale : copy.countStale))
-        : describeApiError(error, copy.requestError);
+      let errorMessage = describeApiError(error, copy.requestError);
 
       if (conflict) {
+        if (correction && correction !== 'stale') errorMessage = correctionCopy.conflicts[correction];
+        else if (countForWithdrawal) errorMessage = copy.withdrawalStale;
+        else errorMessage = countIsProvided ? copy.countStale : copy.operationStale;
         try {
           const refreshed = await fetchManagementTreasury();
           onDataRefreshed(refreshed);

@@ -10,13 +10,10 @@ class Settings:
         "LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"
     )
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash")
-    # Seconds per provider call. Stays under Laravel's CHATBOT_TIMEOUT (55 s).
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-helium")
+    # Seconds for a translation, which Laravel's queue waits for. What a customer waits for is shorter (app/llm.py).
     LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "40"))
-    # Low temperature keeps answers close to the store's facts.
-    LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.3"))
-    # Thinking effort sent as `reasoning_effort` (Gemini: minimal, low, medium, high).
-    # `low` keeps answers within NFR-P06; empty or "default" leaves the model's own default.
+    # One effort for answers, agent steps and translations. Empty or "default" uses the provider default.
     LLM_REASONING_EFFORT: str = os.getenv("LLM_REASONING_EFFORT", "low").strip().lower()
 
     # Embedding

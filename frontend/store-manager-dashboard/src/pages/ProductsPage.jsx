@@ -29,7 +29,8 @@ import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
 import { directAddResultToast } from '../../../shared/sceneSource.mjs';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
+import { useBranchDisabled, useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { CatalogControls, CatalogLoadError } from '../../../shared/CatalogControls.jsx';
@@ -67,6 +68,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const { storeName, user } = useAuth();
   const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
+  const disabled = useBranchDisabled();
   const productsResource = useStoreResource('products');
   const myRequests = onlineManager ? 'myProductRequests' : 'productRequests';
   const loadRequests = useCallback((query, signal) => request(myRequests, query, signal), [request, myRequests]);
@@ -151,10 +153,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const productActions = (product) => [
     { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => openProduct(product) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) },
-    { label: english ? 'Add Stock' : 'إضافة كمية', icon: Plus, onClick: () => openIntake(product) },
-    ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
-    { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
-    ...(onProductAction ? [{ label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction('transfer', product.id) }] : []),
+    { disabled, label: english ? 'Add Stock' : 'إضافة كمية', icon: Plus, onClick: () => openIntake(product) },
+    ...(onRequestRefill ? [{ disabled, label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
+    { disabled, label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
+    ...(onProductAction ? [{ disabled, label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction('transfer', product.id) }] : []),
   ];
 
   // The address names the opened request, so Back closes it.
@@ -197,6 +199,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   }, [openId]);
 
   function openIntake(product = null) {
+    if (disabled) return;
     setKind(product ? 'existing' : 'new');
     setRequestType('addition');
     setSelectedProduct(product);
@@ -211,6 +214,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   }
 
   function openModification(product) {
+    if (disabled) return;
     setKind('existing');
     setRequestType('modification');
     setSelectedProduct(product);
@@ -310,6 +314,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   async function submitRequest(event) {
     event.preventDefault();
+    if (disabled) return;
     setErrors({});
     setPhotoRefused(false);
     setSubmitting(true);
@@ -378,6 +383,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       if (onTabChange) onTabChange(onlineManager ? 'my-requests' : 'requests');
       else setTab('requests');
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('ProductsPage.submitRequest: intake request failed', {
         productId: selectedProduct?.id ?? null,
         status: error?.status,
@@ -411,8 +417,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      {disabled && !modalOpen && tab !== 'requests' && <DisabledBranchNotice />}
       <TabActions>
-        {tab === 'catalog' && <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => openIntake()} />}
+        {tab === 'catalog' && <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={disabled ? undefined : () => openIntake()} />}
       </TabActions>
 
       {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
@@ -441,7 +448,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             actions={productActions}
             onOpenDetails={openProduct}
             publication={onlineManager ? { sources: storeSources, busyKey: visibility.savingKey, onToggleStore: visibility.toggleStore, onMoveStore: visibility.moveStore, onToggleProduct: visibility.toggleProduct } : null}
-            onAdd={() => openIntake()}
+            onAdd={disabled ? undefined : () => openIntake()}
             selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
           />
           )}
@@ -453,14 +460,14 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <div className={styles.search}>
               <SearchInput lang={english ? 'en' : 'ar'} label={english ? 'Search products' : 'البحث عن منتج'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={setSearch} />
             </div>
-            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح منتج جديد'}</Button>
+            <Button icon={Plus} disabled={disabled} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح منتج جديد'}</Button>
             {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>
           {productsResource.error ? <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} /> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : null}
-          {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={search.trim() ? (english ? 'No matching products' : 'لا توجد منتجات مطابقة') : (english ? 'No products yet' : 'لا توجد منتجات بعد')} description={search.trim() ? (english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح منتجًا جديدًا.') : undefined} actionLabel={english ? 'Suggest a new product' : 'اقتراح منتج جديد'} onAction={() => openIntake()} /> : null}
+          {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={search.trim() ? (english ? 'No matching products' : 'لا توجد منتجات مطابقة') : (english ? 'No products yet' : 'لا توجد منتجات بعد')} description={search.trim() ? (english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح منتجًا جديدًا.') : undefined} actionLabel={english ? 'Suggest a new product' : 'اقتراح منتج جديد'} onAction={disabled ? undefined : () => openIntake()} /> : null}
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
-            <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add stock for ${product.name}` : `إضافة كمية ${product.name}`}>
+            <button type="button" className={styles.intakeCard} disabled={disabled} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add stock for ${product.name}` : `إضافة كمية ${product.name}`}>
               <ProductImage image={product.image} name={product.name} className={styles.cardImage} english={english} />
               <span className={styles.intakeCardBody}><strong><bdi>{product.name}</bdi></strong><small>#{displayNumber(product.id, english)} · <bdi>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</bdi></small><span>{english ? <>Stock at <bdi>{storeName}</bdi>:</> : <>رصيد <bdi>{storeName}</bdi>:</>} {displayNumber(product.stock ?? 0, english)} {english ? 'units' : 'قطعة'}</span><span><bdi dir="ltr">{formatCurrency(product.price)}</bdi> · {english ? 'Add stock' : 'إضافة كمية'}</span></span>
             </button>
@@ -528,6 +535,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {modalOpen && requestType === 'addition' && (
         <ProductIntakeDialog
+          refusal={disabled && <DisabledBranchNotice />}
           Tabs={Tabs} withEnglish={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
@@ -553,11 +561,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       )}
       {modalOpen && requestType === 'modification' && selectedProduct && (
         <ProductEditDialog
+          refusal={disabled && <DisabledBranchNotice />}
           Tabs={Tabs} withEnglish={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct}
           draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest}
-          busy={submitting} disabled={!onlineManager && !gallerySnapshot}
+          busy={submitting} disabled={disabled || (!onlineManager && !gallerySnapshot)}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}
           categories={categories}
         >

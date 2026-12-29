@@ -17,6 +17,7 @@ class StaffProfileResource extends UserResource
     {
         return [
             ...parent::toArray($request),
+            'branch_disabled' => $this->type === 'store-manager' && $this->storeManager?->store?->isActive() === false,
             'profile_photo_url' => ProfilePhotoService::url($this->resource),
             'profile_photo_limits' => ProfilePhotoService::limits(),
         ];

@@ -36,7 +36,7 @@ class ProductRequestMarketingSceneTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.scene.url' => self::SCENE_SERVICE_URL]);
+        config(['services.scene.url' => self::SCENE_SERVICE_URL, 'services.scene.api_key' => 'test-scene-key']);
         Http::preventStrayRequests();
     }
 

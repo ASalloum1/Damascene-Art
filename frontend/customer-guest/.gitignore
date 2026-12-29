@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.vite/
+*.log
+*.local
+.env*
+
+# The repository is public. Of the store's photographs, its logo and its films only the web-size files
+# that the site shows enter it, in public/ with their rights line (public/RIGHTS.txt, #403), and
+# tests/pictures.test.mjs refuses one that no page uses. Originals and working files stay outside.
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.avif
+*.gif
+*.svgz
+*.mp4
+*.webm
+*.mov
+*.psd
+*.bin
+!/public/**
+!/tests/fixtures/**
+# Google's own logo for its button.
+!/src/sign-in/google-g.png

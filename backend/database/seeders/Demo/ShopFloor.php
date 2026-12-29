@@ -45,6 +45,7 @@ final class ShopFloor
         public readonly Demand $demand,
         public readonly Timeline $timeline,
         private readonly ProductPhotos $photos,
+        private readonly AccountNames $names,
     ) {
         // Hashing is slow on purpose, and every account of the demo has the same password.
         $this->passwordHash = bcrypt(self::PASSWORD);
@@ -131,12 +132,19 @@ final class ShopFloor
 
     public function register(string $email, string $firstName, string $lastName, string $phone, string $role): User
     {
+        [$firstName, $lastName] = $this->names->of($email, $firstName, $lastName);
         $user = app(BackofficeService::class)->createUser([
             'first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'phone' => $phone,
             'password' => $this->passwordHash, 'role' => $role,
         ]);
 
         return User::query()->with(['storeManager', 'customer'])->findOrFail($user['id']);
+    }
+
+    /** The words of a text of database/demo, where `:name` is the first name of the person they are written to or about. */
+    public function wordsFor(User $person, string $words): string
+    {
+        return str_replace(':name', $person->first_name, $words);
     }
 
     public function admin(): User

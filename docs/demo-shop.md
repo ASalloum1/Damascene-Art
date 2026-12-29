@@ -15,6 +15,7 @@ Run them in `backend/`.
 - `--database=<file>` works on another file, so a preview can have a shop of its own.
 - `--as-of="2027-01-09 09:00"` ends the shop's dates at that moment. Run the build with the next morning's time the evening before, and every reset until the end of the next day is a copy. Show such a shop after that moment: before it, some of its rows are still to come.
 - The product photos stay outside this public repository. `DEMO_PHOTOS_PATH` names their folder; `backend/config/demo.php` has the default. The first build also needs ImageMagick to make them smaller.
+- `DEMO_NAMES_PATH` names a private file that gives some accounts other names, for the film: `{"people": [{"email": "customer1@example.com", "first_name": "…", "last_name": "…"}]}`. Real names belong only there, never in this public repository. A build puts them wherever the invented names would stand, also in the copy that `demo:reset` puts back, and without the setting nothing changes.
 - Built before a branch opens, today's work is still there: its hours are the last two before the build, so a few invoices can be earlier than the opening time.
 - A build sends no email and calls no service, whatever `backend/.env` holds.
 
@@ -26,9 +27,9 @@ The photo search needs an index of its own, because the numbers of the products 
 npm run stop
 export DB_DATABASE=$PWD/backend/database/demo.sqlite
 export FAISS_INDEX_PATH=$HOME/.local/share/damascene-art/demo-photo-index/products.faiss
-npm run dev
+npm run dev                        # fills that index by itself, in some ten seconds after the photo search is up
 
-# Once after a build, in a second terminal with the same export:
+# Only after a build or a reset while the app runs, in a second terminal with the same export:
 cd backend && php artisan product-images:sync-visual-search --limit=200
 php artisan products:sync-search   # only with the search engine
 ```
@@ -50,7 +51,7 @@ Every account has the password of the [local test accounts](../backend/README.md
 | `manager2@example.com` | رنا, الصالحية | A vendor invoice on hold, a price change that waits for the admin, a return of an online order |
 | `manager3@example.com` | جورج, باب شرقي | A transfer that lacks a piece, a part-paid invoice, today's order with messages about it |
 
-`customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
+`customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. `customer121@example.com` is in every build, with one order of the day before, because the film shows the account in lists. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
 
 ## The film
 
@@ -69,7 +70,7 @@ The demo film ([#410](https://github.com/ASalloum1/Damascene-Art/issues/410)) is
 - **A product:** put its photos in the photo folder and write one entry in `backend/database/demo/products.php`. Its stock and its past sales follow. The top of the file lists what an entry can say.
 - **Branches, staff and the strength of each month:** `backend/database/demo/shop.php`.
 - **The year around the sales:** in the same folder, `papers.php` (invoices and expenses), `transfers.php`, `supply.php` (why the warehouse says no), `mishaps.php` (what can break, by what a piece is made of), `treasury.php`, `proposals.php` (what branches ask to change or to add) and `coupons.php`.
-- **Texts:** `reviews.php`, `messages.php`, `requests.php` and `customers.php`.
+- **Texts:** `reviews.php`, `messages.php`, `requests.php` and `customers.php`. Write `:name` for the first name of the person a text speaks to, and word a text to an account of the names file so that it fits a man and a woman.
 - **Sections:** `ShopSections` in `backend/database/seeders/Demo/` counts the work of each section. Add a line there when the app gets a new one.
 
 Run `php artisan demo:check` and build again after a change.

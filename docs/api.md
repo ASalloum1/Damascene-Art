@@ -127,7 +127,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/password-reset/check` | The `/reset-password` page asks when it opens whether its link still works. |
 | `POST` | `/customers/password-reset` | The `/reset-password` page saves the new password, then leads to `/login`. |
 | `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
-| `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
+| `POST` | `/chat` | Customer site chat window (`src/assistant/chat.ts`, `send`). Open to guests, rate-limited. |
+| `POST` | `/customers/chat` | The same chat for a signed-in customer, who can also ask about their own orders. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
@@ -138,8 +139,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
-| `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
-| `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits whose image still exists. Customer session. |
+| `POST` | `/customers/scene/customer-edit` | A picture of a product: in the customer's room (`src/room/scenes.ts`, `makeScene`), or as they wish it (`src/picture/making.ts`). Customer session, rate-limited. |
+| `GET` | `/customers/scene/customer-edits` | The customer's last 3 saved pictures whose image still exists: of a room, or with `purpose=wish` of a product as they wished it. Customer session. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 
 ### Admin
@@ -734,24 +735,25 @@ Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LIN
 
 ## Chatbot
 
-Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel forwards the request to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set) and returns the service's answer.
+Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel sends the message to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set), finds products when the customer wants some, answers from the shop's records when a signed-in customer asks about their own orders, checks what the models wrote and returns the answer ([ADR 0067](../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
 
 Configuration in `backend/.env`:
 
 | Variable | Meaning |
 | --- | --- |
-| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
-| `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
-| `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
-| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat`. |
+| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
+| `CHATBOT_API_KEY` | Must match the service's `API_KEY`. The chatbot requires both its shared key and its model key at startup ([ADR 0028](../decisions/0028-chatbot-refuses-to-start-without-its-keys.md)). |
+| `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
+| `CHATBOT_AGENTS` | Optional, default `products,orders,person,picture`: the agents that may answer, separated by commas. |
+| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
 
-These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
+These routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
 
 ### POST `/chat`
 
 Send one customer message with the recent conversation and get the assistant's answer.
 
-Auth: none (guests and logged-in customers alike)
+Auth: none. It knows nobody, so a question about an own order gets `sign_in: true`.
 
 Rate limit: 10 requests per minute per IP (`CHATBOT_PER_MINUTE`), failed ones included. The 11th answers `429`:
 
@@ -770,7 +772,7 @@ Body:
   "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
   "conversation_history": [
     { "role": "user", "content": "مرحبا" },
-    { "role": "assistant", "content": "أهلاً بكم في Damascene Art..." }
+    { "role": "assistant", "content": "هذه صناديق موزاييك تليق بهدية.", "products": [51, 49], "asked": false }
   ]
 }
 ```
@@ -784,26 +786,65 @@ Validation:
 | `conversation_history` | optional array, at most 20 items, oldest first |
 | `conversation_history.*.role` | required, `user` or `assistant` |
 | `conversation_history.*.content` | required, string, max 10000 characters |
+| `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
+| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about, empty when it had none to show. Once an answer has this field, the agent that finds products is told only of the answers with `products` or `asked`, each with its question. An id that is not one of the customer's own means nothing |
+| `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
+| `conversation_history.*.weak` | optional boolean: this answer did not help |
+| `conversation_history.*.line_id` | optional positive integer identifying the selected product line in the single order in `orders`. It counts only for a matching line of the customer's own order. |
+| `conversation_history.*.choice` | optional unanswered choice from the previous assistant message. Send its `topic` (`damaged`, `wrong`, `missing`, `late`, `cancel`, `change` or `refund`) and `rows` in display order (2 to 5 objects with a positive integer `order_id` and a positive integer `line_id` or null for a whole order). Laravel checks every pair against the signed-in customer's eligible orders before interpreting a typed reply. After a press send only the chosen order in `orders`, or an empty list for “None of these”. |
+| `conversation_history.*.picture` | optional: the card for a picture under this answer, with what the customer chose on it: `kind` (required), `product` (its id, or `null` while the customer has not chosen one), `text` (at most 60 characters), `hand`, `craft` and `wish` (at most 1000 characters) |
+| `page_product` | optional integer: the product whose page is open beside the conversation. It counts as shown: «في أرخص؟» means cheaper than that one |
 
 Notes:
 
-- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them unchanged.
+- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them. It adds the names of the products that an answer showed, as the shop has them now.
 - Laravel does not forward the client's `session_id`. It sends a stable id derived from it with an HMAC of the app key (`web-...`), as `INTEGRATION.md` section 10 asks, and returns the client's own id in the response.
+- `response` is Markdown. For the store's phone, WhatsApp, email or Instagram it says `{phone}`, `{whatsapp}`, `{email}` or `{instagram}`, and the widget puts the line of that name there from `frontend/customer-guest/src/lib/contact.ts`.
 
 Success `200`:
 
 ```json
 {
-  "response": "نركّز حالياً على التوصيل داخل سوريا...",
-  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
+  "response": "هذه صناديق موزاييك تليق بهدية للأم.",
+  "also": "يمكنك إرجاع المنتج خلال 3 أيام من يوم الاستلام...",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
+  "products": [
+    { "id": 51, "name": "صندوق موزاييك بشمس ملوّنة", "price": 95, "reason": "ألوان دافئة ومبهجة" }
+  ],
+  "orders": null,
+  "sign_in": false,
+  "asked": false,
+  "weak": false,
+  "person": null,
+  "picture": null
 }
 ```
 
-Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
+- `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
+- `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list when the answer is about orders and has none to show, `null` when it is about something else.
+- `sign_in` means the answer needs a signed-in customer for an order, a message to the team or a picture. A guest sees one sign-in link per answer, on the picture card when it offers one.
+- `person` is a draft with a `subject` and the customer's own words in `message`, or `null` when no message is offered. A single order is named by `order_id` and appears in `orders` too. For a question outside orders, `product_id` identifies the visible product on the open page or, when no product page is open, the single product shown or chosen in the conversation. It is `null` when the last answer showed other products than the page. Both ids are nullable. The contact form previews the product's photo when available. The customer can remove it, edit the message and send it with `POST /customers/contact-us`. Nothing is sent automatically.
+- For a received product, `person.line_id` identifies the line of the linked order and the subject includes its name. When several purchases fit, `person.choice` holds the `topic`, the sentence `ready` to show after a press, and up to five `rows`. Each has `order_id`, `line_id` (null for a whole order), `subject` and a `preview` with `name`, `image`, `order_number`, `status` and `delivered_at`. Selecting a row uses its subject and order locally. “None of these” uses the unlinked draft. A typed selection uses the user message immediately before the choice as the complaint.
+- `picture`: a picture that the customer can have made, or `null`. Nothing has been made: only a press of the customer sends `POST /customers/scene/customer-edit`.
+  - `kind`: `writing` (words on the product), `change` (something else about it is different) or `room` (in a photo of the customer's own place).
+  - `product`: the product, in the shape of the shop's lists. `null` when several fit: they are in `products` then, and the customer chooses one.
+  - `text` holds the words for the product, letter for letter as the customer wrote them, or is empty. `hand` (`naskh`, `ruqaa`, `kufi`) and `craft` (`shell`, `laser`) are `null` until the customer names them. On copper and brass, `craft` stays `null` even when the customer names a method.
+  - `wish`: everything else that they asked for in this conversation, in their own words, a line for each time.
+  - `ready`: nothing is left to ask, so the button is enough. `false` asks for the words, the letters and the way they are made, or for the photo of the room.
+- `weak`: the answer did not help. After the second one in a row a person is offered.
+- `also`: the answer to a second question in the same message, to show under the rows, or empty.
+- `asked`: `response` ends in a question to the customer.
+- When products cannot be searched or orders cannot be read, the answer is still `200`, with a sentence that links to the shop or to «طلباتي».
+
+When the assistant cannot answer, both message routes return `503`. Read `error_code` to decide what to show. The service URL, key, internal error code and upstream text stay private.
+
+- `assistant_unavailable` means another attempt cannot help right now. Show the unavailable notice and contact links on the first failure. This includes a refusal during a product search, unless the shop can still offer a person. A failed order selection still allows the shop to show the latest orders or prepare a message to the team.
+- `assistant_retry` means a temporary failure such as a timeout. Offer a retry and show the unavailable notice after three consecutive failures. A temporary failure during an agent step keeps the usual fallback answer.
 
 ```json
 {
-  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل."
+  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل.",
+  "error_code": "assistant_unavailable"
 }
 ```
 
@@ -812,6 +853,12 @@ Possible errors:
 - `422` validation failed (common validation shape)
 - `429` the customer's chat limit (body above)
 - `503` chatbot service or LLM provider unavailable
+
+### POST `/customers/chat`
+
+The same question and answer for a signed-in customer, who can also ask about their own orders.
+
+Auth: customer session with its CSRF token. Limit, body, validation and answers are those of `POST /chat`; without a session it answers `401`.
 
 ### GET `/chat/health`
 
@@ -833,7 +880,7 @@ Success `200`:
 }
 ```
 
-Service unavailable `503`: same body as `POST /chat`, also when the service is up but reports `degraded` or `kb_size` `0` (knowledge base not ingested).
+Service unavailable `503` returns the same `message` as `POST /chat`, without an `error_code`. This includes a service reporting `degraded` or `kb_size` `0` (knowledge base not ingested).
 
 ## Scene generation
 
@@ -847,9 +894,9 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
 | `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
-| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round and 36 to 60 s, once over 120 s, on 2026-12-08. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`). Laravel sends the customer's deadline in `X-Scene-Deadline` so time spent preparing the photos reduces the time available to the model. A timeout can still lose a paid answer. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
-| `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. |
+| `SCENE_CUSTOMER_EDIT_PER_DAY` | Pictures per customer in 24 hours, counted from the first one (ADR 0026). Each generation reserves one place until it ends. Only a picture saved for the customer counts, including one available later in the recent list after a disconnect. A timeout, an unusable answer or a failed save releases its place even if the shop may be billed. |
 | `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` | Optional, default `30`: reads of `GET /customers/scene/customer-edits` per customer per minute, on a budget of their own. |
 | `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |
 | `SCENE_STAFF_PER_DAY` | Optional, default `60`: staff scene generations per user per day, on the same shared budget. |
@@ -859,7 +906,7 @@ Setup notes:
 - Run `php artisan storage:link` once, or the returned `image_url` answers 404/403.
 - The editor accepts images up to 10 MB, but PHP's defaults are `upload_max_filesize=2M` and `post_max_size=8M`. Raise both, or larger photos fail with `422`.
 
-These routes do not use the usual `{message, data}` envelope: they return the shapes `frontend/customer-guest/src/api/sceneEditor.js` and `SceneEditorPage.jsx` read. Errors carry an `error_code` and an Arabic `message`:
+These routes do not use the usual `{message, data}` envelope: they return the shapes that `frontend/customer-guest/src/room/` reads. Errors carry an `error_code` and an Arabic `message`:
 
 | Status | `error_code` | When |
 | --- | --- | --- |
@@ -867,11 +914,13 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
+| `422` | `scene.no_words_on_tile` | customer-edit: a name or other words were asked for on a product of painted tile, in `text` or in the words of `prompt`. It cannot be engraved |
 | `409` | `scene.in_progress` | customer-edit: the same picture (same person, wish and photo) is still being drawn. Nothing is asked again, and the press is none of the pictures of the day |
-| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
-| `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
+| `429` | `rate_limited` | A limit is reached; see the `Retry-After` header. When it is the limit of the day, the body also has the `allowance` of `GET /staff/scene/allowance`, whose `resets_at` says when the next picture is possible; without it, the limit of the minute was reached |
+| `503` | `scene.down` | Generation refused because service access is unavailable, including account, billing and capacity limits. Returned immediately on customer and staff generation routes. |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned another error, no usable image, or (customer edits) an image over 2 MB. Also returned if the customer picture could not be saved after local retries. |
 
-`503` body (the service URL, key and upstream error are never returned):
+For `scene.down` the API message is «الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.» and the English page says "The service is unavailable right now. Please try again later." The service URL, key and upstream error are never returned. Other service failures keep this response.
 
 ```json
 {
@@ -915,22 +964,32 @@ Success `200`:
 
 ### POST `/customers/scene/customer-edit`
 
-Edit a product photo from a free-text prompt (Gemini image model behind the service). The scene editor is a login-only page in the storefront, so this route is for signed-in customers.
+Make a picture with the Gemini image model behind the service, in one of three ways. All are for signed-in customers, share the limits below and wait for the picture (nothing is queued).
+
+- **A product in the customer's own place** (`place`, `source_type=catalog`, `source_product_id`, optional `prompt`): the server puts the product into the photo of the place and leaves the room as it is.
+- **A product as the customer wishes it** (`source_type=catalog`, `source_product_id`, `prompt` or `text` or both, and neither `place` nor `image`): the server shows the product's own photo as if the workshop had already made the change, a name in mother-of-pearl or another colour. Every picture starts from that photo, so the request holds the whole wish, never only what changed since the last picture. The custom order and the assistant of `frontend/customer-guest` use it.
+- **A photo and a text** (`image`, `prompt`): the text says how to change the photo. The scene editor of the old customer site used it.
 
 Auth: customer cookie session
 
-Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` (default 5) and `SCENE_CUSTOMER_EDIT_PER_DAY` (default 30) per customer. Failed validations count too.
+Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` and `SCENE_CUSTOMER_EDIT_PER_DAY` per customer, both 5 by default. A press that is refused with `422` counts for the minute only.
 
 Body: `multipart/form-data`
 
 | Field | Rules |
 | --- | --- |
-| `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
-| `prompt` | required string, 1 to 1000 characters |
-| `source_type` | required, `upload` or `catalog` |
+| `image` | required when `source_type` is `upload`: file, JPEG, PNG or WebP (checked by content), max 10 MB. Not used with `place` |
+| `prompt` | required without `place` and `text`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
+| `text` | optional, only without `image` and `place`: the words to read on the product, letter for letter, max 60 characters. Refused for a product whose `lettering` is `none` |
+| `hand` | optional, how `text` is written: `naskh`, `ruqaa` or `kufi` |
+| `craft` | optional, how `text` is made: `shell` (mother-of-pearl) or `laser`. Copper and brass take only `laser`, selected automatically for lettering on those products |
+| `place` | optional file, the photo of the customer's place: JPEG, PNG or WebP (checked by content), max 10 MB |
+| `source_type` | required, `upload` or `catalog`; always `catalog` with `place` |
 | `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |
 
-The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
+With `image` and `catalog`, the photo that was sent is changed, and `source_product_id` is only recorded.
+
+In the two ways without `image`, the server reads the product's main gallery photo itself, as it was uploaded. A product without a usable photo is `422` at `source_product_id`, and a photo of a place that the service cannot open is `422` at `place`. The picture has the format (sides) of the photo of the place. That photo only passes through: it is not stored, not logged and not part of the saved edit. A picture made without a `prompt` is saved with an empty one, which the list below returns as `""`. `text`, `hand` and `craft` are not saved with the picture: the custom order carries them as words, because a name is never read from a picture.
 
 Success `200` (exactly these two fields):
 
@@ -947,13 +1006,20 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### GET `/customers/scene/customer-edits`
 
-The customer's last 3 saved edits, newest first, for the scene editor's «توليداتي السابقة» strip. The editor reads it on open and after every generation, so an edit that finished after the customer left the page still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
+The customer's last 3 saved pictures, newest first. Without a query they are the pictures of a room, for «الصور التي صنعتها». The page reads the list on open and after every picture, so one that finished after the customer left still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
 
 Auth: customer cookie session (only the customer's own edits)
 
+Query:
+
+| Field | Rules |
+| --- | --- |
+| `purpose` | optional: `scene` (the default) or `wish`, the pictures of a product as the customer wished it |
+| `product` | optional integer: only the pictures of this product |
+
 Rate limit: `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` (default 30) per customer, separate from the 30 a minute that the themes and used-in-order routes share.
 
-Success `200` (each edit has exactly these three fields; the model name and token counts stay on the server):
+Success `200` (each edit has exactly these four fields; the model name and token counts stay on the server):
 
 ```json
 {
@@ -961,13 +1027,17 @@ Success `200` (each edit has exactly these three fields; the model name and toke
     {
       "id": 12,
       "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg",
-      "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح"
+      "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح",
+      "product_id": 47
     }
-  ]
+  ],
+  "allowance": { "daily_limit": 5, "remaining": 0, "resets_at": "2026-12-29T13:26:00.000000Z" }
 }
 ```
 
-A customer with no edits gets `{ "edits": [] }`.
+`product_id` is the product the picture shows, or `null`: for a customer's own photo that was changed, and for a product that was deleted since. A hidden or sold-out product keeps its number, so the page asks `POST /customers/products/details` what the shop says about it today.
+
+`allowance` is what this customer has left of `SCENE_CUSTOMER_EDIT_PER_DAY`, in the shape of `GET /staff/scene/allowance`: with `remaining` 0, the page says when the next picture is possible before the customer looks for a photo. A customer with no edits gets an empty `edits`.
 
 Possible errors: `401`, `403`, `429`.
 
@@ -1007,7 +1077,7 @@ Body: `multipart/form-data`
 
 Success `200` returns the draft id and a signed preview URL that expires after 30 minutes.
 
-`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). A service failure (down, timeout, upstream error or rate limit) answers `503` `scene.unavailable` without upstream details.
+`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). Service failures return the same `503` codes and messages as customer generation (`scene.down` or `scene.unavailable`). Both still count against the staff allowance.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 
@@ -1465,6 +1535,8 @@ The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visib
 List all visible products with their category relation, including sold-out products for custom and wholesale requests. Use `/customers/search` to browse the shop.
 
 Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
+
+Customer products expose `lettering`, what the store can write on them: `any` (in shell or by laser), `no_shell` (copper and brass) or `none` (painted tile, which cannot be engraved). It is read from the words of the category and of the name (`App\Support\Lettering`).
 
 Customer products expose `in_stock` as a boolean. The server uses the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. Only products with no location balance rows use the legacy balance. Customer catalog, wishlist, cart, checkout and order responses omit stock counts ([ADR 0004](../decisions/0004-stock-at-order-confirmation.md)).
 
@@ -2481,7 +2553,7 @@ Auth: customer cookie session. A guest gets `401`.
 
 Success `200`: `{ "message": "Special orders retrieved successfully.", "data": { "special_orders": [ ... ] } }`, each in the shape of `POST /customers/special-orders`.
 
-The page shows `customer_status`: `pending` reads «بانتظار الموافقة» / "Awaiting approval"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
+The page shows `customer_status`: `pending` reads «وصلنا طلبك» / "We have your request"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
 
 ### GET `/customers/special-orders/{specialOrder}`
 
@@ -2559,7 +2631,7 @@ Success `200`:
 
 ### POST `/visual-search`
 
-Search the public product catalog by an uploaded image. FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, sorts those product cards by match score, then paginates the grouped results. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
+Search the public product catalog by an uploaded image. The service compares the whole photo, and when that is not sure, 13 parts of it too, so a piece that is small in the photo is found as well ([ADR 0069](../decisions/0069-the-photo-search-looks-at-the-photo-whole-and-in-parts.md)). FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, puts the closest product first, then the three next closest of any kind, then the others of its kind, each group by match score ([ADR 0068](../decisions/0068-the-photo-search-lists-the-closest-then-the-same-kind.md)), and then paginates. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
 
 Auth: none
 
@@ -2594,6 +2666,7 @@ Success `200`:
       "product_image_id": 17,
       "matched_image_url": "https://example.test/storage/product-images/mirror-side.jpg",
       "similarity_score": 0.91,
+      "group": "closest",
       "rank": 1
     }
   ],
@@ -2605,6 +2678,8 @@ Success `200`:
   }
 }
 ```
+
+`group` is `closest` for the first result, `close` for the three after it, and `same_kind` for the other products whose category begins with the same Arabic word as the closest one's. The remaining matches of other kinds are left out. When the closest product scores below 0.6, or fewer than two products would be `same_kind`, all matches after the first are `close`. `rank` is the place among all results, from 1.
 
 An image with no match above the threshold returns `200` with an empty `results` array.
 

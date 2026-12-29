@@ -1,61 +1,54 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { deleteAddress, saveAddress } from '../src/pages/customerAccount/addresses/addressApi.js';
+import { after, test } from 'node:test';
+import { close, load } from './load.mjs';
+import { failure, standIn } from './support/customer.mjs';
 
-const address = { country: 'SY', city: 'Damascus', street: 'Straight Street', zip_code: '01002' };
+after(close);
+const { ADDRESS_WORDS, deleteAddress, saveAddress } = await load('account/addresses.ts');
+const { errorText } = await load('lib/answer.ts');
 
-test('a rejected country asks the customer to select from the list', async () => {
-  for (const [lang, message] of [['ar', 'اختر بلداً من القائمة.'], ['en', 'Choose a country from the list.']]) {
-    const api = customerApi(Response.json({ errors: { country: ['Invalid country'] } }, { status: 422 }));
-    await assert.rejects(saveAddress(api, address, null, lang), { status: 422, message });
-  }
+const address = { country: 'DE', city: 'Leipzig', street: 'Karl-Liebknecht-Straße 58', zip_code: '04275' };
+const refused = (t, status, answer) => standIn(t, () => Response.json(answer, { status })).calls;
+const sent = (calls) => calls.map(({ path, method, body }) => ({ path, method, body }));
+
+test('a rejected country asks the customer to select from the list', async (t) => {
+  refused(t, 422, { errors: { country: ['Invalid country'] } });
+  const error = await failure(saveAddress(address));
+  assert.equal(error.status, 422);
+  assert.equal(errorText(error, 'ar', ADDRESS_WORDS), 'اختر بلداً من القائمة.');
+  assert.equal(errorText(error, 'en', ADDRESS_WORDS), 'Choose a country from the list.');
 });
 
-function customerApi(response) {
-  const requests = [];
-  return {
-    requests,
-    baseUrl: '',
-    buildRequestInit: (init) => init,
-    customerFetch: async (path, { method, body }) => {
-      requests.push({ path, method, body: JSON.parse(body) });
-      return response;
-    },
-  };
-}
-
-test('editing sends only trimmed address fields to the selected address and returns the saved record', async () => {
-  const saved = { ...address, id: 17, street: 'Straight Street 1' };
-  const api = customerApi(Response.json({ data: { address: saved } }));
-  const result = await saveAddress(api, { ...address, id: 18, street: ' Straight Street ' }, 17, 'ar');
-  assert.deepEqual(api.requests, [{ path: '/api/customers/addresses/17', method: 'PUT', body: address }]);
-  assert.deepEqual(result, saved);
+test('editing sends only trimmed address fields to the selected address and returns the saved record', async (t) => {
+  const saved = { ...address, id: 17, street: 'Karl-Liebknecht-Straße 60' };
+  const { calls } = standIn(t, () => Response.json({ data: { address: saved } }));
+  assert.deepEqual(await saveAddress({ ...address, id: 18, street: ` ${address.street} ` }, 17), saved);
+  assert.deepEqual(sent(calls), [{ path: '/api/customers/addresses/17', method: 'PUT', body: address }]);
 });
 
-test('confirmation posts the selected address_id and a refusal leaves deletion unsuccessful', async () => {
-  const api = customerApi(Response.json({ message: 'Address not found for your account.' }, { status: 404 }));
-  await assert.rejects(deleteAddress(api, 17, 'ar'), {
-    status: 404,
-    message: 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.',
-  });
-  assert.deepEqual(api.requests, [{ path: '/api/customers/addresses/delete', method: 'POST', body: { address_id: 17 } }]);
+// ADR 0050: Syria has no postal codes.
+test('a postal code typed for another country stays behind', async (t) => {
+  const { calls } = standIn(t, () => Response.json({ data: { address } }));
+  await saveAddress({ ...address, country: 'SY' });
+  assert.deepEqual(calls[0].body, { ...address, country: 'SY', zip_code: '' });
 });
 
-test('adding uses the collection and localizes the rejected field instead of displaying Laravel text', async () => {
-  const api = customerApi(Response.json({
-    message: 'Validation failed.', errors: { zip_code: ['Too long.'] },
-  }, { status: 422 }));
-  await assert.rejects(saveAddress(api, address, null, 'ar'), {
-    status: 422,
-    message: 'الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.',
-  });
-  assert.deepEqual(api.requests, [{ path: '/api/customers/addresses', method: 'POST', body: address }]);
+test('confirmation posts the selected address_id and a refusal leaves deletion unsuccessful', async (t) => {
+  const calls = refused(t, 404, { message: 'Address not found for your account.' });
+  const error = await failure(deleteAddress(17));
+  assert.equal(error.status, 404);
+  assert.equal(errorText(error, 'ar', ADDRESS_WORDS), 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.');
+  assert.deepEqual(sent(calls), [{ path: '/api/customers/addresses/delete', method: 'POST', body: { address_id: 17 } }]);
 });
 
-test('a refused update in English identifies the unavailable address and hides server text', async () => {
-  const api = customerApi(Response.json({ message: 'Address not found for your account.' }, { status: 404 }));
-  await assert.rejects(saveAddress(api, address, 17, 'en'), {
-    status: 404,
-    message: 'This address is no longer in your account. Refresh the page.',
-  });
+test('adding uses the collection and localizes the rejected field instead of displaying Laravel text', async (t) => {
+  const calls = refused(t, 422, { message: 'Validation failed.', errors: { zip_code: ['Too long.'] } });
+  const error = await failure(saveAddress(address));
+  assert.equal(errorText(error, 'ar', ADDRESS_WORDS), 'الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.');
+  assert.deepEqual(sent(calls), [{ path: '/api/customers/addresses', method: 'POST', body: address }]);
+});
+
+test('a refused update in English identifies the unavailable address and hides server text', async (t) => {
+  refused(t, 404, { message: 'Address not found for your account.' });
+  assert.equal(errorText(await failure(saveAddress(address, 17)), 'en', ADDRESS_WORDS), 'This address is no longer in your account. Refresh the page.');
 });

@@ -41,8 +41,7 @@ class DashboardService
         abort_unless(
             $actor->type === 'store-manager'
             && (int) $actor->storeManager?->store?->id === (int) $branch->id
-            && $branch->kind === 'physical'
-            && ApiPresenter::normalizeStoreStatus($branch->status) === 'active',
+            && $branch->kind === 'physical',
             403,
         );
 
@@ -840,7 +839,7 @@ class DashboardService
             ->sortBy([['sent_at', 'asc'], ['id', 'asc']])
             ->values();
 
-        // Explicit sales-site scope: Online Store + active physical branches ONLY (Central Warehouse excluded)
+        // A branch can close after a sale or refund. Keep its activity and outstanding dues.
         $onlineStore = Store::query()
             ->where('system_key', 'online-store')
             ->first();
@@ -946,12 +945,6 @@ class DashboardService
 
             $branchPosRefundsCents += $storePosRefundsCents;
             $totalRefundsCents += $storeRefundsCents;
-            $combinedTreasuryCents += $storeBalanceCents;
-
-            if ($storeTreasury['cash_count_status']['has_alert']) {
-                $cashAlertCount++;
-                $cashCountDiscrepancyTasks[] = $this->makeCashCountTask($store, $storeTreasury, $timezone);
-            }
 
             $recRow = $receivableMap->get($store->id, []);
             $recAmountCents = $this->cents($recRow['receivable_amount'] ?? 0);
@@ -976,6 +969,18 @@ class DashboardService
                 'under_review_amount' => $this->moneyString($recVerifyCents),
             ];
             $receivablesList[] = $receivablesPayload;
+
+            // Match the all-sites treasury: only active branches can take part in a withdrawal.
+            if (! $store->isActive()) {
+                continue;
+            }
+
+            $combinedTreasuryCents += $storeBalanceCents;
+
+            if ($storeTreasury['cash_count_status']['has_alert']) {
+                $cashAlertCount++;
+                $cashCountDiscrepancyTasks[] = $this->makeCashCountTask($store, $storeTreasury, $timezone);
+            }
 
             $workbenchSites[] = [
                 /** @var int */

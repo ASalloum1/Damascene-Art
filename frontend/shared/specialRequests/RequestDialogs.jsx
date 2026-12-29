@@ -44,8 +44,8 @@ const COPY = {
   ship: {
     title: ['شحن الطلب', 'Ship the request'],
     lead: [
-      'يرى العميل «تم الشحن» في «طلباتي»، ولا تصله رسالة بذلك. لا يعود الطلب بعدها إلى «قيد التجهيز»، ويبقى إلغاؤه ممكناً حتى التسليم.',
-      'The customer sees Shipped in My orders, and gets no message about it. The request cannot go back to Preparing after that; it can still be cancelled until it is delivered.',
+      'يرى العميل «في الطريق إليك» في «طلباتي»، ولا تصله رسالة بذلك. لا يعود الطلب بعدها إلى «قيد التجهيز»، ويبقى إلغاؤه ممكناً حتى التسليم.',
+      'The customer sees On its way to you in My orders, and gets no message about it. The request cannot go back to Preparing after that; it can still be cancelled until it is delivered.',
     ],
     submit: ['تأكيد الشحن', 'Confirm shipping'],
   },

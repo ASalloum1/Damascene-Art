@@ -69,7 +69,7 @@ final readonly class Conversations
                 if ($index === 0) {
                     [$customer, $link] = $whoAsks() ?? [null, []];
                     if ($customer !== null) {
-                        $first = ['subject' => $subject, 'body' => $words, ...$link];
+                        $first = ['subject' => $subject, 'body' => $this->floor->wordsFor($customer->user, $words), ...$link];
                         $id = ($who === 'customer'
                             ? $support->createFromCustomer($customer->user, $first, $photo)
                             : $support->startByStaff($this->floor->person($who), [...$first, 'customer_user_id' => $customer->user_id], $photo))['conversation']['id'];
@@ -85,7 +85,7 @@ final readonly class Conversations
                     'claim-admin' => $support->claim($this->floor->admin(), $id, takeover: true),
                     'release' => $support->release($this->floor->admin(), $id),
                     'close' => $support->updateStatus($this->floor->admin(), $id, 'closed'),
-                    default => $support->sendMessageByStaff($this->floor->person($who), $id, $words, $photo),
+                    default => $support->sendMessageByStaff($this->floor->person($who), $id, $this->floor->wordsFor($customer->user, $words), $photo),
                 };
                 if (in_array($who, ['admin', 'online'], true)) {
                     $support->markReadForCustomer($customer->user, $id);
@@ -171,7 +171,7 @@ final readonly class Conversations
                 $id = $messages->startOrFindDirect($from, $to->id)['conversation']['id'];
                 // Who writes has read what was there.
                 $messages->markRead($from, $id);
-                $messages->sendMessage($from, $id, $words, isset($message[3]) ? $this->floor->photoToSend($message[3]) : null);
+                $messages->sendMessage($from, $id, $this->floor->wordsFor($to, $words), isset($message[3]) ? $this->floor->photoToSend($message[3]) : null);
             });
         }
     }

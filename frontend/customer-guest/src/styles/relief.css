@@ -1,0 +1,26 @@
+/* A product carved in the wall (parts/Relief.tsx). The photo lies over the carving and is cut along the zigzag of the shop. */
+.relief { position: relative; aspect-ratio: var(--ratio); --at: calc(var(--shown) * 104%); }
+.relief canvas, .relief img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.relief canvas { opacity: 0; transition: opacity 420ms ease; }
+.relief[data-is='here'] canvas { opacity: 1; }
+.relief img { clip-path: polygon(0 0, var(--at) 0, calc(var(--at) - 4%) 6.25%, var(--at) 12.5%, calc(var(--at) - 4%) 18.75%, var(--at) 25%, calc(var(--at) - 4%) 31.25%, var(--at) 37.5%, calc(var(--at) - 4%) 43.75%, var(--at) 50%, calc(var(--at) - 4%) 56.25%, var(--at) 62.5%, calc(var(--at) - 4%) 68.75%, var(--at) 75%, calc(var(--at) - 4%) 81.25%, var(--at) 87.5%, calc(var(--at) - 4%) 93.75%, var(--at) 100%, 0 100%); transition: clip-path 900ms var(--ease-in-out); }
+[dir='rtl'] .relief { --at: calc(100% - var(--shown) * 104%); }
+[dir='rtl'] .relief img { clip-path: polygon(100% 0, var(--at) 0, calc(var(--at) + 4%) 6.25%, var(--at) 12.5%, calc(var(--at) + 4%) 18.75%, var(--at) 25%, calc(var(--at) + 4%) 31.25%, var(--at) 37.5%, calc(var(--at) + 4%) 43.75%, var(--at) 50%, calc(var(--at) + 4%) 56.25%, var(--at) 62.5%, calc(var(--at) + 4%) 68.75%, var(--at) 75%, calc(var(--at) + 4%) 81.25%, var(--at) 87.5%, calc(var(--at) + 4%) 93.75%, var(--at) 100%, 100% 100%); }
+/* While a picture is made, a light goes over the carving. Then the picture takes its colour from the side where reading starts. */
+.relief-coming { overflow: clip; }
+.relief-coming::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.28) 50%, transparent 65%); transform: translateX(-100%); animation: relief-light 2.8s var(--ease-in-out) infinite; }
+@keyframes relief-light { to { transform: translateX(100%); } }
+.takes-colour { animation: takes-colour 1000ms var(--ease-in-out); }
+@keyframes takes-colour { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+:lang(en) .takes-colour { animation-name: takes-colour-en; }
+@keyframes takes-colour-en { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .relief :is(img, canvas) { transition: none; } .relief-coming::after { display: none; } .takes-colour { animation: none; } }
+
+/* Words carved in the same wall: a dark floor and one lit edge. In the dark they are light, as if laid in. */
+.carved { --floor: 0.48; --lit: oklch(from var(--ground) min(1, calc(l * 1.14)) c h); color: transparent; background: oklch(from var(--ground) calc(l * var(--floor)) calc(c * 1.2) h); background-clip: text; filter: drop-shadow(0.014em 0.022em 0 var(--lit)); }
+[data-theme='dark'] .carved { --floor: 2.75; --lit: oklch(from var(--ground) calc(l * 0.4) c h); }
+/* A product without a photo: its name, or the customer's own words, carved in its place. They take their ink with the same share. */
+.relief { container-type: size; }
+.relief-words { position: absolute; inset: 0; display: grid; align-content: center; padding: min(8cqi, 8cqb) 8cqi; overflow: hidden; font: 700 clamp(1.0625rem, calc(min(92cqi, 118cqb) / var(--root)), 15cqi)/1.5 var(--display); white-space: pre-line; overflow-wrap: anywhere; }
+.relief-words > span { --to: left; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 11; overflow: hidden; padding-block: 0.2em; background-image: linear-gradient(to var(--to), var(--ink) calc(var(--shown) * 100%), transparent calc(var(--shown) * 100%)); }
+.relief-words > span:dir(ltr) { --to: right; }

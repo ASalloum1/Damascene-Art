@@ -40,6 +40,7 @@ export default function PosCouponPanel({ ref, english: isEn, appliedCoupon, onCh
       setCouponCode('');
       return true;
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return false;
       console.error('PosCouponPanel.submit: failed', { status: error?.status });
       setCouponError(error?.status === 422 ? invalid : error?.status === 409
         ? (isEn ? 'The invoice changed. Check the laptop and try again.' : 'تغيّرت الفاتورة. تحقق من شاشة البيع ثم أعد المحاولة.')

@@ -1,11 +1,17 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { accountButton, readIn } from './support/header.ts';
+import { chooseCountry, countryField } from './support/address.ts';
+import { confirmOrder, orderPlaced, stepTitle } from './support/checkout.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
+import { orderTitle, receipt } from './support/orders.ts';
+import { signInAs } from './support/account.ts';
 
 type Staff = ReturnType<typeof createStaffJar>;
 
-const CONTACT = 'سنتواصل معك لتحديد تكلفة الشحن وطريقة الدفع.';
-const COURIER_NOTICE = 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.';
+const CONTACT = 'نتواصل معك لتحديد آلية الشحن وتكلفته وطريقة الدفع.';
+const COURIER_NOTICE = 'أجرة التوصيل غير محسوبة هنا: تدفعها للمندوب عند الاستلام، ولا نعرف مبلغها قبل ذلك.';
+const CASH = 'الدفع عند الاستلام';
 
 async function post(staff: Staff, path: string, data = {}, status = 200) {
   const response = await staff.request(path, {
@@ -16,105 +22,87 @@ async function post(staff: Staff, path: string, data = {}, status = 200) {
 }
 
 test('the chosen shipping country controls whether the courier can record a refusal', async ({ app, browser, screen }) => {
-  const customer = credentials.user('delivery');
   const main = screen.getByRole('main');
-  const header = screen.getByRole('banner');
-  const chooseLanguage = async (language: 'English' | 'العربية') => {
-    await header.getByRole('button', /قائمة الحساب|account menu/i).tap();
-    await header.getByRole('radio', language).tap();
-    await browser.keyboard.press('Escape');
-  };
+  const bill = main.getByRole('complementary', 'الحساب');
   await app.open('/login');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible();
+  await signInAs(screen, 'delivery');
+  await expect(accountButton(screen)).toBeVisible({ timeout: 10_000 });
 
-  // Checkout says how shipping and payment work in the country of the address, at once.
-  const expectTerms = async (abroad: boolean) => {
-    await expect(main.getByText(CONTACT, { exact: true })).toHaveCount(abroad ? 1 : 0);
-    await expect(main.getByText(COURIER_NOTICE, { exact: true })).toHaveCount(abroad ? 0 : 1);
-    await expect(main.getByText('تدفع ثمن طلبك نقداً', { exact: false })).toHaveCount(abroad ? 0 : 1);
-  };
   const branch = createStaffJar(app.baseUrl!);
   const online = createStaffJar(app.baseUrl!);
   await branch.login(credentials.user('branch').username, process.env.E2E_USER_BRANCH_PASSWORD ?? 'password123');
   await online.login(credentials.user('online').username, process.env.E2E_USER_ONLINE_PASSWORD ?? 'password123');
 
   for (const [code, name, city] of [['DE', 'ألمانيا', 'Berlin'], ['SY', 'سوريا', 'Damascus']]) {
-    await browser.setViewport(code === 'DE' ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+    const abroad = code === 'DE';
+    await browser.setViewport(abroad ? { width: 1440, height: 900 } : { width: 390, height: 844 });
     await app.open('/shop');
-    await main.getByRole('link', 'Wooden Box').tap();
-    await main.getByRole('button', 'أضف للسلة').tap();
-    await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible();
+    await main.getByRole('link', /Wooden Box/).first().tap();
+    await main.getByRole('button', 'أضف إلى السلة').tap();
+    await expect(main.getByText(/^صار في سلتك\./)).toBeVisible({ timeout: 10_000 });
     await app.open('/checkout');
-    const address = main.getByLabel('عنوان التوصيل');
-    if (code === 'SY') {
-      await address.selectOption('Main Road, Berlin, ألمانيا');
-      await expectTerms(true);
+    // With one address kept, the checkout opens on the look over the order. The second round has two, and it asks first.
+    if (abroad) await main.getByRole('button', 'غيّر العنوان').tap({ timeout: 10_000 });
+    await expect(stepTitle(screen, 'أين نوصل طلبك؟')).toBeVisible({ timeout: 10_000 });
+    // The step where the address is chosen says at once how an order to that country is sent and paid. On a computer the bill
+    // beside it says it; on a phone the bill is folded, and the sentence stands under the address, before it in the page.
+    if (!abroad) {
+      await main.getByRole('radio', /Berlin/).check();
+      await expect(main.getByText(CONTACT, { exact: true }).first()).toBeVisible();
     }
-    await address.selectOption('+ إضافة عنوان جديد');
-    const country = main.getByRole('combobox', 'البلد');
-    await expect(country).toHaveValue(process.env.E2E_BROWSER_TIMEZONE === 'Europe/Berlin' ? 'DE' : 'SY');
-    await country.selectOption(name);
-    await expect(country).toHaveValue(code);
-    await expectTerms(code === 'DE');
-    expect(await browser.evaluate(() => getComputedStyle(document.querySelector('select[name="country"]')!).direction)).toBe('rtl');
-    await main.getByLabel('الشارع').fill('Main Road');
+    await main.getByRole('radio', /عنوان آخر/).check();
+    await expect(countryField(screen)).toContainText(process.env.E2E_BROWSER_TIMEZONE === 'Europe/Berlin' ? 'ألمانيا' : 'سوريا');
+    await chooseCountry(screen, name);
+    if (abroad) await expect(bill.getByText(CONTACT, { exact: true })).toBeVisible();
+    else await expect(main.getByText(CONTACT, { exact: true })).toHaveCount(0);
+    expect(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="combobox"]')!).direction)).toBe('rtl');
+    await main.getByLabel('الشارع والبناء').fill('Main Road');
     await main.getByLabel('المدينة').fill(city);
-    await main.getByLabel('الرمز البريدي').fill('10011');
-    await main.getByRole('button', 'حفظ العنوان').tap();
-    await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(`Main Road, ${city}, ${name}`);
-    await expectTerms(code === 'DE');
-    if (code === 'DE') {
-      await chooseLanguage('English');
-      await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText('Main Road, Berlin, Germany');
-      await chooseLanguage('العربية');
+    if (abroad) await main.getByLabel(/^الرمز البريدي/).fill('10115');
+    await main.getByRole('button', 'احفظ العنوان وتابع').tap();
+
+    // The look over the order says it once more, beside the button that confirms.
+    await expect(stepTitle(screen, 'راجع طلبك وأكّده')).toBeVisible({ timeout: 10_000 });
+    const goesTo = main.getByRole('listitem').filter({ has: screen.getByRole('button', /^(غيّر العنوان|Change the address)$/) });
+    await expect(goesTo).toContainText(abroad ? 'Main Road، Berlin، 10115، ألمانيا' : 'Main Road، Damascus، سوريا');
+    await expect(bill.getByText(CONTACT, { exact: true })).toHaveCount(abroad ? 1 : 0);
+    await expect(bill.getByText(COURIER_NOTICE, { exact: true })).toHaveCount(abroad ? 0 : 1);
+    await expect(bill.getByText(CASH, { exact: false })).toHaveCount(abroad ? 0 : 1);
+    if (abroad) {
+      await readIn(screen, 'en');
+      await expect(goesTo).toContainText('Main Road, Berlin, 10115, Germany');
+      await readIn(screen, 'ar');
     }
-    await main.getByRole('button', 'تأكيد الطلب').tap();
-    const details = main.getByRole('region', /^(تفاصيل الطلب|Order details)$/);
-    await expect(details.getByText(name, { exact: true })).toBeVisible();
-    if (code === 'DE') {
-      // One sentence in place of the shipping and payment rows: nothing is paid to a courier there.
-      await expect(details.getByText(CONTACT, { exact: true })).toBeVisible();
-      await expect(details.getByText('تكلفة الشحن', { exact: true })).toHaveCount(0);
-      await expect(details.getByText('طريقة الدفع', { exact: true })).toHaveCount(0);
-      await expect(details).not.toContainText('المندوب');
-      await expect(details).not.toContainText('الدفع عند الاستلام');
-      await chooseLanguage('English');
-      await expect(details.getByText('We will contact you to set the shipping cost and payment method.', { exact: true })).toBeVisible();
-      await expect(details.getByText('Shipping', { exact: true })).toHaveCount(0);
-      await expect(details.getByText('Payment method', { exact: true })).toHaveCount(0);
-      await expect(details).not.toContainText('courier');
-      await expect(details).not.toContainText('Cash on delivery');
-      await chooseLanguage('العربية');
+    await confirmOrder(screen);
+
+    // The page that thanks for the order: nothing is paid to a courier abroad.
+    await expect(main).toContainText(name);
+    if (abroad) {
+      await expect(main.getByText(CONTACT, { exact: true })).toBeVisible();
+      await expect(main.getByText('نشحن طلبك بعد أن نتفق معك.', { exact: true })).toBeVisible();
+      await expect(main).not.toContainText('المندوب');
+      await expect(main).not.toContainText('عند الاستلام');
+      await readIn(screen, 'en');
+      await expect(main.getByText('We contact you to agree on how it ships, what that costs and how you pay.', { exact: true })).toBeVisible();
+      await expect(main).not.toContainText('courier');
+      await expect(main).not.toContainText('cash');
+      await readIn(screen, 'ar');
     } else {
-      await expect(details.getByText('تكلفة الشحن', { exact: true })).toBeVisible();
-      await expect(details.getByText('تُدفع للمندوب عند الاستلام', { exact: true })).toBeVisible();
-      await expect(details.getByText('طريقة الدفع', { exact: true })).toBeVisible();
-      await expect(details.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
+      await expect(main.getByText(CONTACT, { exact: true })).toHaveCount(0);
+      await expect(main.getByText('تدفعه عند الاستلام، بالإضافة إلى أجرة توصيل المندوب.', { exact: true })).toBeVisible();
     }
-    // Two buttons of one width: beside each other on a wide screen, the second under the first on a phone.
-    await expect(main.getByRole('button', 'طلباتي')).toHaveCount(0);
-    const [view, shop] = await Promise.all(['عرض الطلب', 'متابعة التسوق'].map((name) => main.getByRole('button', name).boundingBox()));
-    expect(shop!.width).toBe(view!.width);
-    if (code === 'DE') expect(shop!.y).toBe(view!.y);
-    else {
-      expect(shop!.y).toBeGreaterThan(view!.y + view!.height);
-      expect(view!.width).toBe((await details.boundingBox())!.width);
-    }
-    const number = (await main.getByText(/^ORD-\d{8}-\d{4}$/).textContent())!.trim();
-    // The order page says the same until the order leaves. Then its terms are agreed, and the record
+    const number = (await orderPlaced(screen).textContent())!.match(/ORD-\d{8}-\d{4}/)![0];
+    // The order's own page says the same until the order leaves. Then its terms are agreed, and the record
     // holds only the price: not that a courier takes it, nor that the order is paid on delivery.
-    await main.getByRole('button', 'عرض الطلب').tap();
-    const delivery = main.getByRole('region', 'التوصيل والدفع');
-    await expect(delivery.getByText(code === 'DE' ? CONTACT : 'الدفع عند الاستلام', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(delivery.getByText(code === 'DE' ? 'الدفع عند الاستلام' : CONTACT, { exact: true })).toHaveCount(0);
+    await main.getByRole('link', 'افتح طلبي').tap();
+    await expect(receipt(screen)).toContainText(number, { timeout: 10_000 });
+    await expect(main.getByText(abroad ? CONTACT : CASH, { exact: true })).toBeVisible();
+    await expect(main.getByText(abroad ? CASH : CONTACT, { exact: true })).toHaveCount(0);
 
     const orders = '/api/online-manager/orders';
     const list = await (await online.request(orders)).json();
-    const row = list.data.orders.find((item: { order_number: string }) => item.order_number === number);
-    const path = orders + '/' + row.id;
+    const listed = list.data.orders.find((item: { order_number: string }) => item.order_number === number);
+    const path = orders + '/' + listed.id;
     const { order } = (await (await online.request(path)).json()).data;
     const allocation = order.items[0].allocations[0];
     await post(branch, '/api/store-manager/order-fulfillment-tasks/' + allocation.id + '/handoff');
@@ -125,17 +113,14 @@ test('the chosen shipping country controls whether the courier can record a refu
     expect(shipped.is_domestic).toBe(code === 'SY');
     expect(shipped.can_refuse).toBe(code === 'SY');
     await browser.reload();
-    const summary = main.getByRole('region', 'الملخص');
-    await expect(summary.getByText(code === 'DE' ? 'الشحن' : 'الشحن (للمندوب)', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(summary.getByText('$8', { exact: true })).toBeVisible();
-    await expect(delivery.getByText(CONTACT, { exact: true })).toHaveCount(0);
-    await expect(delivery.getByText('الدفع عند الاستلام', { exact: true })).toHaveCount(code === 'DE' ? 0 : 1);
-    // The card in the list names the same price: only in Syria does a courier take it.
-    await main.getByRole('button', 'العودة إلى الطلبات').tap();
-    const current = main.getByRole('region', /^طلبات جارية/);
-    const card = current.getByRole('listitem').filter({ hasText: number });
-    await expect(card.getByText(code === 'DE' ? '$8 تكلفة الشحن' : '$8 للمندوب عند الاستلام', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(card.getByText(code === 'DE' ? '$8 للمندوب عند الاستلام' : '$8 تكلفة الشحن', { exact: true })).toHaveCount(0);
+    await expect(orderTitle(screen, 'في الطريق إليك')).toBeVisible({ timeout: 10_000 });
+    await expect(receipt(screen)).toContainText(new RegExp((abroad ? 'تكلفة الشحن' : 'الشحن \\(للمندوب\\)') + '\\s*\\$8'));
+    await expect(main.getByText(CONTACT, { exact: true })).toHaveCount(0);
+    await expect(main.getByText(CASH, { exact: true })).toHaveCount(abroad ? 0 : 1);
+    // «طلباتي» names the same price: only in Syria does a courier take it.
+    await main.getByRole('link', 'كل طلباتي').tap();
+    const row = main.getByRole('listitem').filter({ has: screen.getByRole('link', `افتح الطلب ${number}`) });
+    await expect(row).toContainText(abroad ? '$42، والشحن $8' : '$42، وللمندوب $8', { timeout: 10_000 });
     const result = await post(online, path + '/refuse', {
       reason: 'no_defect', destination_store_id: allocation.source.id,
     }, code === 'SY' ? 200 : 422);

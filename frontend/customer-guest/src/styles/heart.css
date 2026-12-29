@@ -1,0 +1,16 @@
+/* The heart of a product (account/Heart.tsx). It stands on a photo, so it brings its own ground. */
+.heart { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: 0 4px 14px -6px oklch(0.12 0.04 20 / 0.6); transition: transform 160ms var(--ease-out); }
+.card-item, .wishes > li { position: relative; }
+:is(.card-item, .wishes) .heart { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; z-index: 1; }
+.buy-heart { inline-size: 52px; block-size: 52px; background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.buy-heart span { display: none; }
+@media (max-width: 760px) {
+  .buy-heart { display: flex; align-items: center; gap: 10px; inline-size: auto; min-block-size: 52px; block-size: auto; padding: 0 20px; border-radius: 26px; font-size: 1.0625rem; font-weight: 600; }
+  .buy-heart span { display: inline; }
+  .stepper, .stepper ~ .buy-heart { order: -1; }
+}
+.heart svg { inline-size: 22px; block-size: 22px; transition: transform 200ms var(--ease-out); }
+.heart:is([aria-pressed='true'], [data-on]) svg { fill: currentColor; }
+.heart:active { transform: scale(0.95); }
+.heart:active svg { transform: scale(0.88); }
+@media (hover: hover) and (pointer: fine) { .heart:hover svg { transform: scale(1.1); } }

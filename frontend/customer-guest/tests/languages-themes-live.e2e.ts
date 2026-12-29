@@ -1,31 +1,20 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { showPlainPictures } from './support/plain-pictures.ts';
+import { saveLook } from './support/looks.ts';
+import { shown } from './support/still.ts';
 
-// #201, ADR 0027: a judgment a locator cannot state. CI has no model, so it skips live-model tests.
-test('the English dark home page keeps its navy and gold look and reads easily', {
-  tags: ['live-model'],
-}, async ({ app, agent, browser, screen }) => {
+// #201, #402, ADR 0027: a judgment a locator cannot state. CI has no model, so it skips live-model tests.
+test('the first screen of the home page reads easily in English and in the dark', { tags: ['live-model'] }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/faq');
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
-    localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
-  });
+  await saveLook(browser, 'en', 'dark');
   await app.open('/');
-  const heading = screen.getByRole('main').getByRole('heading', 'Selected products', { exact: true });
-  await expect(heading).toBeVisible();
-  // The heading stands there while its cards still load.
-  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('main [aria-busy="true"]').length)).toBe(0);
-  // Below the sticky header, so the heading and its cards are in one screenshot.
-  await browser.evaluate(() => {
-    [...document.querySelectorAll('main h2')].find((title) => title.textContent?.trim() === 'Selected products')
-      ?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    window.scrollBy({ top: -160, behavior: 'instant' });
-  });
-  await showPlainPictures(browser);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'The whole shop in one mirror', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('link', 'Shop the products').first()).toBeVisible();
+  await shown(browser);
   await agent.assert(
-    'An English page on a deep navy background, not pure black, with gold accents. The heading Selected products reads easily in light text. Four product cards stand below it, each with the same plain gold test picture in its upper part. The lower part of every card is dark blue, a little lighter than the page and never white or cream, and the product name and the price on it read easily in light or gold text.',
+    'An English page on a very dark reddish-brown background. The large light heading "The whole shop in one mirror" is on the left, with a short sentence and the light button "Shop the products" under it, and a big wooden hand mirror with shell flowers is on the right. The words of the header, the heading, the sentence and the buttons are all easy to read against what is behind them, and none of them is cut off or covered.',
     { vision: 'only', timeout: 120_000 },
   );
 });

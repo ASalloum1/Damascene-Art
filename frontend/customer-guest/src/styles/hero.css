@@ -1,0 +1,49 @@
+.hero { position: relative; margin-block-start: -82px; min-block-size: max(100svh, 640px); overflow: clip; display: flex; align-items: center; padding: 110px var(--gutter) 48px; }
+@media (min-width: 901px) { .hero { max-block-size: 1080px; } }
+.hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, oklch(1 0 0 / 0.42), transparent 42%, oklch(0.38 0.05 50 / 0.17)); }
+[data-theme='dark'] .hero::before { background: radial-gradient(60% 80% at 30% 30%, oklch(0.62 0.07 40 / 0.26), transparent 70%); }
+.mirror-canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; opacity: 0; transition: opacity 260ms ease; }
+.mirror-canvas[data-drawn] { opacity: 1; }
+.mirror-slot { --roll: -15; --tall: min(116svh, 1240px, 88vw); position: absolute; block-size: var(--tall); inline-size: calc(var(--tall) * 0.7231); inset-block-start: 3.2svh; inset-inline-end: calc(31vw - var(--tall) * 0.3615); cursor: pointer; touch-action: pan-y; user-select: none; clip-path: circle(31% at 50% 31%); }
+.mirror-slot:active { cursor: grabbing; }
+:lang(en) .mirror-slot { --roll: 15; }
+.mirror-still { position: absolute; inset: 0; transform: rotate(calc(var(--roll) * -1deg)); transform-origin: 50% 30.77%; }
+.mirror-slot:has(.mirror-still) { clip-path: none; }
+.mirror-still-frame { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; filter: drop-shadow(26px 46px 34px oklch(0.2 0.06 20 / 0.5)); }
+.mirror-still-glass { position: absolute; inline-size: 52.4%; aspect-ratio: 1; inset-inline-start: 23.8%; inset-block-start: 11.9%; border-radius: 50%; overflow: hidden; background: oklch(0.7 0.03 250); }
+.mirror-still-glass > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transform: rotate(calc(var(--roll) * 1deg)) scale(1.25); transition: opacity 200ms ease; }
+.mirror-still-glass > video { transform: rotate(calc(var(--roll) * 1deg)) scale(-1.25, 1.25); }
+@starting-style { .mirror-still-glass > img { opacity: 0; } }
+.hero-words { position: relative; inline-size: min(100%, 640px); display: grid; gap: 16px; justify-items: start; pointer-events: none; }
+.hero-words > * { pointer-events: auto; }
+.hero h1 { font-size: clamp(3.5rem, 8.4vw, 8.5rem); line-height: 1.06; margin-block-end: 22px; max-inline-size: 4.2em; }
+:lang(en) .hero h1 { font-size: clamp(3.125rem, 6.6vw, 6.75rem); line-height: 0.98; max-inline-size: 5.4em; }
+.hero-lead { font-size: clamp(1.125rem, 1.45vw, 1.375rem); line-height: 1.65; max-inline-size: 40ch; }
+.hero-shop { margin-block: 2px 6px; }
+.hero-now { min-block-size: 58px; display: flex; align-items: center; max-inline-size: 100%; }
+.hero-piece { min-inline-size: 0; overflow-wrap: anywhere; min-block-size: 48px; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 1.3125rem; font-weight: 650; }
+.hero-piece .money { font-size: 1.5rem; font-weight: 700; }
+.hero-note { font-size: 1.125rem; font-weight: 600; }
+.hero-verbs { display: flex; flex-wrap: wrap; gap: 12px; }
+.turn-pair { display: inline-flex; gap: 8px; }
+.hero-small { max-inline-size: 50ch; font-size: 1rem; color: var(--ink); }
+.hero-matches { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hero-matches ul { display: flex; gap: 8px; }
+.hero-matches button { inline-size: 60px; block-size: 60px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.5px var(--line); transition: box-shadow 160ms ease; }
+.hero-matches button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink); }
+.hero-matches img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+@media (max-width: 900px) {
+  .hero { min-block-size: 0; padding: calc(82px + min(74vw, 380px)) var(--gutter) 40px; align-items: start; }
+  .mirror-slot { --roll: -46; --tall: min(150vw, 780px); inset-block-start: 34px; inset-inline-end: calc(47% - var(--tall) * 0.3615); }
+  :lang(en) .mirror-slot { --roll: 46; }
+  .hero-words { gap: 12px; inline-size: 100%; }
+  .hero h1 { font-size: clamp(2.875rem, 14.6vw, 5.25rem); margin-block-end: 12px; max-inline-size: none; }
+  :lang(en) .hero h1 { font-size: clamp(2.625rem, 13vw, 4.75rem); }
+  .hero-verbs { inline-size: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: 10px; }
+  .turn-pair { grid-column: 1 / -1; }
+  .turn-pair .outline { flex: 1; }
+  .hero-shop { inline-size: 100%; }
+  .hero-now { min-block-size: 48px; }
+  .hero-piece { gap: 0 14px; font-size: 1.1875rem; } .hero-piece .money { font-size: 1.375rem; }
+  .hero-verbs .outline { padding-inline: 12px; }
+}

@@ -26,6 +26,7 @@ use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\Countries;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -250,6 +251,20 @@ class CustomerPortalService
     }
 
     /**
+     * The visible ones of these products, in the order asked for, sold out or not.
+     *
+     * @param  list<int>  $ids
+     * @return EloquentCollection<int, Product>
+     */
+    public function productsByIds(array $ids): EloquentCollection
+    {
+        $places = array_flip($ids);
+
+        return $this->productService->forCustomers($this->shopProducts()->whereKey($ids)->get())
+            ->sortBy(fn (Product $product): int => $places[$product->id])->values();
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function categoryProducts(Category $category): array
@@ -322,6 +337,25 @@ class CustomerPortalService
             ->map(fn (Cart $cart): array => CustomerOrderResource::make($cart)->resolve())
             ->values()
             ->all();
+    }
+
+    /**
+     * The newest orders with their products and where they went, for the assistant (#199).
+     *
+     * @param  list<string>  $stages  apply before the limit, so later open orders cannot hide a delivery
+     * @return EloquentCollection<int, Cart>
+     */
+    public function latestOrders(Customer $customer, int $most, array $stages = []): EloquentCollection
+    {
+        $orders = $this->orderQuery($customer)->withOnly(['productCarts.product', 'productCarts.returnAcceptances', 'shipping']);
+        if ($stages !== []) {
+            $orders->whereIn('status', ApiPresenter::orderStatusAliases($stages));
+        }
+        if ($stages === ['completed']) {
+            $orders->reorder()->latest('completed_at')->latest('id');
+        }
+
+        return $orders->limit($most)->get();
     }
 
     /**

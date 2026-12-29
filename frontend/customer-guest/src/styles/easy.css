@@ -1,0 +1,27 @@
+/* Pages on which nobody gets lost (parts/Help.tsx): their text follows the size that a visitor sets in the browser, and what they press is large.
+   `:where` keeps these below a page's own rules. */
+:where(.easy) { font-size: 1.0625rem; overflow-wrap: break-word; }
+:where(.easy) :is(.solid, .outline, .quiet) { min-block-size: 3.25rem; padding-block: 8px; font-size: 1.0625rem; white-space: normal; text-align: center; text-wrap: balance; }
+/* The Latin letters that hang below the line of a title need room above the sentence under it. */
+:lang(en) :where(.easy) h1 { padding-block-end: 0.14em; }
+:where(.easy) .link { min-block-size: 3rem; font-size: 1.0625rem; }
+:where(.easy) .field > label, :where(.easy) .field :is(input, textarea, select) { font-size: 1.0625rem; }
+:where(.easy) .field :is(input, textarea, select) { min-block-size: 3.5rem; }
+:where(.easy) :is(label, legend) > small { font-size: 1rem; font-weight: 500; color: var(--soft); }
+:where(.easy) :is(.field-hint, .field-count) { font-size: 1rem; }
+:where(.easy) .field-error { font-size: 1.0625rem; }
+/* The red of the forms is measured on the pearl wall. These pages also stand on the middle tone of a photo. */
+:root:not([data-theme='dark']) .easy { --bad: oklch(0.375 0.135 27); }
+:where(.easy) .tick { align-items: center; min-block-size: 3rem; }
+:where(.easy) .tick input { inline-size: 1.5rem; block-size: 1.5rem; margin: 0; }
+
+/* What is being sent keeps the focus: `aria-disabled` instead of `disabled`. */
+:where(.easy) [aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+/* On paper the light background shows through a faded button, even when its colours reverse. */
+:where(.easy) :is(.mo-paper, .by-bill) [aria-disabled='true'] { opacity: 0.85; }
+
+.help { padding: clamp(32px, 4vw, 56px) var(--gutter) clamp(64px, 7vw, 104px); display: grid; gap: 6px; }
+.help h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); padding-block-end: 0.12em; }
+.help p { max-inline-size: 60ch; }
+.help ul { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 14px; }
+@media (max-width: 640px) { .help ul { display: grid; } .help .outline { inline-size: 100%; } }

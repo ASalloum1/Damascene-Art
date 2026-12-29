@@ -47,7 +47,8 @@ class OrderInvoiceMail extends OrderMail
         return new Content(view: 'emails.order-invoice', with: [
             'preview' => __('emails.invoice.'.($abroad ? 'preview_abroad' : 'preview'), ['total' => EmailText::plain($total)]),
             'number' => ApiPresenter::orderNumber($order),
-            'date' => $date->locale(app()->getLocale())->isoFormat('D MMMM YYYY'),
+            // «كانون الأول», as on the site, not «ديسمبر».
+            'date' => $date->locale(app()->getLocale() === 'ar' ? 'ar_SY' : 'en')->isoFormat('D MMMM YYYY'),
             'recipient' => $shipping?->recipient_name ?: ApiPresenter::fullName($user->first_name, $user->last_name),
             'phone' => $shipping?->recipient_phone ?: ($order->secondary_phone ?: $user->phone),
             'address' => array_values(array_filter([$shipping?->street, $shipping?->city, $shipping?->zip_code, $this->country($shipping?->country)])),
@@ -115,9 +116,9 @@ class OrderInvoiceMail extends OrderMail
         return Countries::names()[$country][app()->getLocale()] ?? $country;
     }
 
-    /** Dollar first, in both languages (ADR 0037). */
+    /** $95 and $1,310.50, dollar first in both languages (ADR 0037), as `money` in lib/money.tsx of the customer site. */
     private function money(float $amount): string
     {
-        return ($amount < 0 ? '−$' : '$').number_format(abs($amount), 2);
+        return ($amount < 0 ? '−$' : '$').preg_replace('/\.00$/', '', number_format(abs($amount), 2));
     }
 }

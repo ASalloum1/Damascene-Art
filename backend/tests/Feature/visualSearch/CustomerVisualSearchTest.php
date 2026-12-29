@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\visualSearch;
 
+use App\Models\Category;
 use App\Models\ProductImage;
 use App\Support\ProductImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -98,6 +100,8 @@ class CustomerVisualSearchTest extends TestCase
         $upstreamRequest = Http::recorded()->first()[0];
         $this->assertStringContainsString('filename="visual-search-query.png"', $upstreamRequest->body());
         $this->assertSame('true', self::multipartValue($upstreamRequest->body(), 'all_matches'));
+        // The piece can be small in a customer's photo.
+        $this->assertSame('auto', self::multipartValue($upstreamRequest->body(), 'views'));
         $this->assertSame([self::API_KEY], $upstreamRequest->header('X-API-Key'));
     }
 
@@ -137,6 +141,63 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonPath('results.0.product.in_stock', false)
             ->assertJsonPath('results.1.product.name', 'Mosaic Mirror')
             ->assertJsonPath('results.1.product.in_stock', true);
+    }
+
+    /** The owner's order (#402, ADR 0068): what looks most like the photo, whatever it is, and then the others of its kind. */
+    public function test_the_closest_products_come_before_the_others_of_the_same_kind(): void
+    {
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Twin star box' => ['صناديق صدف', 0.63],
+            'Lattice tray' => ['صواني موزاييك', 0.61], 'Keychain' => ['بورتيكليه', 0.58], 'Leaf tray' => ['صواني صدف', 0.51],
+            'Moon box' => ['صناديق صدف', 0.5], 'Round tray' => ['صواني موزاييك', 0.48],
+        ]);
+
+        $all = $this->found();
+        // The keychain and the last box look less like the photo and are no trays.
+        $this->assertSame([
+            ['Octagonal tray', 'closest', 0.72, 1], ['Sun box', 'close', 0.65, 2], ['Twin star box', 'close', 0.63, 3], ['Lattice tray', 'close', 0.61, 4],
+            ['Leaf tray', 'same_kind', 0.51, 5], ['Round tray', 'same_kind', 0.48, 6],
+        ], $all);
+        // Ordered before the pages are cut.
+        $this->assertSame([array_slice($all, 0, 4), array_slice($all, 4, 2)], [$this->found(1, 4), $this->found(2, 4)]);
+    }
+
+    public function test_one_more_product_of_the_kind_makes_no_group_of_its_own(): void
+    {
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Twin star box' => ['صناديق صدف', 0.63],
+            'Lattice tray' => ['صواني موزاييك', 0.61], 'Keychain' => ['بورتيكليه', 0.58], 'Leaf tray' => ['صواني صدف', 0.51],
+        ]);
+
+        $this->assertSame([
+            ['Octagonal tray', 'closest', 0.72, 1], ['Sun box', 'close', 0.65, 2], ['Twin star box', 'close', 0.63, 3], ['Lattice tray', 'close', 0.61, 4],
+            ['Keychain', 'close', 0.58, 5], ['Leaf tray', 'close', 0.51, 6],
+        ], $this->found());
+    }
+
+    public function test_a_renamed_category_changes_the_kind_at_once(): void
+    {
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Star box' => ['صناديق موزاييك', 0.64], 'Moon box' => ['صناديق موزاييك', 0.63],
+            'Keychain' => ['بورتيكليه', 0.62], 'Serving plate' => ['أطباق', 0.6], 'Round plate' => ['أطباق', 0.59],
+        ]);
+        $this->assertSame(['closest', ...array_fill(0, 6, 'close')], array_column($this->found(), 1));
+
+        Category::query()->where('name', 'أطباق')->update(['name' => 'صواني تقديم']);
+        $this->assertSame([['Serving plate', 'same_kind', 0.6, 5], ['Round plate', 'same_kind', 0.59, 6]], array_slice($this->found(), 4));
+    }
+
+    /** From 0.6 on, the closest product tells the kind. Below it, everything goes on by closeness alone. */
+    #[TestWith([0.59, ['close', 'close', 'close', 'close', 'close', 'close']])]
+    #[TestWith([0.6, ['close', 'close', 'close', 'same_kind', 'same_kind']])]
+    public function test_only_a_sure_closest_product_tells_the_kind(float $closeness, array $groups): void
+    {
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', $closeness], 'Sun box' => ['صناديق موزاييك', 0.55], 'Star box' => ['صناديق موزاييك', 0.54], 'Moon box' => ['صناديق موزاييك', 0.53],
+            'Keychain' => ['بورتيكليه', 0.52], 'Lattice tray' => ['صواني موزاييك', 0.51], 'Leaf tray' => ['صواني صدف', 0.5],
+        ]);
+
+        $this->assertSame(['closest', ...$groups], array_column($this->found(), 1));
     }
 
     public function test_an_empty_upstream_result_is_a_successful_no_match(): void
@@ -266,6 +327,26 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonPath('logged', true);
 
         Log::shouldHaveReceived('info')->once();
+    }
+
+    /** @param array<string, array{string, float}> $products the category and the closeness of each */
+    private function shopThatFinds(array $products): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $hits = [];
+        foreach ($products as $name => [$category, $score]) {
+            $product = $this->createProduct($store, $name, categoryName: $category);
+            $hits[] = ['item_id' => $this->createGalleryImage($product->id, "product-images/{$product->id}.jpg", true, 0)->id, 'score' => $score];
+        }
+        Http::fake([self::SERVICE_URL.'/api/v1/search' => Http::response(['results' => $hits])]);
+    }
+
+    /** @return list<array{string, string, float, int}> the name, the group, the closeness and the place of each result */
+    private function found(int $page = 1, int $perPage = 10): array
+    {
+        $answer = $this->post('/api/visual-search', ['file' => $this->fakeSearchImage(), 'page' => $page, 'per_page' => $perPage], ['Accept' => 'application/json'])->assertOk();
+
+        return array_map(fn (array $one): array => [$one['product']['name'], $one['group'], $one['similarity_score'], $one['rank']], $answer->json('results'));
     }
 
     private function createGalleryImage(int $productId, string $path, bool $primary, int $sortOrder): ProductImage

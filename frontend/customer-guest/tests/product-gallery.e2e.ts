@@ -1,11 +1,13 @@
-import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
-import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { createStaffJar } from './support/staff-jar.mjs';
-import { priceChangeTest } from './support/price-change-fixture.ts';
-import { emptyCart } from './support/customer-api.ts';
+import type { Screen } from 'e2e';
 import { openCartDatabase } from './support/cart-database.ts';
+import { emptyCart } from './support/customer-api.ts';
+import { saveLook } from './support/looks.ts';
+import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
+import { priceChangeTest } from './support/price-change-fixture.ts';
+import { card, productLink } from './support/shop.ts';
+import { createStaffJar } from './support/staff-jar.mjs';
 
 const DETAILS = '**/api/customers/products/details';
 
@@ -17,93 +19,97 @@ async function productPath(baseUrl: string, name: string) {
   return `/products/${product.id}`;
 }
 
-priceChangeTest('purchase C uses the discounted unit price, order limit and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
-  const main = screen.getByRole('main');
+/** The controls of a product's page (src/pages/PiecePage.tsx) and of its photos at full size (src/parts/Pictures.tsx). */
+function controls(browser: Browser, screen: Screen, name: string, english = false) {
+  const main = screen.getByRole('main'), say = (ar: string, en: string) => (english ? en : ar);
+  const viewer = screen.getByRole('dialog', name);
+  return {
+    main, price: browser.locator('main .buy-price'), said: browser.locator('main .buy-said'), chosen: browser.locator('main .stepper output'),
+    more: main.getByRole('button', say('أكثر', 'More'), { exact: true }), fewer: main.getByRole('button', say('أقل', 'Fewer'), { exact: true }),
+    add: main.getByRole('button', say('أضف إلى السلة', 'Add to cart')),
+    /** The large photo: its button, and the photo that is shown. */
+    photo: main.getByRole('button', say('كبّر الصورة', 'Enlarge the picture')), shown: browser.locator('main .piece-main img:not([alt=""])'),
+    small: (at: number, of: number) => main.getByRole('button', say(`الصورة ${at} من ${of}`, `Picture ${at} of ${of}`)),
+    viewer, large: browser.locator('dialog.pictures[open] img:not([alt=""])'), at: browser.locator('dialog.pictures[open] [aria-live="polite"]'),
+    next: viewer.getByRole('button', say('الصورة التالية', 'Next picture')), before: viewer.getByRole('button', say('الصورة السابقة', 'Previous picture')), close: viewer.getByRole('button', say('إغلاق', 'Close')),
+  };
+}
+const limit = (most: number, english = false) => (most === 1 ? (english ? 'Need more than one? Contact us' : 'تحتاج أكثر من واحد؟ تواصل معنا') : english ? `Need more than ${most}? Contact us` : `تحتاج أكثر من ${most}؟ تواصل معنا`);
+
+priceChangeTest('buying uses the discounted unit price, the limit of one order and a fresh quantity on the next product', async ({ app, browser, screen, changeProductPrice }) => {
   const path = await productPath(app.baseUrl, 'Copper Tray');
   await changeProductPrice('Copper Tray', 63.57);
   await app.open('/');
-  for (const language of ['ar', 'en']) {
-    const english = language === 'en';
-    const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
-    const decrease = main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية');
-    const unit = main.getByRole('group', english ? 'Unit price' : 'سعر المنتج');
-    const subtotal = browser.locator('main [aria-live="polite"][aria-atomic="true"] strong bdi[dir="ltr"]');
-    for (const theme of ['light', 'dark']) {
-      await browser.evaluate(({ language, theme }) => {
-        localStorage.setItem('damascene.auth.customer.language.v1', language);
-        localStorage.setItem('damascene.auth.customer.theme.v1', theme);
-      }, { language, theme });
-      await browser.setViewport({ width: 1440, height: 900 });
-      const [details] = await Promise.all([browser.waitForResponse(DETAILS), app.open(path)]);
-      const { max_quantity: max } = (await details.json()).data.product;
-      await expect(main.getByRole('region', english ? 'Product images' : 'صور المنتج')).toHaveAttribute('data-auth-theme', theme);
-      await expect(unit.getByText('$63.57', { exact: true })).toBeVisible();
-      await expect(browser.locator('main [role="group"] s bdi[dir="ltr"]')).toHaveText('$80');
-      await expect(main.getByRole('link', english ? '1 review' : 'تقييم واحد')).toBeVisible();
-      await expect(decrease).toBeDisabled();
-      await expect(subtotal).toHaveText('$63.57');
-      await increase.tap();
-      await expect(subtotal).toHaveText('$127.14');
-      await browser.setViewport({ width: 390, height: 844 });
-      await increase.tap();
-      await expect(subtotal).toHaveText('$190.71');
-      for (let count = 3; count < max; count++) await increase.tap();
-      await expect(increase).toBeDisabled();
-      await expectLimitHint(main, english ? `Need more than ${max}? Contact us` : `تحتاج أكثر من ${max} قطع؟ تواصل معنا`);
-      await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
-      await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
-      await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('link', 'Damascus Lantern').tap();
-      await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
-      await expectNoLimitHint(main);
-      await expect(decrease).toBeDisabled();
-      await expect(subtotal).toHaveText('$79');
-    }
+  for (const [language, theme] of [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const) {
+    const english = language === 'en', page = controls(browser, screen, 'Copper Tray', english), { main, more, fewer, said } = page;
+    await saveLook(browser, language, theme);
+    await browser.setViewport({ width: 1440, height: 900 });
+    const [details] = await Promise.all([browser.waitForResponse(DETAILS), app.open(path)]);
+    const { max_quantity: most } = (await details.json()).data.product;
+    await expect(page.price).toHaveText('$63.57$80');
+    await expect(browser.locator('main .buy-price s')).toHaveText('$80');
+    await expect(main.getByRole('link', english ? /out of 5 \(1 review\)/ : /من 5 \(تقييم واحد\)/)).toHaveAttribute('href', /#reviews$/);
+    // One product has no sum of its own: from two on it stands beside the buttons.
+    await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+    await expect(said).not.toContainText('$');
+    await more.tap();
+    await expect(said).toContainText('$127.14');
+    await browser.setViewport({ width: 390, height: 844 });
+    await more.tap();
+    await expect(said).toContainText('$190.71');
+    expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    for (let count = 3; count < most; count++) await more.tap();
+    await expect(more).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.chosen).toHaveText(String(most));
+    await expectLimitHint(main, limit(most, english));
+    // At the limit another press changes nothing.
+    await more.press('Enter');
+    await expect(page.chosen).toHaveText(String(most));
+    await productLink(main, 'Damascus Lantern').tap();
+    await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
+    await expectNoLimitHint(main);
+    await expect(page.chosen).toHaveText('1');
+    await expect(page.price).toContainText('$79');
+    await expect(said).not.toContainText('$');
   }
 });
 
 test('one online unit has no stepper and adds exactly one, while a product limit stops the selector', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const single = await productPath(app.baseUrl, 'Gift Basket');
-  const capped = await productPath(app.baseUrl, 'Wall Hanging');
+  const single = await productPath(app.baseUrl, 'Gift Basket'), capped = await productPath(app.baseUrl, 'Wall Hanging');
   await app.open('/');
-  for (const language of ['ar', 'en']) {
-    const english = language === 'en';
-    await browser.evaluate((lang) => localStorage.setItem('damascene.auth.customer.language.v1', lang), language);
-    await app.open(single);
-    const add = main.getByRole('button', english ? 'Add to cart' : 'أضف للسلة');
-    await expect(add).toBeEnabled();
-    const plus = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
-    await expect(plus).toHaveCount(0);
-    await expect(main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية')).toHaveCount(0);
-    await expectLimitHint(main, english ? 'Need more than one piece? Contact us' : 'تحتاج أكثر من قطعة؟ تواصل معنا');
-    await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
+  for (const language of ['ar', 'en'] as const) {
+    const english = language === 'en', { main, more, fewer, add } = controls(browser, screen, 'Gift Basket', english);
+    await saveLook(browser, language, 'light');
+    await Promise.all([browser.waitForResponse(DETAILS), app.open(single)]);
+    await expectLimitHint(main, limit(1, english));
+    for (const button of [more, fewer]) await expect(button).toHaveCount(0);
     try {
       const [added] = await Promise.all([browser.waitForResponse('**/api/customers/product-carts'), add.tap()]);
       expect(added.status).toBe(201);
       expect((await added.json()).data.product_cart).toMatchObject({ count: 1, max_quantity: 1 });
+      await expect(main.getByText(english ? /It is in your cart\./ : /صار في سلتك\./)).toBeVisible();
     } finally {
       await emptyCart(browser);
     }
     await app.open(capped);
-    await plus.tap();
+    await more.tap();
     await expectNoLimitHint(main);
-    await plus.tap();
-    await expect(plus).toBeDisabled();
-    await expectLimitHint(main, english ? 'Need more than 3? Contact us' : 'تحتاج أكثر من 3 قطع؟ تواصل معنا');
+    await more.tap();
+    await expect(more).toHaveAttribute('aria-disabled', 'true');
+    await expectLimitHint(main, limit(3, english));
   }
 });
 
 test('a sold-out product offers no purchase and a low balance keeps the same policy limit', async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const increase = main.getByRole('button', 'زيادة الكمية');
+  const { main, more, add, chosen, said, price } = controls(browser, screen, 'E2E Sold Out Teapot');
   const soldOutPath = await productPath(app.baseUrl, 'E2E Sold Out Teapot');
   const [soldOut] = await Promise.all([browser.waitForResponse(DETAILS), app.open(soldOutPath)]);
   const policyLimit = (await soldOut.json()).data.product.max_quantity;
   await expect(main.getByRole('heading', 'E2E Sold Out Teapot', { level: 1 })).toBeVisible();
-  await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
-  await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
-  await expect(main.getByRole('button', 'أضف للسلة')).toHaveCount(0);
-  await expect(main.getByRole('group', 'الكمية')).toHaveCount(0);
+  await expect(main.getByText('غير متوفر حالياً', { exact: true }).first()).toBeVisible();
+  await expect(main.getByText(/^لا تقييمات لهذا المنتج بعد/)).toBeVisible();
+  await expect(main.getByRole('link', 'اطلبه كطلب مخصص')).toHaveAttribute('href', soldOutPath.replace('/products/', '/custom-order?product='));
+  for (const gone of [add, chosen, price]) await expect(gone).toHaveCount(0);
   const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
   // Checkout can leave one bowl, which deliberately hides the stepper.
   // Exercise the smallest multi-unit balance and restore the previous stock.
@@ -117,139 +123,89 @@ test('a sold-out product offers no purchase and a low balance keeps the same pol
     stock.run(2, balance.id);
     const [bowl] = await Promise.all([browser.waitForResponse(DETAILS), app.open(bowlPath)]);
     expect((await bowl.json()).data.product.max_quantity).toBe(policyLimit);
-    await increase.tap();
-    await increase.tap();
-    await expect(increase).toBeEnabled();
-    await expect(main.getByText('$285', { exact: true })).toBeVisible();
-    for (let count = 3; count < policyLimit; count++) await increase.tap();
-    await expect(increase).toBeDisabled();
-    await expectLimitHint(main, `تحتاج أكثر من ${policyLimit} قطع؟ تواصل معنا`);
+    await more.tap();
+    await more.tap();
+    await expect(more).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(said).toContainText('$285');
+    for (let count = 3; count < policyLimit; count++) await more.tap();
+    await expect(more).toHaveAttribute('aria-disabled', 'true');
+    await expectLimitHint(main, limit(policyLimit));
   } finally {
     stock.run(balance.quantity, balance.id);
     db.close();
   }
 });
 
-test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const header = screen.getByRole('banner');
-
+test('a customer sees the first photo first, on the card and on the page, and turns them in both languages', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/?gallery-preferences=initial');
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
-    localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
-  });
-  await app.open('/?gallery-preferences=english-dark');
+  await app.open('/');
+  for (const [language, theme] of [['en', 'dark'], ['ar', 'light']] as const) {
+    const page = controls(browser, screen, 'Copper Tray', language === 'en'), { main, photo, shown, small, viewer, large, at } = page;
+    await saveLook(browser, language, theme);
+    await app.open('/shop');
+    await expect(card(browser, 'Copper Tray')).toBeVisible();
+    const cardPhoto = await browser.evaluate(() => [...document.querySelectorAll('main ul.grid > li')].find((one) => one.textContent?.includes('Copper Tray'))!.querySelector('img')!.getAttribute('src'));
+    const [answer] = await Promise.all([browser.waitForResponse(DETAILS), productLink(main, 'Copper Tray').tap()]);
+    expect(answer.status).toBe(200);
+    const { product } = (await answer.json()).data;
+    expect(product.images).toHaveLength(2);
+    expect(product.image).toBe(product.images[0]);
+    const [first, second] = product.images.map((address: string) => new URL(address).pathname);
+    expect(new URL(cardPhoto!, 'http://customer.test').pathname).toBe(first);
+    await expect(shown).toHaveAttribute('src', new RegExp(`${first}$`));
+    expect(await browser.evaluate(async () => {
+      const image = document.querySelector<HTMLImageElement>('main .piece-main img:not([alt=""])')!;
+      await image.decode().catch(() => undefined);
+      return image.complete && image.naturalWidth > 0;
+    })).toBe(true);
 
-  // Header B follows the interface language (#253), so its English navigation names are English.
-  await header.getByRole('navigation', 'Main navigation').getByRole('link', 'Shop').tap();
-  const productCard = main.getByRole('list', 'Products').getByRole('article').filter({ hasText: 'Copper Tray' });
-  await expect(productCard).toBeVisible({ timeout: 10_000 });
-  const legacyCardImage = await browser.evaluate(() => [...document.querySelectorAll('main article')]
-    .find((card) => card.textContent?.includes('Copper Tray'))?.querySelector('img')?.getAttribute('src') ?? null);
-  const [detailsResponse] = await Promise.all([
-    browser.waitForResponse('**/api/customers/products/details'),
-    productCard.tap(),
-  ]);
-  expect(detailsResponse.status).toBe(200);
-  const product = (await detailsResponse.json()).data.product;
-  expect(product.images).toHaveLength(2);
-  expect(product.image).toBe(product.images[0]);
-  expect(new URL(legacyCardImage!, 'http://customer.test').pathname).toBe(new URL(product.image).pathname);
+    // The small photos choose the large one.
+    await expect(small(1, 2)).toHaveAttribute('aria-pressed', 'true');
+    await small(2, 2).tap();
+    await expect(small(2, 2)).toHaveAttribute('aria-pressed', 'true');
+    await expect(shown).toHaveAttribute('src', new RegExp(`${second}$`));
+    // Full size opens on the photo that is shown, and the page keeps the one it was left on.
+    await photo.press('Enter');
+    await expect(at).toHaveText('2 / 2');
+    await expect(large).toHaveAttribute('src', new RegExp(`${second}$`));
+    await page.next.tap();
+    await expect(at).toHaveText('1 / 2');
+    await page.before.tap();
+    await expect(at).toHaveText('2 / 2');
+    await page.before.tap();
+    await expect(large).toHaveAttribute('src', new RegExp(`${first}$`));
+    await browser.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await expect(photo).toBeFocused();
+    await expect(shown).toHaveAttribute('src', new RegExp(`${first}$`));
+    await expect(small(1, 2)).toHaveAttribute('aria-pressed', 'true');
+  }
 
-  const gallery = main.getByRole('region', 'Product images');
-  await expect(gallery).toHaveAttribute('lang', 'en');
-  await expect(gallery).toHaveAttribute('data-auth-theme', 'dark');
-  const englishImageSrc = await gallery.getByTestId('product-gallery-primary').getAttribute('src');
-  expect(englishImageSrc).toContain(new URL(product.images[0]).pathname);
-  const primaryImageLoaded = await browser.evaluate(async () => {
-    const image = document.querySelector('[data-testid="product-gallery-primary"]');
-    if (!(image instanceof HTMLImageElement)) return false;
-    await image.decode().catch(() => undefined);
-    return image.complete && image.naturalWidth > 0;
-  });
-  expect(primaryImageLoaded).toBe(true);
-  await expect(gallery.getByRole('tablist')).toHaveCount(0);
-  const enlarge = gallery.getByRole('button', 'Enlarge Copper Tray, photo 1');
-  await expect(enlarge.getByRole('img', 'Copper Tray, photo 1')).toBeVisible();
-  const counter = browser.locator('main bdi[dir="ltr"][aria-live="polite"]');
-  await expect(counter).toHaveText('1 / 2');
-  await gallery.getByRole('button', 'Previous photo').tap();
-  await expect(counter).toHaveText('2 / 2');
-  await gallery.getByRole('button', 'Next photo').tap();
-  await expect(counter).toHaveText('1 / 2');
-  await enlarge.press('End');
-  const second = gallery.getByRole('button', 'Enlarge Copper Tray, photo 2');
-  await second.press('Enter');
-  const dialog = screen.getByRole('dialog', 'Copper Tray');
-  await expect(dialog.getByRole('img', 'Copper Tray, photo 2')).toHaveAttribute('src',
-    await gallery.getByTestId('product-gallery-primary').getAttribute('src'));
-  await dialog.getByRole('button', 'Next photo').tap();
-  await expect(dialog.getByRole('tab', 'Image 1')).toHaveAttribute('aria-selected', 'true');
-  await dialog.getByRole('tab', 'Image 2').tap();
-  await browser.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(second).toBeFocused();
-  await expect(counter).toHaveText('2 / 2');
-  expect(await gallery.getByTestId('product-gallery-primary').getAttribute('src')).toContain(new URL(product.images[1]).pathname);
-
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
-    localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
-  });
-  await app.open('/?gallery-preferences=arabic-light');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
-  const arabicProductCard = main.getByRole('list', 'المنتجات').getByRole('link', 'Copper Tray');
-  const [arabicDetailsResponse] = await Promise.all([
-    browser.waitForResponse('**/api/customers/products/details'),
-    arabicProductCard.tap(),
-  ]);
-  const arabicProduct = (await arabicDetailsResponse.json()).data.product;
-  const arabicGallery = main.getByRole('region', 'صور المنتج');
-  await expect(arabicGallery).toHaveAttribute('lang', 'ar');
-  await expect(arabicGallery).toHaveAttribute('data-auth-theme', 'light');
-  const arabicImageSrc = await arabicGallery.getByTestId('product-gallery-primary').getAttribute('src');
-  expect(arabicImageSrc).toContain(new URL(arabicProduct.images[0]).pathname);
-  expect(arabicProduct.image).toBe(arabicProduct.images[0]);
-  // Thumbnail labels use Western digits 0–9 in Arabic too.
-  await expect(arabicGallery.getByRole('tablist')).toHaveCount(0);
-  await arabicGallery.getByRole('button', 'تكبير Copper Tray، صورة 1').tap();
-  const thumbnails = dialog.getByRole('tablist', 'صور المنتج');
-  await expect(thumbnails.getByRole('tab', 'صورة 1', { exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(thumbnails.getByRole('tab', 'صورة 2', { exact: true })).toBeVisible();
-  await thumbnails.getByRole('tab', 'صورة 2').tap();
-  await dialog.getByRole('button', 'إغلاق').tap();
-  await expect(arabicGallery.getByRole('img', 'Copper Tray، صورة 2')).toBeVisible();
-  await expect(counter).toHaveText('2 / 2');
-
-  // Contact always carries the primary image, even while the second one is selected.
-  for (let count = 1; count < arabicProduct.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();
+  // Beside the question about a larger quantity stands the way to the store, which knows the product.
+  const { main, more } = controls(browser, screen, 'Copper Tray');
+  while (await more.getAttribute('aria-disabled') !== 'true') await more.tap();
   await main.getByRole('link', 'تواصل معنا').tap();
-  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
-  await expect(form.getByText(new URL(arabicProduct.images[0]).pathname.split('/').pop()!)).toBeVisible();
-  await form.getByRole('button', 'إزالة الصورة').tap();
-  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
+  await expect(browser).toHaveURL(/\/contact\?product=\d+$/);
+  // The product's own photo is with the message already.
+  await expect(main.getByText('e2e-scene-gallery-primary.png')).toBeVisible();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeVisible();
 });
 
-test('one image can be enlarged, invalid galleries use the legacy image then a placeholder', async ({ app, browser, screen }) => {
+test('one photo can be enlarged, a product without a list of photos shows its one photo, and without any it says so', async ({ app, browser, screen }) => {
   const path = await productPath(app.baseUrl, 'Mosaic Mirror');
-  const gallery = screen.getByRole('region', 'صور المنتج');
-  const dialog = screen.getByRole('dialog', 'Mosaic Mirror');
+  const { main, photo, shown, viewer, large, next, before, close } = controls(browser, screen, 'Mosaic Mirror');
   const [response] = await Promise.all([browser.waitForResponse(DETAILS), app.open(path)]);
   const { product } = (await response.json()).data;
   expect(product.images).toHaveLength(1);
-  const photo = gallery.getByRole('button', 'تكبير Mosaic Mirror، صورة 1');
+  await expect(main.getByRole('button', /^الصورة \d/)).toHaveCount(0);
   await photo.tap();
-  await expect(dialog.getByRole('img', 'Mosaic Mirror، صورة 1')).toBeVisible();
-  await expect(dialog.getByRole('button')).toHaveCount(1);
-  await expect(dialog.getByRole('tablist')).toHaveCount(0);
-  await expect(browser.locator('[role="dialog"] bdi[aria-live]')).toHaveCount(0);
-  await browser.keyboard.press('Escape');
+  await expect(large).toBeVisible();
+  // Nothing to turn: only going closer and closing.
+  for (const turn of [next, before]) await expect(turn).toHaveCount(0);
+  await expect(viewer.getByRole('button', 'اقترب')).toBeVisible();
+  await close.tap();
+  await expect(viewer).toHaveCount(0);
   await expect(photo).toBeFocused();
-  await expect(gallery.getByRole('button')).toHaveCount(1);
-  await expect(gallery.getByRole('tablist')).toHaveCount(0);
-  await expect(browser.locator('main bdi[aria-live]')).toHaveCount(0);
 
   // Exercise old payloads against the same seeded detail and a real image URL.
   let legacy = product.image;
@@ -258,130 +214,113 @@ test('one image can be enlarged, invalid galleries use the legacy image then a p
     Object.assign(body.data.product, { images: [null, '', '  '], image: legacy });
     await route.fulfill({ json: body });
   });
-  await browser.reload();
-  await expect(photo).toBeVisible();
-  expect(await gallery.getByRole('img').getAttribute('src')).toContain(new URL(legacy).pathname);
+  await Promise.all([browser.waitForResponse(DETAILS), browser.reload()]);
+  await expect(shown).toHaveAttribute('src', new RegExp(`${new URL(legacy).pathname}$`));
   legacy = null;
   await browser.reload();
-  await expect(screen.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
-  await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
-  await expect(screen.getByRole('img', 'لا توجد صورة للمنتج')).toBeVisible();
-  await expect(gallery).toHaveCount(0);
-  await expect(screen.getByRole('button', /تكبير|الصورة التالية|الصورة السابقة/)).toHaveCount(0);
+  await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
+  await expect(main.getByText('لا توجد صورة لهذا المنتج بعد')).toBeVisible();
+  await expect(photo).toHaveCount(0);
+  await expect(shown).toHaveCount(0);
 });
 
-// Dispatch touch events at exact CSS-pixel distances, including the click some
-// browsers synthesize after touchend. Pan-y must remain available to the browser.
+/**
+ * One finger, or two, over the shown photo, and the click that some browsers send after it. The finger is made up, so the
+ * browser cannot capture it for the photo; everything else goes the way of a real one.
+ */
 async function swipe(browser: Browser, dx: number, dy = 0, fingers = 1) {
-  const result = await browser.evaluate(({ dx, dy, fingers }) => {
-    const target = document.querySelector('[role="dialog"] img[alt]:not([alt=""])')
-      ?? document.querySelector('[data-testid="product-gallery-primary"]')!;
-    const touch = (id: number, x: number, y: number) => new Touch({ identifier: id, target, clientX: x, clientY: y });
-    const first = touch(1, 150, 150);
-    const touches = fingers === 1 ? [first] : [first, touch(2, 170, 150)];
-    const send = (name: string, touches: Touch[], changedTouches: Touch[]) =>
-      target.dispatchEvent(new TouchEvent(name, { bubbles: true, cancelable: true, touches, changedTouches }));
-    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
-    const end = touch(1, 150 + dx, 150 + dy);
-    const unblocked = send('touchstart', touches, touches) && send('touchmove', [end], [end]) && send('touchend', [], [end]);
-    if (fingers === 1 && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
-      target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    }
-    return { unblocked, action: getComputedStyle(target.parentElement!).touchAction };
+  const action = await browser.evaluate(({ dx, dy, fingers }) => {
+    const photo = document.querySelector('dialog.pictures[open] img:not([alt=""])') ?? document.querySelector('main .piece-main img:not([alt=""])')!;
+    const { left, top, width, height } = photo.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
+    const button = photo.closest('button')!;
+    button.setPointerCapture = () => {};
+    const send = (name: string, across: number, along: number, pointerId = 7) => photo.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: pointerId === 7, pointerId, clientX: x + across, clientY: y + along }));
+    send('pointerdown', 0, 0);
+    if (fingers === 2) send('pointerdown', 20, 0, 8);
+    send('pointermove', dx / 2, dy / 2);
+    send('pointermove', dx, dy);
+    if (fingers === 2) send('pointerup', 20, 0, 8);
+    send('pointerup', dx, dy);
+    // A finger that goes along the page scrolls it, and then no browser sends a click.
+    if (fingers === 1 && Math.abs(dx) > Math.abs(dy)) button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    return getComputedStyle(photo.closest('.slides')!).touchAction;
   }, { dx, dy, fingers });
-  expect(result.unblocked).toBe(true);
-  expect(result.action).toContain('pan-y');
+  // The way up and down the page stays the browser's.
+  expect(action).toContain('pan-y');
 }
 
 for (const language of ['ar', 'en'] as const) {
-  test(`mobile gallery follows ${language} swipe and key directions on the page and in zoom`, async ({ app, browser, screen }) => {
-    const english = language === 'en';
-    const theme = english ? 'light' : 'dark';
+  test(`on a phone the photos follow a finger and the keys in ${language}, on the page and at full size`, async ({ app, browser, screen }) => {
+    const english = language === 'en', page = controls(browser, screen, 'Copper Tray', english), { photo, viewer, at, small } = page;
     await browser.setViewport({ width: 390, height: 844 });
-    await browser.addInitScript(({ language, theme }) => {
-      if (location.origin === 'null') return;
-      localStorage.setItem('damascene.auth.customer.language.v1', language);
-      localStorage.setItem('damascene.auth.customer.theme.v1', theme);
-    }, { language, theme });
-    const path = await productPath(app.baseUrl, 'Copper Tray');
-    await app.open(path);
-    const gallery = screen.getByRole('region', english ? 'Product images' : 'صور المنتج');
-    await expect(gallery).toHaveAttribute('dir', english ? 'ltr' : 'rtl');
-    await expect(gallery).toHaveAttribute('data-auth-theme', theme);
-    const counter = browser.locator('main bdi[dir="ltr"][aria-live="polite"]');
-    await expect(counter).toHaveText('1 / 2');
-    await swipe(browser, english ? -60 : 60);
-    await expect(counter).toHaveText('2 / 2');
-    await expect(screen.getByRole('dialog')).toHaveCount(0);
-
-    // Two images alone cannot distinguish next from previous. Exercise a third
-    // URL and a repeated primary without changing the shared seed.
+    await app.open('/faq');
+    await saveLook(browser, language, english ? 'light' : 'dark');
+    // Two photos alone cannot tell the next one from the one before, so a third one joins them. The same address twice is one photo.
     await browser.route(DETAILS, async (route) => {
       const body = await (await route.fetch()).json();
       const [first, second] = body.data.product.images;
-      body.data.product.images = [first, second, first, first + '?detail'];
+      body.data.product.images = [first, second, first, new URL('/storage/ceramic-vase.jpg', first).href];
       await route.fulfill({ json: body });
     });
-    await browser.reload();
-    await expect(counter).toHaveText('1 / 3');
+    await app.open(await productPath(app.baseUrl, 'Copper Tray'));
+    const shows = (one: number) => expect(small(one, 3)).toHaveAttribute('aria-pressed', 'true');
+    await shows(1);
     const next = english ? -36 : 36;
-    await swipe(browser, next, 0, 2);
-    await swipe(browser, next * 35 / 36);
-    await swipe(browser, next, 36);
+    await swipe(browser, next, 0, 2); // two fingers enlarge the page
+    await swipe(browser, next * 35 / 36); // too short a way
+    await swipe(browser, next, 36); // as much along the page as across
     await swipe(browser, next, 48);
-    await expect(counter).toHaveText('1 / 3');
+    await shows(1);
     await swipe(browser, next, 35);
-    await expect(counter).toHaveText('2 / 3');
-    await expect(screen.getByRole('dialog')).toHaveCount(0);
-    const zoom = gallery.getByRole('button', english ? /^Enlarge/ : /^تكبير/);
-    const forward = english ? 'ArrowRight' : 'ArrowLeft';
-    const back = english ? 'ArrowLeft' : 'ArrowRight';
-    await zoom.press(forward);
-    await expect(counter).toHaveText('3 / 3');
-    await zoom.press('Home');
-    await expect(counter).toHaveText('1 / 3');
-    await zoom.press(back);
-    await expect(counter).toHaveText('3 / 3');
-    await zoom.press('Enter');
-    const dialog = screen.getByRole('dialog', 'Copper Tray');
-    const tabs = dialog.getByRole('tab');
-    await expect(tabs).toHaveCount(3);
-    await swipe(browser, next);
-    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+    await shows(2);
     await swipe(browser, -next);
-    await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
-    await tabs.nth(2).press('Home');
-    await expect(tabs.nth(0)).toBeFocused();
-    await browser.keyboard.press(forward);
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(browser.locator('[role="dialog"] bdi[dir="ltr"][aria-live="polite"]')).toHaveText('2 / 3');
+    await shows(1);
+    // After the first photo, the other way, comes the last one. And no swipe was taken for a press.
+    await swipe(browser, -next);
+    await shows(3);
+    await expect(viewer).toHaveCount(0);
+
+    await photo.press('Enter');
+    await expect(at).toHaveText('3 / 3');
+    await swipe(browser, next);
+    await expect(at).toHaveText('1 / 3');
+    await swipe(browser, -next);
+    await expect(at).toHaveText('3 / 3');
+    const [forward, back] = english ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+    for (const [key, shown] of [['Home', 1], [forward, 2], ['End', 3], [forward, 1], [back, 3], [back, 2]] as const) {
+      await browser.keyboard.press(key);
+      await expect(at).toHaveText(`${shown} / 3`);
+    }
     await browser.keyboard.press('Escape');
-    await expect(zoom).toBeFocused();
-    await expect(counter).toHaveText('2 / 3');
+    await expect(photo).toBeFocused();
+    await shows(2);
   });
 }
 
-test('a guest can retry failed details and a missing product opens the 404 page', async ({ app, browser, screen }) => {
+test('a guest can retry failed details, and a missing product says so on its own address', async ({ app, browser, screen }) => {
   const path = await productPath(app.baseUrl, 'Copper Tray');
+  const { main, photo } = controls(browser, screen, 'Copper Tray', true);
   const held = Promise.withResolvers<void>();
-  await browser.addInitScript(() => {
-    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
-  });
-  await browser.route(DETAILS, async (route) => {
-    await held.promise;
-    await route.fulfill({ status: 503, json: {} });
-  });
+  await app.open('/faq');
+  await saveLook(browser, 'en', 'light');
+  // The list of the shop would show the product without its own answer, so it does not arrive either.
+  for (const request of [DETAILS, '**/api/customers/search*']) {
+    await browser.route(request, async (route) => {
+      await held.promise;
+      await route.fulfill({ status: 503, json: {} });
+    });
+  }
   try {
     await app.open(path);
-    await expect(browser.locator('main [aria-busy="true"][aria-label="Loading product"]')).toBeVisible();
-    await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
+    await expect(browser.locator('main [aria-busy="true"]')).toContainText('The product is on its way…');
+    await expect(photo).toHaveCount(0);
   } finally {
     held.resolve();
   }
-  await expect(screen.getByRole('heading', 'Could not load the product')).toBeVisible();
-  await browser.unroute(DETAILS);
-  await screen.getByRole('button', 'Try again').tap();
-  await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
+  await expect(main.getByRole('heading', 'Could not load the product')).toBeVisible();
+  for (const request of [DETAILS, '**/api/customers/search*']) await browser.unroute(request);
+  await main.getByRole('button', 'Try again').tap();
+  await expect(photo).toBeVisible();
   // A staff session finds the inactive category fixture without signing in the visitor.
   const staff = createStaffJar(app.baseUrl);
   await staff.login(credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
@@ -391,27 +330,26 @@ test('a guest can retry failed details and a missing product opens the 404 page'
   for (const [id, status] of [[hidden.id, 404], [999999, 422]]) {
     const [response] = await Promise.all([browser.waitForResponse(DETAILS), app.open(`/products/${id}`)]);
     expect(response.status).toBe(status);
-    await expect(screen.getByRole('heading', 'Page not found')).toBeVisible();
-    await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
+    await expect(main.getByRole('heading', 'We could not find this product')).toBeVisible();
+    await expect(browser).toHaveURL(`/products/${id}`);
+    await expect(photo).toHaveCount(0);
   }
 });
 
-test('returning before similar product details arrive resets the selection and ignores the late body', async ({ app, browser, screen }) => {
-  const path = await productPath(app.baseUrl, 'Copper Tray');
-  const main = screen.getByRole('main');
-  await app.open(path);
-  const gallery = main.getByRole('region', 'صور المنتج');
-  await gallery.getByRole('button', 'الصورة التالية').tap();
-  await expect(gallery.getByRole('img', 'Copper Tray، صورة 2')).toBeVisible();
-  await expect(main.getByRole('region', 'تقييمات العملاء')).toBeVisible();
-  // Hold a completed response after JSON parsing, when cancelling fetch alone
+test('going back before the next product has arrived shows the first one, whatever arrives late', async ({ app, browser, screen }) => {
+  const { main, photo, shown, small, add } = controls(browser, screen, 'Copper Tray');
+  await app.open(await productPath(app.baseUrl, 'Copper Tray'));
+  await small(2, 2).tap();
+  await expect(small(2, 2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('heading', 'آراء العملاء')).toBeVisible();
+  // Hold a completed response after it was read, when cancelling fetch alone
   // can no longer prevent a late update.
   await browser.evaluate(() => {
-    const json = Response.prototype.json;
-    Response.prototype.json = async function () {
-      const body = await json.call(this);
+    const text = Response.prototype.text;
+    Response.prototype.text = async function () {
+      const body = await text.call(this);
       if (this.url.endsWith('/api/customers/products/details')) {
-        Response.prototype.json = json;
+        Response.prototype.text = text;
         await new Promise<void>((resolve) => {
           window.addEventListener('release-details', () => resolve(), { once: true });
           document.documentElement.dataset.detailsReady = 'true';
@@ -420,56 +358,34 @@ test('returning before similar product details arrive resets the selection and i
       return body;
     };
   });
-  await main.getByRole('region', 'منتجات مشابهة').getByRole('link', 'Damascus Lantern').tap();
+  await productLink(main, 'Damascus Lantern').tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.detailsReady)).toBe('true');
-  await expect(browser.locator('main [aria-busy="true"][aria-label="جارٍ تحميل المنتج"]')).toBeVisible();
-  await expect(gallery).toHaveCount(0);
   await browser.back();
-  const first = gallery.getByRole('img', 'Copper Tray، صورة 1');
-  await expect(first).toBeVisible();
-  const source = await first.getAttribute('src');
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
+  await expect(small(1, 2)).toHaveAttribute('aria-pressed', 'true');
+  const source = await shown.getAttribute('src');
   await browser.evaluate(async () => {
     window.dispatchEvent(new Event('release-details'));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  await expect(first).toHaveAttribute('src', source);
+  await expect(shown).toHaveAttribute('src', source!);
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('button', 'أضف للسلة')).toBeVisible();
+  await expect(photo).toBeVisible();
+  await expect(add).toBeVisible();
 });
 
-test('an in-stock product shows availability without a shipping time in either language', async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/?shipping-copy=initial');
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
-    localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
-  });
-  await app.open('/?shipping-copy=arabic-light');
-  // Find the seeded in-stock product regardless of its position in the newest-first shop.
-  await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
-  await main.getByLabel('ابحث عن منتج').fill('Mosaic Mirror');
-  await main.getByRole('button', 'بحث').tap();
-  const [details] = await Promise.all([
-    browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('link', 'Mosaic Mirror').tap(),
-  ]);
-  expect(details.status).toBe(200);
-  const product = (await details.json()).data.product;
-  expect(product.in_stock).toBe(true);
-  expect(product).not.toHaveProperty('amount');
-  for (const language of ['ar', 'en'] as const) {
-    if (language === 'en') {
-      await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
-      await browser.reload();
-    }
+test('a product on sale promises no shipping time in either language', async ({ app, browser, screen }) => {
+  const { main } = controls(browser, screen, 'Mosaic Mirror');
+  await app.open('/');
+  for (const [language, add, terms] of [['ar', 'أضف إلى السلة', 'الدفع عند الاستلام.'], ['en', 'Add to cart', 'You pay when it arrives.']] as const) {
+    await saveLook(browser, language, 'light');
+    const [details] = await Promise.all([browser.waitForResponse(DETAILS), app.open(await productPath(app.baseUrl, 'Mosaic Mirror'))]);
+    const { product } = (await details.json()).data;
+    expect(product.in_stock).toBe(true);
+    expect(product).not.toHaveProperty('amount');
     await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
-    const stock = language === 'ar' ? 'متوفر' : 'In stock';
-    await expect.soft(main.getByText(stock, { exact: true })).toBeVisible();
-    await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
-    const wishlist = language === 'ar' ? 'أضف للمفضلة' : 'Add to wishlist';
-    // The product's own button comes first; the suggested products' cards have one each too.
-    await expect(main.getByRole('button', wishlist, { exact: true }).first()).toBeVisible();
-    await checkPurchaseRow(browser, wishlist, language === 'en');
+    await expect(main.getByRole('button', add)).toBeEnabled();
+    await expect(main.getByText(terms)).toBeVisible();
+    await expect(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
   }
 });

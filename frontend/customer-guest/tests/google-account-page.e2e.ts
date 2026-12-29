@@ -6,7 +6,7 @@ import { apiAnswer, emailedLink, signIn } from './support/account.ts';
 import { customerRequest } from './support/customer-api.ts';
 import { signInWithGoogle } from './support/google.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast, toasts } from './support/toast.ts';
+import { toast, toasts, trouble } from './support/toast.ts';
 
 // #392 (ADR 0057): what a customer who came with Google finds on «حسابي». The picture and the emails go
 // through the real backend, with scripts/google-stand-in.js for Google. The stack seeds once per run, so
@@ -17,15 +17,18 @@ const LINK_REQUEST = '**/api/customers/profile/password-link';
 const PICTURE_REQUEST = '**/api/customers/profile/photo/google';
 
 const TEXT = {
-  ar: { section: 'كلمة المرور', create: 'إنشاء كلمة مرور', again: 'إرسال رابط جديد', change: 'تغيير', current: 'كلمة المرور الحالية', soon: 'ستصلك قريباً رسالة على' },
-  en: { section: 'Password', create: 'Create password', again: 'Send a new link', change: 'Change', current: 'Current password', soon: 'A message will reach you soon at' },
+  ar: { details: 'بياناتك', create: 'إنشاء كلمة مرور', again: 'إرسال رابط جديد', change: 'تغيير كلمة المرور', current: 'كلمة المرور الحالية', soon: 'ستصلك قريباً رسالة على' },
+  en: { details: 'Your details', create: 'Create password', again: 'Send a new link', change: 'Change password', current: 'Current password', soon: 'A message will reach you soon at' },
 };
 
-const passwordSection = (screen: Screen, language: keyof typeof TEXT = 'ar') => screen.getByRole('main').getByRole('region', TEXT[language].section);
+/** The part of «حسابي» that holds the password (src/home/Password.tsx). */
+const details = (screen: Screen, language: keyof typeof TEXT = 'ar') => screen.getByRole('main').getByRole('region', TEXT[language].details);
+/** What is said once a link was sent. */
+const linkSent = (screen: Screen, language: keyof typeof TEXT = 'ar') => details(screen, language).getByRole('status').filter({ hasText: TEXT[language].soon });
 
 /** The width of the picture file that the header and «حسابي» show, or null where they show initials. */
 function pictureWidths(browser: Browser) {
-  return browser.evaluate(() => ['header [aria-controls="header-b-account-menu"] img', 'main [data-profile-photo] img']
+  return browser.evaluate(() => ['header .hr-account img.face', 'main .hm-photo img']
     .map((selector) => document.querySelector<HTMLImageElement>(selector)?.naturalWidth ?? null));
 }
 
@@ -37,7 +40,7 @@ async function asGoogleCustomer(browser: Browser, changes: Record<string, unknow
 
 test('a customer who came with Google sees their picture and creates a password that works beside Google', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const section = passwordSection(screen);
+  const section = details(screen);
   await signInWithGoogle(app, screen, EMAIL);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   const id = (await customerRequest(browser, '/api/customers/me')).body.data.user.id;
@@ -51,8 +54,7 @@ test('a customer who came with Google sees their picture and creates a password 
   // No password yet, so nothing asks for the current one.
   await expect(section.getByRole('button', TEXT.ar.change)).toHaveCount(0);
   await section.getByRole('button', TEXT.ar.create).tap();
-  await expect(section.getByRole('status')).toContainText(EMAIL, { timeout: 10_000 });
-  await expect(section.getByRole('status')).toContainText(TEXT.ar.soon);
+  await expect(linkSent(screen)).toContainText(EMAIL, { timeout: 10_000 });
   await expect(section.getByRole('button', TEXT.ar.again)).toBeFocused();
 
   await app.open(await emailedLink('reset-password', EMAIL));
@@ -79,7 +81,7 @@ test('a customer who came with Google sees their picture and creates a password 
 });
 
 test('the link can be asked for again, and a request that sends nothing says why', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const section = passwordSection(screen);
+  const section = details(screen);
   await app.open('/faq');
   await asGoogleCustomer(browser, { has_password: false });
   const limited = { status: 429, json: { error_code: 'rate_limited', message: 'Too many requests for an email. Try again later.' } };
@@ -92,16 +94,16 @@ test('the link can be asked for again, and a request that sends nothing says why
   await app.open('/account');
 
   await section.getByRole('button', TEXT.ar.create).tap();
-  await expect(toast(screen, 'طلبات كثيرة لرابط جديد. أعد المحاولة بعد ساعة.')).toBeVisible({ timeout: 10_000 });
-  await expect(section.getByRole('status')).toHaveCount(0);
+  await expect(trouble(screen, 'طلبات كثيرة لرابط جديد. أعد المحاولة بعد ساعة.')).toBeVisible({ timeout: 10_000 });
+  await expect(linkSent(screen)).toHaveCount(0);
   await section.getByRole('button', TEXT.ar.create).tap();
-  await expect(section.getByRole('status')).toContainText('customer1@example.com', { timeout: 10_000 });
+  await expect(linkSent(screen)).toContainText('customer1@example.com', { timeout: 10_000 });
   await section.getByRole('button', TEXT.ar.again).tap();
   await expect(toast(screen, 'سيصلك رابط جديد قريباً، والرابط السابق لم يعد يعمل.')).toBeVisible({ timeout: 10_000 });
   // The earlier link still works, so its message stays.
   await section.getByRole('button', TEXT.ar.again).tap();
-  await expect(toast(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
-  await expect(section.getByRole('status')).toContainText('customer1@example.com');
+  await expect(trouble(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(linkSent(screen)).toContainText('customer1@example.com');
 });
 
 test('a picture that does not come leaves the initials and disturbs nobody', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -111,7 +113,7 @@ test('a picture that does not come leaves the initials and disturbs nobody', { s
   const answered = browser.waitForResponse(PICTURE_REQUEST, { timeout: 15_000 });
   await app.open('/account');
   await answered;
-  await expect(screen.getByRole('main').getByRole('button', 'تغيير الصورة')).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('button', 'إضافة صورة')).toBeVisible();
   expect(await pictureWidths(browser)).toEqual([null, null]);
   await expect(toasts(screen)).toHaveCount(0);
 });
@@ -122,16 +124,16 @@ test('the section without a password reads well in both languages and themes', {
   await browser.route(LINK_REQUEST, (route) => route.fulfill({ status: 202, json: { message: 'Check your email to continue.' } }));
   const problems: string[] = [];
   for (const [language, theme] of LOOKS) {
-    const section = passwordSection(screen, language);
+    const section = details(screen, language);
     await saveLook(browser, language, theme);
     await app.open('/account');
     await expect(section.getByRole('button', TEXT[language].create)).toBeVisible({ timeout: 10_000 });
     problems.push(...await problemsAtBothSizes(browser, 'no password', language, theme, '/account'));
     await section.getByRole('button', TEXT[language].create).tap();
-    await expect(section.getByRole('status')).toContainText(TEXT[language].soon, { timeout: 10_000 });
+    await expect(linkSent(screen, language)).toBeVisible({ timeout: 10_000 });
     problems.push(...await problemsAtBothSizes(browser, 'link sent', language, theme, '/account'));
     if (language === 'ar') await browser.setViewport({ width: 1280, height: 900 });
-    await section.scrollIntoView();
+    await linkSent(screen, language).scrollIntoView();
     await app.screenshot(`first-password-${language}-${theme}`);
   }
   expect(problems).toEqual([]);

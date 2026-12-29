@@ -70,8 +70,8 @@ test('test-agent model calls are counted live apart from replayed steps, and zer
 test('service calls, image generations and their estimated cost come from the logs, and only allowlisted settings are shown', () => {
   const report = renderReport(facts({
     services: {
-      'scene-generation': { status: 'ok', model: 'gemini-3.1-flash-lite-image', api_key: 'sk-not-for-the-report' },
-      chatbot: { status: 'ok', model: 'gemini-3.5-flash', kb_size: 2035 },
+      'scene-generation': { status: 'ok', model: 'gemini-3.1-flash-lite-image', place_model: 'gemini-nano-banana-3', api_key: 'sk-not-for-the-report' },
+      chatbot: { status: 'ok', model: 'gemini-helium', kb_size: 2035 },
     },
     logs: {
       'scene-generation': [
@@ -79,16 +79,20 @@ test('service calls, image generations and their estimated cost come from the lo
         'INFO:     127.0.0.1:1 - "POST /customer-edit HTTP/1.1" 200 OK',
         'INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"',
         'INFO:     127.0.0.1:2 - "POST /marketing HTTP/1.1" 200 OK',
+        'INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent "HTTP/1.1 200 OK"',
+        'INFO:     127.0.0.1:3 - "POST /customer-edit HTTP/1.1" 200 OK',
       ].join('\n'),
       chatbot: 'INFO:     127.0.0.1:3 - "POST /chat HTTP/1.1" 200 OK\n',
     },
   }));
-  assert.match(report, /\| scene-generation \| POST \/customer-edit \| 1 \| 200: 1 \|/);
+  assert.match(report, /\| scene-generation \| POST \/customer-edit \| 2 \| 200: 2 \|/);
   assert.match(report, /\| chatbot \| POST \/chat \| 1 \| 200: 1 \|/);
-  assert.match(report, /Image generations: 2 provider calls in the scene service's log\./);
-  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 2 \| about 0\.034 USD at 0\.017 USD per 1K image \(ADR 0026\) \|/);
-  assert.match(report, /\| scene-generation \| model: gemini-3\.1-flash-lite-image \|/);
-  assert.match(report, /\| chatbot \| model: gemini-3\.5-flash, kb_size: 2035 \|/);
+  assert.match(report, /Image generations: 3 provider calls in the scene service's log\./);
+  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 2 \| about 0\.067 USD at 0\.0336 USD per 1K image \(ADR 0026\) \|/);
+  // A product in a customer's room is drawn by a model of its own, which costs more.
+  assert.match(report, /\| gemini-nano-banana-3 \| 1 \| 200: 1 \| about 0\.060 USD at 0\.06 USD per 1K image \(ADR 0026\) \|/);
+  assert.match(report, /\| scene-generation \| model: gemini-3\.1-flash-lite-image, place_model: gemini-nano-banana-3 \|/);
+  assert.match(report, /\| chatbot \| model: gemini-helium, kb_size: 2035 \|/);
   assert.doesNotMatch(report, /api_key|sk-not-for-the-report/);
 });
 
@@ -123,7 +127,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
     base: { builtAt: '2026-12-09T13:41:38.205Z', commit: '929978cd', photoFiles: 219, galleryImages: 214, heldOut: ['صندوق 1/scene-souq-logo.png'] },
     inputs: {
       heldOut: [{ file: '.e2e/live-inputs/held-out-0.png', product: 'صندوق 1', source: 'صندوق 1/scene-souq-logo.png' }],
-      scenes: { customerEdit: { file: '.e2e/live-inputs/customer-edit.jpg', source: 'box-shell-flowers.jpg' } },
+      scenes: { customerPlace: { file: '.e2e/live-inputs/living-room.jpg', source: 'living-room.jpg' } },
     },
     notes: [{ test: 'leave mid-generation', serviceAnswered: true, sceneRowKept: true }],
     notRunReason: 'scene-generation did not come up',
@@ -131,7 +135,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
   assert.match(report, /Commit: `929978cd3d86` with uncommitted changes/);
   assert.match(report, /219 owner photos, 214 indexed gallery images, 1 held out of the index/);
   assert.match(report, /\| صندوق 1 \| صندوق 1\/scene-souq-logo\.png \|/);
-  assert.match(report, /\| customerEdit \| box-shell-flowers\.jpg \|/);
+  assert.match(report, /\| customerPlace \| living-room\.jpg \|/);
   assert.match(report, /\| leave mid-generation \| serviceAnswered: true, sceneRowKept: true \|/);
   assert.match(report, /\*\*The tests did not run\*\*: scene-generation did not come up\. Every case is unverified\./);
 });
@@ -190,8 +194,13 @@ test('a generation by a model with no price on record is counted but not priced'
     provider('gemini-9-image', '200 OK'),
   ].join('\n') } }));
   assert.match(report, /Image generations: 3 provider calls in the scene service's log\./);
-  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 1, 429: 1 \| about 0\.017 USD at 0\.017 USD per 1K image \(ADR 0026\) \|/);
+  assert.match(report, /\| gemini-3\.1-flash-lite-image \| 2 \| 200: 1, 429: 1 \| about 0\.034 USD at 0\.0336 USD per 1K image \(ADR 0026\) \|/);
   assert.match(report, /\| gemini-9-image \| 1 \| 200: 1 \| no price on record \|/);
+});
+
+test('a successful wish with no provider log is flagged in the generation count', () => {
+  const report = renderReport(facts({ logs: { 'scene-generation': 'INFO: 127.0.0.1:1 - "POST /product-wish HTTP/1.1" 200 OK' } }));
+  assert.match(report, /1 generation the scene service answered has no provider call/);
 });
 
 test('generation requests the service answered without a logged provider call are flagged as missing from the count', () => {
@@ -311,7 +320,7 @@ test('scene generations are totalled across rounds, and a round with no saved lo
   assert.match(report, /\| round-d \| 1 \| 1 \|/);
   assert.doesNotMatch(report, /\| round-b \|/);
   assert.match(report, /\| round-e \| 2 \| 1 \|/);
-  assert.match(report, /All saved rounds: 4 generations answered of 5 provider calls, about 0\.051 USD/);
+  assert.match(report, /All saved rounds: 4 generations answered of 5 provider calls, about 0\.101 USD/);
   assert.match(report, /No price on record for gemini-9-image, so their cost is not in that sum\./);
   assert.match(report, /No scene log was saved for round-c/);
 });

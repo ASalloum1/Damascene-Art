@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\Concerns\SendsRequestsFromProcesses;
@@ -129,6 +130,80 @@ class SceneOnSqliteTest extends TestCase
         $this->assertSame($status, $this->answerOf($picture)['status']);
         $this->assertSame(0, $scene['saved']());
         $this->assertSame([], $this->pictures(), 'A picture that nobody can open stayed on the disk.');
+        if ($who === 'customer' && $ending === 'signs out') {
+            $remaining = $this->answerOf($this->request('GET', '/api/customers/scene/customer-edits', $this->sessionOf($scene['user']), $service));
+            $this->assertSame($remaining['body']['allowance']['daily_limit'], $remaining['body']['allowance']['remaining']);
+        }
+    }
+
+    /** A real HTTP client goes away after upload, before the service has answered. */
+    public function test_a_closed_tab_finds_the_picture_among_its_latest_and_spends_one(): void
+    {
+        $scene = $this->sceneOf('customer');
+        $service = $this->sceneService();
+        $env = $this->serverEnvironment($service);
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $address = stream_socket_get_name($socket, false);
+        fclose($socket);
+        $port = explode(':', $address)[1];
+        // The CLI server needs the storage override in $_ENV so that it and the second process see the same disk.
+        file_put_contents($this->folder.'/test.ini', "variables_order=EGPCS\n");
+        $server = new Process(['node', 'tools/dev/serve-backend.mjs', '--port='.$port], base_path('..'), $env + [
+            'PHP_INI_SCAN_DIR' => PATH_SEPARATOR.$this->folder,
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $this->folder.'/store.sqlite',
+            'DB_URL' => '', 'PHP_CLI_SERVER_WORKERS' => '1',
+        ]);
+        $server->start();
+        try {
+            $until = microtime(true) + 10;
+            while (! ($tab = @stream_socket_client('tcp://'.$address))) {
+                $this->assertTrue($server->isRunning() && microtime(true) < $until, 'The HTTP server did not start.');
+                usleep(50000);
+            }
+            [$cookies, $token] = $scene['session'];
+            $cookie = http_build_query($cookies, '', '; ', PHP_QUERY_RFC3986);
+            $body = "--test\r\nContent-Disposition: form-data; name=\"source_type\"\r\n\r\nupload\r\n"
+                ."--test\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\nA courtyard\r\n"
+                ."--test\r\nContent-Disposition: form-data; name=\"image\"; filename=\"box.png\"\r\nContent-Type: image/png\r\n\r\n"
+                .base64_decode(self::PNG_BASE64)."\r\n--test--\r\n";
+            fwrite($tab, "POST {$scene['path']} HTTP/1.1\r\nHost: localhost\r\nOrigin: http://localhost\r\nAccept: application/json\r\n"
+                ."Cookie: $cookie\r\nX-XSRF-TOKEN: $token\r\nContent-Type: multipart/form-data; boundary=test\r\nContent-Length: ".strlen($body)."\r\n\r\n".$body);
+            $read = [$service['pipes'][1], $tab];
+            $none = null;
+            $this->assertSame(1, stream_select($read, $none, $none, 10));
+            $this->assertSame("asked\n", fgets(reset($read)));
+            fclose($tab);
+            fwrite($service['pipes'][0], "answer\n");
+            $until = microtime(true) + 5;
+            while (! $scene['saved']() && microtime(true) < $until) {
+                usleep(50000);
+            }
+            $this->assertSame(1, $scene['saved']());
+            $recent = $this->answerOf($this->request('GET', '/api/customers/scene/customer-edits', $scene['session'], $service));
+            $this->assertSame(200, $recent['status']);
+            $this->assertSame(['A courtyard'], array_column($recent['body']['edits'], 'prompt'));
+            $this->assertSame(self::PNG_BASE64, base64_encode(file_get_contents($this->pictures()[0])));
+            $day = $recent['body']['allowance'];
+            $this->assertSame($day['daily_limit'] - 1, $day['remaining']);
+        } finally {
+            $server->stop();
+        }
+    }
+
+    public function test_a_duplicate_at_the_last_place_cannot_release_another_pictures_place(): void
+    {
+        $scene = $this->sceneOf('customer');
+        $service = $this->sceneService();
+        $one = ['SCENE_CUSTOMER_EDIT_PER_DAY' => '1'];
+        $first = $this->press($scene, $service, $one);
+        $this->assertSame("asked\n", fgets($service['pipes'][1]));
+        $this->assertSame(409, $this->answerOf($this->press($scene, $service, $one))['status']);
+        $scene['data']['prompt'] = 'another';
+        $this->assertSame(429, $this->answerOf($this->press($scene, $service, $one))['status']);
+        fwrite($service['pipes'][0], "answer\n");
+        $this->assertSame(200, $this->answerOf($first)['status']);
+        $this->assertSame(429, $this->answerOf($this->press($scene, $service, $one))['status']);
+        $this->assertSame(1, $scene['saved']());
     }
 
     /** A double press, or a second tab: the picture that is on its way is not paid for twice. */
@@ -265,14 +340,19 @@ class SceneOnSqliteTest extends TestCase
     /** Sent from a server process of its own, with the caches of the real server. */
     private function request(string $method, string $path, array $session, array $service, array $data = [], array $files = [], array $env = []): array
     {
-        [$process, $pipes] = $this->processes[] = $this->requestFromAnotherProcess($this->folder.'/store.sqlite', $path, $data, $session[0], $session[1], $env + [
-            'SCENE_SERVICE_URL' => $service['address'], 'SCENE_SERVICE_API_KEY' => 'test-scene-key', 'SCENE_SERVICE_TIMEOUT' => '30',
-            'DB_BUSY_TIMEOUT' => (string) self::BUSY_TIMEOUT, 'CACHE_STORE' => 'database', 'CACHE_FILE_PATH' => $this->folder.'/cache',
-            'LARAVEL_STORAGE_PATH' => $this->folder.'/storage', 'BROADCAST_CONNECTION' => 'null', 'APP_KEY' => (string) config('app.key'),
-        ], $files, $method);
+        [$process, $pipes] = $this->processes[] = $this->requestFromAnotherProcess($this->folder.'/store.sqlite', $path, $data, $session[0], $session[1], $env + $this->serverEnvironment($service), $files, $method);
         fwrite($pipes[0], "go\n");
 
         return [$process, $pipes];
+    }
+
+    private function serverEnvironment(array $service): array
+    {
+        return [
+            'SCENE_SERVICE_URL' => $service['address'], 'SCENE_SERVICE_API_KEY' => 'test-scene-key', 'SCENE_SERVICE_TIMEOUT' => '30',
+            'DB_BUSY_TIMEOUT' => (string) self::BUSY_TIMEOUT, 'CACHE_STORE' => 'database', 'CACHE_FILE_PATH' => $this->folder.'/cache',
+            'LARAVEL_STORAGE_PATH' => $this->folder.'/storage', 'BROADCAST_CONNECTION' => 'null', 'APP_KEY' => (string) config('app.key'),
+        ];
     }
 
     /** @return array{status: int, body: array<string, mixed>|null} */

@@ -329,6 +329,17 @@ class SceneProxyTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_an_outage_has_one_neutral_answer_and_spends_nothing(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        Http::fake(['*' => Http::response(['detail' => 'generation unavailable'], 502)]);
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload(), ['Accept' => 'application/json'])
+            ->assertServiceUnavailable()->assertExactJson(['error_code' => 'scene.down', 'message' => 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.']);
+        Http::assertSentCount(1);
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 30);
+    }
+
     public function test_upstream_model_error_returns_503(): void
     {
         [$user] = $this->createCustomer();
@@ -481,22 +492,25 @@ class SceneProxyTest extends TestCase
 
         $response = $this->getJson('/api/customers/scene/customer-edits')->assertOk();
 
-        $this->assertSame(['edits'], array_keys($response->json()));
+        $this->assertSame(['edits', 'allowance'], array_keys($response->json()));
         $this->assertSame([
             [
                 'id' => $scenes[3]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/رابع.jpg'),
                 'prompt' => 'مشهد رابع',
+                'product_id' => null,
             ],
             [
                 'id' => $scenes[2]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثالث.jpg'),
                 'prompt' => 'مشهد ثالث',
+                'product_id' => null,
             ],
             [
                 'id' => $scenes[1]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثان.jpg'),
                 'prompt' => 'مشهد ثان',
+                'product_id' => null,
             ],
         ], $response->json('edits'));
         // Three is a display limit: the oldest edit stays saved (it may back a custom order).

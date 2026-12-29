@@ -6,8 +6,8 @@ const PLAIN = `data:image/svg+xml,${encodeURIComponent(
 
 export async function showPlainPictures(browser) {
   const changed = await browser.evaluate(async (plain: string) => {
-    const pictures = [...document.querySelectorAll<HTMLImageElement>('main article img')];
-    pictures.forEach((picture) => { picture.src = plain; });
+    const pictures = [...document.querySelectorAll<HTMLImageElement>('main .card-item img')];
+    pictures.forEach((picture) => { picture.srcset = ''; picture.src = plain; });
     await Promise.all(pictures.map((picture) => picture.decode()));
     return pictures.length;
   }, PLAIN);

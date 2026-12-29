@@ -16,15 +16,16 @@ async function statusOf(browser, url: string, method = 'GET', body?: Record<stri
   }, [url, method, body ?? null]);
 }
 
-test('a guest and a branch manager cannot reach the customer scene editor', { tags: ['case:permissions'] }, async (fixtures) => {
+test('a guest and a branch manager cannot make a picture on the room page', { tags: ['case:permissions'] }, async (fixtures) => {
   const { app, browser, screen } = fixtures;
   const main = screen.getByRole('main');
   await app.open('/');
   expect(await statusOf(browser, '/api/customers/scene/themes')).toBe(401);
   expect(await statusOf(browser, '/api/staff/scene/themes')).toBe(401);
   await app.open('/scene-editor');
-  await expect(main.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toHaveCount(0);
+  // The page says what it makes and why it needs an account; the button that makes a picture is not there.
+  await expect(main.getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'اصنع الصورة')).toHaveCount(0);
 
   await staffLogin(fixtures, 'manager', '/store/staff/login');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
@@ -36,13 +37,14 @@ test('a guest and a branch manager cannot reach the customer scene editor', { ta
   ));
   expect(await statusOf(browser, '/api/staff/scene/marketing', 'POST', { product_id: String(product), theme_id: 'old_damascus_wall' })).toBe(403);
   await app.open('/scene-editor');
-  await expect(main.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toHaveCount(0);
+  // The page says what it makes and why it needs an account; the button that makes a picture is not there.
+  await expect(main.getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'اصنع الصورة')).toHaveCount(0);
 });
 
-test('a customer session opens the scene editor but not staff scene generation', { session: 'customer', tags: ['case:permissions'] }, async ({ app, browser, screen }) => {
+test('a customer session opens the room page but not staff scene generation', { session: 'customer', tags: ['case:permissions'] }, async ({ app, browser, screen }) => {
   await app.open('/scene-editor');
-  await expect(screen.getByRole('main').getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('main').getByRole('button', 'اصنع الصورة')).toBeVisible({ timeout: 10_000 });
   expect(await statusOf(browser, '/api/customers/scene/themes')).toBe(200);
   expect(await statusOf(browser, '/api/staff/scene/themes')).toBe(401);
   expect(await statusOf(browser, '/api/staff/scene/marketing', 'POST', { theme_id: 'old_damascus_wall' })).toBe(401);

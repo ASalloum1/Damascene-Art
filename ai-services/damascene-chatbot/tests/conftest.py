@@ -5,6 +5,8 @@ service takes its encoder, vector store client and OpenAI-compatible client
 as constructor arguments, and the tests hand it these stand-ins.
 """
 
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -80,6 +82,15 @@ class FakeChunk:
         self.choices = [type("Choice", (), {"delta": delta})()]
 
 
+class FakeToolChunk(FakeChunk):
+    """A piece of a call, with the name on the first piece only."""
+
+    def __init__(self, name, arguments, **fields):
+        super().__init__(None)
+        function = type("Function", (), {"name": name, "arguments": arguments})()
+        self.choices[0].delta.tool_calls = [type("ToolCall", (), {**fields, "function": function})()]
+
+
 class FakeCompletions:
     def __init__(self, owner):
         self.owner = owner
@@ -88,18 +99,32 @@ class FakeCompletions:
         self.owner.calls.append(kwargs)
         if self.owner.error is not None:
             raise self.owner.error
+        if self.owner.chunks is not None:
+            return iter(self.owner.chunks)
+        if self.owner.tool_call is not None:
+            name, arguments = self.owner.tool_call
+            text = arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)
+            return iter([FakeToolChunk(name, text[:7], index=0), FakeToolChunk(None, text[7:], index=0)])
         return iter([FakeChunk(part) for part in self.owner.reply_parts])
 
 
 class FakeLLMClient:
     """Duck-types openai.OpenAI().chat.completions.create(stream=True)."""
 
-    def __init__(self, reply_parts=("أهلاً ", "بكم"), error=None):
+    def __init__(self, reply_parts=("أهلاً ", "بكم"), error=None, tool_call=None, chunks=None):
+        self.chunks = chunks
         self.reply_parts = list(reply_parts)
+        self.tool_call = tool_call
         self.error = error
         self.calls = []
+        # The limits that each caller asked for, as `with_options` got them.
+        self.limits = []
         self.chat = type("Chat", (), {})()
         self.chat.completions = FakeCompletions(self)
+
+    def with_options(self, **limits):
+        self.limits.append(limits)
+        return self
 
     @property
     def last_messages(self):

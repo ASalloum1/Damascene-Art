@@ -1,0 +1,37 @@
+/* The country of an address: the closed field looks like the other fields, the open list like the other menus. */
+.country { position: relative; display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 3.5rem; padding: 8px 16px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--edge); line-height: 1.4; text-align: start; }
+.country[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--bad); }
+.country > span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.country > svg { flex: none; transition: transform 180ms var(--ease-out); }
+.country[aria-expanded='true'] > svg { transform: rotate(180deg); }
+/* The edge keeps a white flag in sight. */
+.flag { flex: none; inline-size: 30px; block-size: 20px; border-radius: 2px; object-fit: cover; outline: 1px solid oklch(0.245 0.055 14 / 0.3); outline-offset: -1px; }
+
+.country-place { z-index: 40; }
+.country-list { display: flex; flex-direction: column; inline-size: max(var(--anchor-width), 300px); max-inline-size: var(--available-width); max-block-size: clamp(160px, var(--room), 440px); border-radius: 14px; background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -16px oklch(0.15 0.04 20 / 0.55); transform-origin: var(--transform-origin); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+.country-list[data-starting-style], .country-list[data-ending-style] { opacity: 0; transform: translateY(-6px); }
+.country-list[data-ending-style] { transition-duration: 120ms; }
+.country-list:focus { outline: none; }
+.country-find { position: relative; flex: none; display: flex; align-items: center; margin: 10px 10px 0; }
+.country-find svg { position: absolute; inset-inline-start: 14px; pointer-events: none; }
+.country-find input { inline-size: 100%; min-block-size: 52px; padding: 0 16px; padding-inline-start: 48px; border: 0; border-radius: 9px; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--edge); font-size: 1.0625rem; font-weight: 600; }
+.country-find input::placeholder { color: var(--soft); opacity: 1; font-weight: 500; }
+.country-find input:focus-visible { outline: none; box-shadow: inset 0 0 0 2.5px var(--ink); }
+.country-none { padding: 18px 20px; font-size: 1.0625rem; font-weight: 600; line-height: 1.6; }
+.country-list [role='listbox'] { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; margin-block-start: 8px; padding: 0 8px 8px; scroll-padding-block: 8px; }
+.country-list [role='option'] { display: grid; grid-template-columns: auto minmax(0, 1fr) 22px; align-items: center; gap: 12px; min-block-size: 50px; padding: 8px 12px; border-radius: 9px; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; cursor: pointer; }
+.country-list [role='option'] > span:not(.flag) { overflow-wrap: anywhere; }
+.country-list [role='option'][data-highlighted] { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+.country-list [role='option'][aria-selected='true'] { font-weight: 750; }
+.country-list [role='option'] svg { display: block; } /* on one line with the name */
+
+/* On a phone it is a page of its own, with the search on top of what the keyboard leaves free. */
+.country-place[data-page] {
+  & { position: fixed !important; inset: 0 auto auto 0 !important; inline-size: 100%; transform: translateY(var(--free-top, 0px)) !important; }
+  .country-list { inline-size: 100%; max-inline-size: none; block-size: var(--free-height, 100dvh); max-block-size: none; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); border-radius: 0; box-shadow: none; }
+  .country-list > header { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 0; font-size: 1.25rem; }
+  .country-find { margin-inline: 16px; }
+  .country-list [role='option'] { min-block-size: 54px; }
+}
+@media (prefers-reduced-motion: reduce) { .country > svg, .country-list { transition: none; } }
+@media (forced-colors: active) { .country, .country-find input { border: 1px solid; } .country-list { border: 1px solid; } .country-list [role='option'][data-highlighted] { outline: 2px solid Highlight; outline-offset: -2px; } }

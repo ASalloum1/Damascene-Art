@@ -17,7 +17,7 @@ test('the Google button stands apart from the sign-in form on an Arabic computer
   await app.open('/login');
   await expect(screen.getByRole('main').getByRole('button', 'الدخول عبر Google')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'On the white half of an Arabic card, a wide solid gold button تسجيل الدخول is followed by the small word أو between two thin lines, and then by a white button with a thin outline that is as wide as the gold one. The white button shows the Google G in its four colours, red, yellow, green and blue, to the right of the clearly readable dark words الدخول عبر Google. The three small lines with links come after it, and nothing overlaps.',
+    'An Arabic sign-in page. A wide dark filled button تسجيل الدخول is followed by the small word أو between two thin lines, and then by a white button with a thin outline that is as wide as the dark one. The white button shows the Google G in its four colours, red, yellow, green and blue, to the right of the clearly readable dark words الدخول عبر Google. Nothing overlaps the two buttons.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -34,26 +34,36 @@ test('the Google button reads easily after the register form on a dark English p
       ?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
   await agent.assert(
-    'On a dark navy page in English, a wide solid gold button is followed by the small word or between two thin lines, and then by an outlined button of the same width that reads Continue with Google in clearly readable light text. Its Google G has its four colours, red, yellow, green and blue, on a small white shape, so that it does not sink into the dark button. Nothing covers either button.',
+    'A phone page in English on a very dark reddish-brown background. A light filled button "Next: Password" is followed by the small word "or" between two thin lines, and then by a white button of the same width that reads "Continue with Google" in clearly readable dark text. Its Google G has its four colours, red, yellow, green and blue. Nothing covers either button.',
     { vision: 'only', timeout: 120_000 },
   );
 });
 
-test('the sign-up form shows where Arabic names, an email, a phone and a shown password start', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
+test('what is typed into the sign-up form stands where it belongs', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 1000 });
   await app.open('/register');
   const main = screen.getByRole('main');
   await main.getByLabel('الاسم الأول').fill('هدى');
+  await main.getByLabel('اسم العائلة').fill('حداد');
   await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
   await main.getByLabel('رقم الهاتف').fill('0987654321');
+  await agent.assert(
+    'An Arabic sign-up form with four fields: two names, an email and a phone, and none about a delivery address. Every label stands at the right edge above its field. In the two name fields هدى and حداد stand at the right end. The email huda@example.com and the phone 0987654321 each start at the left end of their field. Nothing overlaps.',
+    { vision: 'only', timeout: 120_000 },
+  );
+
+  await main.getByRole('button', 'التالي: كلمة المرور').tap();
   await main.getByLabel('كلمة المرور', { exact: true }).fill('Shown-389');
   await main.getByLabel('تأكيد كلمة المرور').fill('Shown-389');
-  // Both shown, so the runner paints neither field black. A pressed eye changes its name.
-  await main.getByRole('button', 'إظهار كلمة المرور').first().tap();
-  await main.getByRole('button', 'إظهار كلمة المرور').tap();
-  await expect(main.getByRole('button', 'إظهار كلمة المرور')).toHaveCount(0);
+  // Both shown, so the runner paints neither field black.
+  const eyes = main.getByRole('button', 'أظهر كلمة المرور');
+  await expect(eyes).toHaveCount(2);
+  for (const eye of [eyes.first(), eyes.last()]) {
+    await eye.tap();
+    await expect(eye).toHaveAttribute('aria-pressed', 'true');
+  }
   await agent.assert(
-    'On the white half of an Arabic card, a sign-up form has two groups, بياناتك and كلمة المرور, and none about a delivery address. Every label stands at the right edge above its field. In the first name field هدى stands at the right end, and the grey example in the family name field stands at the right end too. The email huda@example.com, the phone 0987654321 and Shown-389 in both password fields each start at the left end of their field. At the right end of each password field is a small crossed-out eye, which the text does not touch. Nothing overlaps.',
+    'An Arabic form with two password fields. Shown-389 stands in both of them and starts at the left end of its field. At the right end of each field is a small crossed-out eye, which the text does not touch. Every label stands at the right edge above its field, and nothing overlaps.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -67,7 +77,7 @@ test('a manager who picked Google sees where to sign in on a dark Arabic phone',
   await app.open(RETURN);
   await expect(screen.getByRole('main').getByRole('heading', 'هذا الحساب مخصّص لمدخل المدراء')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'A dark navy card in Arabic shows a large light heading, one short paragraph of light grey text that reads easily, then one wide solid gold button دخول المدراء with dark text, and below it one small underlined gold link. The button is clearly the main action. Nothing overlaps and no text is cut off.',
+    'A phone page in Arabic on a very dark reddish-brown background shows a large light heading, one short paragraph that reads easily, then one light filled button دخول المدراء with dark text, and below it one underlined link. The button is clearly the main action. Nothing covers these words and none of them is cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -81,7 +91,7 @@ test('a customer who has to type the password once sees which account it is for 
   await app.open(RETURN);
   await expect(screen.getByRole('main').getByLabel('Password')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'A white card in English shows a large dark heading, then a short paragraph in which the email address rana.haddad@mail.example.com stands out in bold and is not cut off. Below it are one field labelled Password, one wide solid gold button Sign in, and two small lines with underlined links. The words read easily and nothing overlaps.',
+    'A light phone page in English shows a large dark heading, then a short paragraph in which the email address rana.haddad@mail.example.com stands out in bold and is not cut off. Below it are the label Password, a solid black block with which the screenshot always covers the field, one dark filled button "Sign in", and two underlined links. All the words outside that block read easily and nothing overlaps them.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -93,15 +103,16 @@ test('a customer without a password sees that a link is on its way on an Arabic 
   await browser.route('**/api/customers/me', (route) => route.fulfill({ json: { data: { user: { ...me.data.user, has_password: false } } } }));
   await browser.route('**/api/customers/profile/password-link', (route) => route.fulfill({ status: 202, json: { message: 'Check your email to continue.' } }));
   await app.open('/account');
-  const section = screen.getByRole('main').getByRole('region', 'كلمة المرور');
+  const section = screen.getByRole('main').getByRole('region', 'بياناتك');
   await section.getByRole('button', 'إنشاء كلمة مرور').tap();
-  await expect(section.getByRole('status')).toContainText('customer1@example.com', { timeout: 10_000 });
-  // Below the sticky header, with the whole section in one screenshot.
+  await expect(section.getByRole('status').filter({ hasText: 'customer1@example.com' })).toBeVisible({ timeout: 10_000 });
+  // The whole part about the password in one screenshot.
   await browser.evaluate(() => {
-    document.getElementById('account-b-password')?.closest('section')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    [...document.querySelectorAll('main .hm-says')].find((part) => part.textContent?.includes('customer1@example.com') && part.querySelector('[role=status] strong'))
+      ?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
   await agent.assert(
-    'In a white card in Arabic, the heading كلمة المرور has a small key icon, with a short grey sentence under it on one or two lines, and then an outlined button إرسال رابط جديد. Below them a green message shows the email address customer1@example.com, which is not cut off, and a grey help text follows it. The texts read easily, and the button covers none of them.',
+    'A phone page in Arabic. A short sentence about signing in with Google is followed by a sentence that shows the email address customer1@example.com in bold, whole and not cut off, then by a sentence of help, and then by an outlined button إرسال رابط جديد. These words read easily, none of them pale or faint, and the button covers none of them.',
     { vision: 'only', timeout: 120_000 },
   );
 });

@@ -162,7 +162,7 @@ class PortalSqliteConcurrencyTest extends TestCase
             $this->finishWriter($process, $pipes);
         }
         $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
-        $response->assertOk()->assertExactJson(['edits' => []])->assertHeader('X-RateLimit-Remaining', '29')
+        $response->assertOk()->assertJsonPath('edits', [])->assertHeader('X-RateLimit-Remaining', '29')
             ->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
         $this->assertCount(2, $response->headers->getCookies());
         $this->assertDatabaseHas('sessions', ['last_activity' => now()->timestamp, 'expires_at' => now()->addDays(30)]);

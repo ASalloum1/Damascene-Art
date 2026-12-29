@@ -3,8 +3,10 @@ import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { apiAnswer, signInAs } from './support/account.ts';
+import { apiAnswer } from './support/account.ts';
+import { fromAccount, readIn } from './support/header.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
+import { orderTitle, ratingTag, ratingWindow, receipt, signInAtOrder } from './support/orders.ts';
 import { toast } from './support/toast.ts';
 
 // #382: what a customer does with the emails about an order. E2EReturnWindowSeeder.php gives
@@ -14,10 +16,10 @@ import { toast } from './support/toast.ts';
 // A function, because `e2e list` loads this file outside a run, where credentials cannot be read.
 const customer = () => credentials.user('returnWindow').username;
 const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك رقم ';
+const INVOICE_BUTTON = 'أرسل الفاتورة إلى بريدي';
 // The stack runs with the store's own limit.
 const RESENDS_PER_DAY = Number(readFileSync(new URL('../../../backend/config/mail.php', import.meta.url), 'utf8')
   .match(/'invoice_resends_per_day' => (\d+),/)![1]);
-const RATING_WINDOW = { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' };
 
 /** Both delivered orders, the older first: the number in each rating request and its button's link. */
 function ratingRequests() {
@@ -31,77 +33,79 @@ function ratingRequests() {
 
 const invoicesOf = (number: string) => capturedEmails().filter((email) => email.subject === `فاتورة طلبك ${number}`).length;
 
-/** Every language and theme at both widths, on the page that is open. */
+/** The rating window in every language and theme at both widths, on the page that is open. */
 async function lookEverywhere(browser: Browser, screen: Screen, state: string, path: string) {
   const problems: string[] = [];
   for (const [language, theme] of LOOKS) {
     await saveLook(browser, language, theme);
     await browser.reload();
-    await expect(screen.getByRole('complementary', RATING_WINDOW[language])).toBeVisible({ timeout: 10_000 });
+    await expect(ratingWindow(screen)).toBeVisible({ timeout: 10_000 });
     problems.push(...await problemsAtBothSizes(browser, state, language, theme, path));
   }
   await saveLook(browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 844 });
   await browser.reload();
-  expect(problems.join('\n')).toBe('');
+  expect.soft(problems.join('\n')).toBe('');
 }
 
 test('the button of a rating request opens the rating of that order, signed out and not the latest', { timeout: 180_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const ratingWindow = screen.getByRole('complementary', RATING_WINDOW.ar);
+  const rating = ratingWindow(screen);
   await app.open('/');
   const [older, latest] = ratingRequests();
   const orderPage = new URL(older.link).pathname;
 
-  // Signed out, and the phone reloads the sign-in page while the customer looks for the password.
-  await browser.goto(older.link);
-  await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await browser.reload();
-  await signInAs(screen, 'returnWindow');
-  await expect(main.getByRole('heading', `الطلب ${older.number}`)).toBeVisible({ timeout: 10_000 });
-  await expect(ratingWindow).toContainText(older.number);
-  await expect(ratingWindow.getByRole('radio', /^4 نجوم/)).toBeVisible();
+  await signInAtOrder(browser, screen, older.link, 'returnWindow');
+  await expect.soft(rating).toContainText(older.number, { timeout: 10_000 });
+  await expect.soft(browser).toHaveURL(new RegExp(`${orderPage}\\?rate=store$`));
 
   // Still that order after a reload, in every look.
   await lookEverywhere(browser, screen, 'rating asked for', orderPage);
-  await expect(ratingWindow).toContainText(older.number);
+  await expect.soft(rating).toContainText(older.number);
 
-  await ratingWindow.getByRole('radio', /^4 نجوم/).tap();
-  await ratingWindow.getByRole('button', 'إرسال').tap();
-  await expect(ratingWindow.getByText('شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.')).toBeVisible({ timeout: 10_000 });
-  await ratingWindow.getByRole('button', 'إغلاق').tap();
-  await expect(ratingWindow).toHaveCount(0);
-  await expect(browser).toHaveURL(orderPage);
+  // The star a finger meets lies over the control itself.
+  await browser.locator('dialog label').filter({ hasText: /^4 نجوم/ }).tap();
+  await rating.getByRole('button', 'إرسال').tap();
+  await expect.soft(rating.getByText('شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.')).toBeVisible({ timeout: 10_000 });
+  await rating.getByRole('button', 'إغلاق', { exact: true }).last().tap();
+  await expect.soft(rating).toHaveCount(0);
+  await expect.soft(browser).toHaveURL(orderPage);
+  // The order's page now shows the rating instead of the button that asks for one.
+  await expect.soft(orderTitle(screen, 'وصلك طلبك')).toBeVisible();
+  await expect.soft(receipt(screen)).toContainText(older.number);
+  await expect.soft(main.getByRole('img', '4 من 5')).toBeVisible();
+  await expect.soft(main.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
+  await expect.soft(main.getByRole('button', 'قيّم تعاملك مع المتجر')).toHaveCount(0);
 
-  // Closed stays closed: on the next page, on Back, and the other order does not ask in its place.
-  await main.getByRole('button', 'العودة إلى الطلبات').tap();
-  await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('تقييمك للمتجر')).toBeVisible();
-  await expect(ratingWindow).toHaveCount(0);
+  // Closed stays closed: on another page, where the other order does not ask in its place, and on Back.
+  await fromAccount(screen, 'حسابي');
+  await expect(main.getByRole('navigation', 'أقسام حسابك')).toBeVisible({ timeout: 10_000 });
+  await expect.soft(ratingTag(screen)).toHaveCount(0);
   await browser.back();
-  await expect(main.getByRole('heading', `الطلب ${older.number}`)).toBeVisible({ timeout: 10_000 });
-  await expect(ratingWindow).toHaveCount(0);
+  await expect.soft(orderTitle(screen, 'وصلك طلبك')).toBeVisible({ timeout: 10_000 });
+  await expect.soft(rating).toHaveCount(0);
 
   // The same email again: the order is rated, so its rating shows.
   await browser.goto(older.link);
-  await expect(ratingWindow.getByRole('img', '4 من 5 نجوم')).toBeVisible({ timeout: 10_000 });
-  await expect(ratingWindow).toContainText(older.number);
-  await expect(ratingWindow.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
-  await expect(ratingWindow.getByRole('radio')).toHaveCount(0);
+  await expect.soft(rating).toContainText(`تقييمك للمتجر في طلب \u2066${older.number}\u2069`, { timeout: 10_000 });
+  await expect.soft(rating.getByText('4 نجوم، جيد جداً')).toBeVisible();
+  await expect.soft(rating.getByText('بانتظار المراجعة', { exact: true })).toBeVisible();
+  await expect.soft(rating.getByRole('radio')).toHaveCount(0);
   await lookEverywhere(browser, screen, 'rating already given', orderPage);
-  await ratingWindow.getByRole('button', 'إغلاق').last().tap();
-  await expect(ratingWindow).toHaveCount(0);
+  await rating.getByRole('button', 'إغلاق', { exact: true }).last().tap();
+  await expect.soft(rating).toHaveCount(0);
 
-  // «ليس الآن» on the other request also holds after a reload, though the site would ask about it.
+  // «ليس الآن» on the other request also holds on the next visit, where the site would ask about it by itself.
   await browser.goto(latest.link);
-  await expect(ratingWindow).toContainText(latest.number, { timeout: 10_000 });
-  await ratingWindow.getByRole('button', 'ليس الآن').last().tap();
-  await expect(ratingWindow).toHaveCount(0);
+  await expect.soft(rating).toContainText(latest.number, { timeout: 10_000 });
+  await rating.getByRole('button', 'ليس الآن').tap();
+  await expect.soft(rating).toHaveCount(0);
   const pending = browser.waitForResponse('**/api/customers/store-feedback/pending');
-  await browser.reload();
-  await pending;
-  await expect(main.getByRole('heading', `الطلب ${latest.number}`)).toBeVisible({ timeout: 10_000 });
-  await expect(ratingWindow).toHaveCount(0);
+  await app.open('/account');
+  expect.soft((await (await pending).json<{ data: { order: { order_number: string } } }>()).data.order.order_number).toBe(latest.number);
+  await fromAccount(screen, 'المفضلة');
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('المفضلة', { timeout: 10_000 });
+  await expect.soft(ratingTag(screen)).toHaveCount(0);
 
   // An order that no longer counts as received explains itself. The status is a stand-in: staff
   // corrected the delivery after the email left.
@@ -109,40 +113,35 @@ test('the button of a rating request opens the rating of that order, signed out 
   answer.data.order.status = 'processing';
   await browser.route(/\/api\/customers\/orders\/\d+$/, (route) => route.fulfill({ status: 200, json: answer }));
   await browser.goto(latest.link);
-  await expect(ratingWindow).toContainText('يمكنك تقييم المتجر بعد استلام الطلب', { timeout: 10_000 });
-  await expect(ratingWindow.getByRole('radio')).toHaveCount(0);
+  await expect.soft(rating).toContainText('يمكنك تقييم المتجر بعد استلام الطلب', { timeout: 10_000 });
+  await expect.soft(rating.getByRole('radio')).toHaveCount(0);
   await lookEverywhere(browser, screen, 'rating not open', new URL(latest.link).pathname);
 });
 
 test('a rating link of another customer opens nothing of the order', async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
   await app.open('/');
   const [older] = ratingRequests();
-  await browser.goto(older.link);
-  await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await signInAs(screen, 'customer');
-  await expect(main.getByText('لم نجد هذا الطلب', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect(main).not.toContainText(older.number);
-  await expect(screen.getByRole('complementary', RATING_WINDOW.ar)).toHaveCount(0);
+  await signInAtOrder(browser, screen, older.link, 'customer');
+  await expect.soft(orderTitle(screen, 'لم نجد هذا الطلب')).toBeVisible({ timeout: 10_000 });
+  await expect.soft(screen.getByRole('main')).not.toContainText(older.number);
+  await expect.soft(screen.getByRole('dialog')).toHaveCount(0);
 });
 
 test('a customer asks for the invoice of an order again, as often as a day allows', { timeout: 120_000 }, async ({ app, browser, screen }) => {
   const RESEND = '**/api/customers/orders/*/invoice';
   const main = screen.getByRole('main');
-  const again = main.getByRole('button', 'إعادة إرسال الفاتورة');
-  const onItsWay = toast(screen, `فاتورة طلبك في طريقها إلى بريدك الإلكتروني ${customer()}`);
+  const again = main.getByRole('button', INVOICE_BUTTON);
+  const onItsWay = toast(screen, `فاتورة طلبك في طريقها إلى بريدك الإلكتروني \u2066${customer()}\u2069`);
   await app.open('/');
   const { number, link } = ratingRequests()[1];
-  await browser.goto(link.split('?')[0]);
-  await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await signInAs(screen, 'returnWindow');
-  await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
+  await signInAtOrder(browser, screen, link.split('?')[0], 'returnWindow');
+  await expect.soft(receipt(screen)).toContainText(number, { timeout: 10_000 });
   expect(invoicesOf(number)).toBe(1); // checkout sent it
 
   for (let sent = 2; sent <= 1 + RESENDS_PER_DAY; sent += 1) {
     const [response] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
     expect(response.status).toBe(202);
-    await expect(onItsWay.last()).toBeVisible();
+    await expect.soft(onItsWay).toBeVisible();
     await waitForEmail({ to: customer(), subject: `فاتورة طلبك ${number}`, count: sent });
     expect(invoicesOf(number)).toBe(sent);
   }
@@ -150,37 +149,34 @@ test('a customer asks for the invoice of an order again, as often as a day allow
   const [refused] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
   expect(refused.status).toBe(429);
   const limit = toast(screen, 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. أعد المحاولة غداً.');
-  await expect(limit).toBeVisible();
+  await expect.soft(limit).toBeVisible();
   // Toasts only inform: the X is their only button.
-  await expect(limit.getByRole('button')).toHaveCount(1);
+  await expect.soft(limit.getByRole('button')).toHaveCount(1);
   expect(invoicesOf(number)).toBe(1 + RESENDS_PER_DAY);
 
   // English says the same, and an order cancelled while the page was open loses the button.
-  await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
-  await browser.reload();
-  const inEnglish = main.getByRole('button', 'Send invoice again');
+  await readIn(screen, 'en');
+  const inEnglish = main.getByRole('button', 'Email me the invoice');
   await inEnglish.tap();
-  await expect(toast(screen, 'You have reached today’s limit for sending the invoice of this order again. Try again tomorrow.')).toBeVisible({ timeout: 10_000 });
+  await expect.soft(toast(screen, 'You have reached today’s limit for sending the invoice of this order again. Try again tomorrow.')).toBeVisible({ timeout: 10_000 });
   await browser.route(RESEND, (route) => route.fulfill({ status: 409, json: { code: 'order_cancelled', message: 'Cancelled.' } }));
   await inEnglish.tap();
-  await expect(toast(screen, 'This order was cancelled, so its invoice is not sent.')).toBeVisible();
-  await expect(main.getByText('This order is cancelled')).toBeVisible();
-  await expect(inEnglish).toHaveCount(0);
+  await expect.soft(toast(screen, 'This order was cancelled, so its invoice is not sent.')).toBeVisible();
+  await expect.soft(orderTitle(screen, 'This order was cancelled')).toBeVisible();
+  await expect.soft(inEnglish).toHaveCount(0);
 });
 
-test('the order page offers the invoice again as one more of its own buttons', { tags: ['live-model'], timeout: 120_000 }, async ({ app, agent, browser, screen }) => {
-  const main = screen.getByRole('main');
+test('the paper of an order ends with a button that sends the invoice again', { tags: ['live-model'], timeout: 120_000 }, async ({ app, agent, browser, screen }) => {
   await app.open('/');
   const { number, link } = ratingRequests()[1];
   await browser.setViewport({ width: 390, height: 844 });
-  await browser.goto(link.split('?')[0]);
-  await signInAs(screen, 'returnWindow');
-  await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
-  // The rating window opens by itself over the page and is not what this test judges.
-  await screen.getByRole('complementary', RATING_WINDOW.ar).getByRole('button', 'ليس الآن').last().tap();
-  await expect(main.getByRole('button', 'إعادة إرسال الفاتورة')).toBeVisible();
+  await signInAtOrder(browser, screen, link.split('?')[0], 'returnWindow');
+  await expect(receipt(screen)).toContainText(number, { timeout: 10_000 });
+  const again = receipt(screen).getByRole('button', INVOICE_BUTTON);
+  await expect(again).toBeVisible();
+  await again.scrollIntoView();
   await agent.assert(
-    'In the first card, under the order number and its line of date, product count and price, one small outlined gold button reads إعادة إرسال الفاتورة. It lines up with the right edge of that text, has clear space above the order stages below it, and its label is not cut off.',
+    'On the light sheet of paper that lists the order, under the rows with the amounts, the last of which starts with المبلغ الكلي, stands one outlined button that reads أرسل الفاتورة إلى بريدي. The button lies completely inside the sheet, touches neither the last row of amounts above it nor the torn lower edge of the sheet, and its label is on one line and not cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 });

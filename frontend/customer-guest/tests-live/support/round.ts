@@ -11,7 +11,7 @@ export { ARABIC_INDIC_DIGITS } from '../../tests/support/digits.ts';
 
 type Inputs = {
   heldOut: { file: string; product: string; source: string }[];
-  scenes: Record<'customerEdit' | 'branchRequest', { file: string; source: string }>;
+  scenes: Record<'customerPlace' | 'branchRequest', { file: string; source: string }>;
 };
 
 export function inputs(): Inputs {

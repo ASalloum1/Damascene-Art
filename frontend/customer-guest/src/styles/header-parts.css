@@ -1,0 +1,27 @@
+/* The menu over the screen and its parts, and the bag of the cart. */
+.hd-bag { position: relative; display: inline-flex; }
+.find .hd-camera { position: absolute; inset-inline-end: 2px; inline-size: 48px; block-size: 48px; display: grid; place-items: center; border-radius: 24px; }
+.hd-sheet { position: fixed; inset: 0; margin: 0; inline-size: 100%; block-size: 100dvh; max-inline-size: none; max-block-size: none; border: 0; padding: 0; background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+  transition: transform 340ms var(--ease-drawer), clip-path 420ms var(--ease-drawer), overlay 420ms allow-discrete, display 420ms allow-discrete; }
+.hd-sheet:focus-visible { outline: none; }
+.hd-sheet::backdrop { background: oklch(0.15 0.03 25 / 0.55); }
+html:has(.hd-sheet[open]) { overflow: hidden; }
+.hd-sheet .find { flex: none; max-inline-size: none; }
+.hd-sheet .find input { min-block-size: 52px; border-radius: 26px; }
+.hd-part { display: grid; gap: 14px; }
+.hd-title { display: flex; align-items: center; gap: 16px; }
+.hd-title::before, .hd-title::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
+.hd-title h2 { max-inline-size: 80%; font: 600 1.0625rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); text-align: center; overflow-wrap: anywhere; }
+.hd-in-out, .hd-pair, .hd-settings, .hd-mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: 10px; }
+.hd-pair > button { grid-column: 1 / -1; }
+.hd-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
+.hd-kinds a { display: inline-flex; align-items: center; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; }
+.hd-out { display: inline-flex; align-items: center; justify-content: center; justify-self: center; gap: 10px; min-block-size: 48px; padding-inline: 18px; font-weight: 600; }
+.hd-settings .quiet, .hd-mine .quiet { inline-size: 100%; }
+@media (prefers-reduced-motion: reduce) { .hd-sheet { transition: none !important; } }
+/* What a page keeps in sight while one reads stops under the header, not behind it. `--stuck`: how much of the screen the header takes then. */
+@media (min-width: 901px) {
+  :root .piece-buy { inset-block-start: var(--stuck); }
+  :root :is(.bill, .mo-past h2) { inset-block-start: calc(var(--stuck) + 24px); }
+  :root .rd-answer > div { inset-block-start: calc(var(--stuck) + 48px); }
+}

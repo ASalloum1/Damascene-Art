@@ -1,0 +1,154 @@
+/* The custom order: short questions, each answered on a slab that is sunk into the wall. */
+.wr { display: grid; gap: clamp(18px, 2.2vw, 32px); }
+.wr h1:focus { outline: none; }
+.wr-first { display: grid; gap: 4px; padding: 4px var(--gutter) 0; }
+.wr-first h1 { font-size: clamp(2.375rem, 4.6vw, 4.5rem); padding-block-end: 0.14em; }
+.wr-first p { max-inline-size: 78ch; font-size: clamp(1.0625rem, 1.3vw, 1.25rem); }
+.wr-kinds { display: grid; grid-template-columns: 1fr 1fr; }
+.wr-kind { text-decoration: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; text-align: start; overflow: clip; position: relative; }
+.wr-kind-one, .wr-kind-many { display: grid; min-block-size: 0; block-size: clamp(180px, calc(100svh - 36rem), 600px); }
+.wr-kind .relief { aspect-ratio: auto; }
+.wr-kind-one .relief { inline-size: 100%; }
+.wr-kind-many { grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+.wr-kind-words { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 4px; padding: 0 var(--gutter) clamp(28px, 3vw, 48px); font-size: 1.125rem; max-inline-size: 60ch; }
+.wr-kind-words > :last-child { margin-block-start: 14px; min-block-size: 3.5rem; padding-inline: 32px; border-radius: 1.75rem; font-size: 1.1875rem; }
+.wr-kind strong { font: 700 clamp(2.75rem, 5.4vw, 5.5rem)/1.35 var(--display); text-wrap: balance; }
+:lang(en) .wr-kind strong { line-height: 1.08; padding-block-end: 0.12em; font-size: clamp(min(2.375rem, 11vw), 4.2vw, 4.25rem); }
+.wr-kind:focus-visible { outline-offset: -6px; }
+.wr-kind .relief { transition: scale 500ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .wr-kind:hover .outline { background: var(--ink); color: var(--ground); } .wr-kind-one:hover .relief { scale: 1.02; } }
+
+.wr-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.wr-beside { display: none; }
+@media (min-width: 901px) {
+  .wr-two { --tall: clamp(27rem, calc(100svh - var(--stuck)), 47.5rem); grid-template-columns: minmax(0, 57fr) minmax(0, 43fr); gap: 0; min-block-size: var(--tall); }
+  .wr-form { padding-block-end: 28px; }
+  .wr-beside { display: grid; position: sticky; inset-block-start: var(--stuck); block-size: var(--tall); overflow: clip; }
+  .wr-beside > * { block-size: 100%; }
+  .wr-beside > .relief { aspect-ratio: auto; }
+}
+.wr-head { display: grid; gap: 4px; padding: 4px var(--gutter) 0; }
+.wr-head h1 { font-size: clamp(2.375rem, 3.6vw, 3.25rem); padding-block-end: 0.14em; }
+.wr-head p { max-inline-size: 70ch; }
+.wr-line { margin: 0; border: 0; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 0 var(--gutter); }
+.wr-place + .wr-place .wr-line { padding-block-start: 26px; border-block-start: 1px solid var(--line); }
+.wr-write, .wr-amount { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+:is(.wr-write, .wr-amount, .wr-count) > label, .wr-photo-name { font-size: 1.1875rem; font-weight: 650; }
+:is(.wr-write, .wr-amount, .wr-photo-name) small { font-size: 1rem; font-weight: 500; color: var(--soft); }
+
+/* The slab: its upper edge throws a shadow in, its lower edge catches the light. */
+.wr-slab, .wr-niche { border: 0; border-radius: 10px; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.4), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.1)) c h); }
+[data-theme='dark'] :is(.wr-slab, .wr-niche) { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.34), 0 1.5px 0 oklch(from var(--ground) calc(l * 1.6) c h); }
+textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; padding: 16px 20px; field-sizing: content; resize: none; overflow-wrap: anywhere; color: var(--ink); font: 500 1.25rem/1.7 var(--text); }
+:is(.wr-slab, .wr-slab input)::placeholder { font: 500 1.25rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); opacity: 1; }
+:is(.wr-slab, .wr-niche):is([aria-invalid='true'], :has([aria-invalid='true'])) { box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 2.5px var(--bad); }
+
+/* A picture of the wish: under its field on a phone, and beside the form on a laptop. */
+.wr-picture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 4px; }
+.wr-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-block-size: 3.25rem; }
+.wr-ask:focus { outline: none; }
+.wr-ask .outline { flex: none; padding-inline: 24px; }
+.wr-ask .outline svg { inline-size: 22px; block-size: 22px; }
+.wr-ask .outline[aria-disabled] { opacity: 0.55; cursor: not-allowed; }
+.wr-ask p { flex: 1 1 12rem; color: var(--soft); line-height: 1.6; }
+.wr-ask strong { color: var(--ink); font-size: 1.125rem; font-weight: 650; }
+.wr-ask strong bdi { margin-inline: 6px 10px; font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+:is(.wr-here, .wr-drawn) { margin: 0; }
+.wr-here { border-radius: 12px; overflow: clip; scroll-margin-block-end: 6rem; }
+.wr-here img { display: block; inline-size: 100%; block-size: auto; border-radius: 12px; }
+.wr-here figcaption { padding-block-start: 10px; color: var(--soft); line-height: 1.6; }
+.wr-drawn { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; container-type: size; }
+.wr-drawn:not([data-here]), .wr-here:not(.relief, [data-here]) { opacity: 0; }
+.wr-drawn > div { position: relative; --wide: min(max(100cqi, 100cqb * var(--shape)), min(100cqi, 100cqb * var(--shape)) * 1.08); inline-size: var(--wide); aspect-ratio: var(--shape); }
+.wr-drawn img { display: block; inline-size: 100%; block-size: 100%; }
+.wr-drawn figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 44px calc(26px + max(0px, (var(--wide) - 100cqi) / 2)) calc(20px + max(0px, (var(--wide) / var(--shape) - 100cqb) / 2)); background: linear-gradient(transparent, rgb(20 6 4 / 0.66) 44px, rgb(20 6 4 / 0.86)); color: #fffaf0; font-size: 1.0625rem; line-height: 1.7; }
+@media (min-width: 901px) { .wr-here { display: none; } }
+
+.wr-from, .wr-photo { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; min-inline-size: 0; }
+.wr-photo { gap: 10px; }
+/* One row that asks for a product or a photo. Once there is one, the row says which. */
+.wr-niche { --field: 5px; --round: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; inline-size: 100%; min-block-size: 4rem; padding: 10px 20px; text-align: start; font-size: 1.125rem; font-weight: 650; cursor: pointer; }
+.wr-niche svg { flex: none; inline-size: 24px; block-size: 24px; }
+.wr-photo .wr-niche:not([data-own]) { min-block-size: 7.25rem; justify-content: center; }
+.wr-niche[data-own] { flex-wrap: wrap; justify-content: start; padding: 10px; padding-inline-end: 20px; }
+.wr-niche img { flex: none; inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 6px; }
+.wr-niche bdi { flex: 1 1 9rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.wr-niche u { text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
+.wr-photo[data-over] .wr-niche { outline: 3px dashed var(--ink); outline-offset: 4px; }
+.wr-photo input:focus-visible + .wr-niche { outline: 3px solid var(--ink); outline-offset: 3px; }
+.wr-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.wr-count .stepper { order: 0; grid-template-columns: 44px auto 44px; min-block-size: 44px; border-radius: 22px; }
+.wr-count .stepper button { block-size: 44px; }
+.wr-count .stepper svg { inline-size: 18px; block-size: 18px; }
+.wr-count input { inline-size: auto; min-inline-size: 36px; max-inline-size: 9ch; field-sizing: content; block-size: 40px; padding: 0 4px; border: 0; border-radius: 8px; background: none; text-align: center; font: 700 1.125rem/1 var(--text); font-variant-numeric: lining-nums tabular-nums; }
+.wr-count input[aria-invalid] { color: var(--bad); }
+.wr-more .outline { min-block-size: 2.875rem; padding-inline: 18px; font-size: 1.0625rem; }
+.wr-more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-inline: var(--gutter); font-size: 1.125rem; }
+.wr-trouble, .wr-form > .trouble { margin-inline: var(--gutter); }
+.wr-trouble { flex-wrap: wrap; align-items: center; }
+.wr-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-inline: var(--gutter); }
+.wr-do :is(.solid, .outline) { min-block-size: 3.25rem; border-radius: 1.8rem; font-size: 1.125rem; }
+.wr-do .solid { padding-inline: 38px; }
+
+/* The sum: large enough to be read twice, no larger. */
+.wr-amount .wr-slab { display: flex; align-items: center; gap: 2px; inline-size: min(100%, 15rem); block-size: 4rem; padding: 0 20px; overflow: clip; cursor: text; color: var(--ink); font: 700 1.875rem/1 var(--text); font-variant-numeric: lining-nums tabular-nums; }
+.wr-amount b { font-weight: 600; }
+.wr-amount .wr-slab input { flex: 1; min-inline-size: 0; block-size: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; outline: none; }
+.wr-amount .wr-slab:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.wr-fields :is(input, select) { background: oklch(from var(--ground) calc(l * 0.955) calc(c * 1.1) h); }
+.wr-ticks { margin: 10px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.wr-ticks legend { padding: 0; font-weight: 650; }
+
+.wr-place { display: grid; gap: 18px; }
+.wr-line-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
+.wr-line-head p { font: 700 clamp(1.75rem, 2.2vw, 2.25rem)/1.4 var(--display); }
+.wr-gone { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px var(--gutter); background: var(--raised); font-weight: 600; }
+.wr-after { padding-inline: var(--gutter); max-inline-size: 78ch; }
+
+/* Before it is sent */
+.wr-check { margin: 0; padding-inline: var(--gutter); display: grid; }
+.wr-check > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 4px 18px; padding-block: clamp(12px, 1.2vw, 18px); border-block-end: 1px solid var(--line); }
+.wr-check > div:has(img) { align-items: start; }
+.wr-check dt { color: var(--soft); }
+.wr-check dd { font-size: 1.1875rem; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; min-inline-size: 0; }
+.wr-check dd > span { display: block; }
+.wr-check .wr-check-own { display: flex; align-items: start; gap: 14px; }
+.wr-check img { flex: none; inline-size: 56px; block-size: 70px; object-fit: cover; border-radius: 6px; }
+.wr-check .wr-check-own :is(bdi, span) { min-inline-size: 0; }
+.wr-check small { display: block; font-size: 1.0625rem; font-weight: 500; }
+.wr-check .wr-check-wish { white-space: pre-line; }
+.wr-check .wr-check-count { font-size: 1.0625rem; font-weight: 500; }
+.wr-sent .mo-road h1 { font-size: clamp(3.5rem, min(7.6vw, 15svh), 8.25rem); }
+/* Not the bar of the steps, which stays at the foot of the screen on a phone: a row under the words. */
+.wr-sent .wr-do { position: static; padding: 0; background: none; box-shadow: none; }
+
+/* The products to start from */
+.wr-find input { inline-size: 100%; min-block-size: 54px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.wr-other { display: grid; justify-items: start; padding: 10px 0; text-align: start; }
+.wr-other strong { font: 700 1.875rem/1.4 var(--display); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.wr-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; }
+.wr-options button { display: grid; gap: 4px; inline-size: 100%; text-align: start; line-height: 1.45; align-content: start; }
+.wr-options .relief { margin-block-end: 6px; }
+.wr-options strong { font-weight: 650; }
+.wr-options small { font-size: 1rem; color: var(--soft); }
+.wr-options [aria-pressed='true'] strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.26em; }
+
+@media (max-width: 900px) {
+  .wr-kinds { grid-template-columns: minmax(0, 1fr); }
+  .wr-check > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .wr-check dd:not(.wr-edit) { grid-area: 2 / 1 / auto / -1; }
+  .wr-kind-one, .wr-kind-many { block-size: max(140px, 19svh); }
+  .wr-kind-words { padding-block-end: 24px; font-size: 1.0625rem; }
+  .wr-kind-words > :last-child { inline-size: 100%; }
+  .wr-first p { line-height: 1.6; }
+  .wr-do { flex-wrap: nowrap; gap: 10px; }
+  .wr-do .solid { flex: 1; padding-inline: 14px; }
+  .wr-do .outline { padding-inline: 16px; }
+}
+/* On a phone the way on is always in sight, on its own strip of the wall. With very large letters it stands below instead. */
+@media (max-width: 900px) and (min-height: 38rem) {
+  .wr-do { position: sticky; inset-block-end: 0; z-index: 5; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; box-shadow: 0 -1px 0 var(--line); }
+}
+@media (max-width: 420px) and (min-resolution: 1dppx) { .wr-do :is(.solid, .outline) { font-size: 1.0625rem; } }
+.wr-repair { padding: 0 var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 1.125rem; }
+.wr-repair .link { margin-block: 0; }

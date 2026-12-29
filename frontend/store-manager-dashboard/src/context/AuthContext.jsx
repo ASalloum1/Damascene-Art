@@ -43,6 +43,7 @@ function toUser(profile) {
     role: profile.role || 'store-manager',
     storeId: profile.store ? profile.store.id : null,
     storeName: profile.store ? profile.store.name : '',
+    branchDisabled: profile.branch_disabled,
     avatarPath: resolveImageUrl(profile.profile_photo_url),
   };
 }

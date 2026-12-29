@@ -1,20 +1,26 @@
+import json
 import logging
 import secrets
 import unicodedata
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field, model_validator
 
+from app.agents import AGENTS
+from app.agents.base import Agent, StepResponse, as_data
+from app.agents.handover import PREFIX, hand_over_tools, references, rules
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
 from app.errors import ChatbotError, RetrievalUnavailableError
 from app.language import is_decisive, resolve_session_language
 from app.llm import LLMService, get_llm_service
+from app.store_amounts import store_amounts
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +42,28 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=500)
     session_id: str = Field(..., min_length=1)
     conversation_history: list[dict] = Field(default_factory=list, max_length=20)
+    # The agents that this question may be handed over to (app/agents). Unknown names are left out.
+    agents: list[str] = Field(default_factory=list, max_length=10)
+    # The name of the product whose page the customer has open.
+    page_product: str | None = Field(None, max_length=255)
+
+
+class Handover(BaseModel):
+    agent: str
+    # The answer to another question in the same message, which is not for the agent.
+    also: str
+    # What the agent's tool asks for besides (Agent.details), as the model wrote it. Laravel checks it.
+    details: dict[str, str] = {}
 
 
 class ChatResponse(BaseModel):
     response: str
     session_id: str
+    language: str
+    # Set when an agent answers instead: `response` is then empty.
+    handover: Handover | None = None
+    # The amounts of money in the store's texts that the model read: every other amount in its answer is made up.
+    store_amounts: list[float] = []
 
 
 class ProductNameRequest(BaseModel):
@@ -136,6 +159,7 @@ def create_app(warmup: bool = True) -> FastAPI:
     @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_api_key)])
     async def chat(
         request: ChatRequest,
+        response: Response,
         embeddings: EmbeddingService = Depends(get_embedding_service),
         llm: LLMService = Depends(get_llm_service),
     ):
@@ -149,13 +173,41 @@ def create_app(warmup: bool = True) -> FastAPI:
             logger.error("chat: retrieval failed (session=%s, cause=%s)", request.session_id, type(exc).__name__)
             raise RetrievalUnavailableError() from None
 
-        response_text = await llm.generate_response(
-            user_message=request.message,
-            contexts=contexts,
-            conversation_history=history,
-            language=language,
+        agents = [AGENTS[name] for name in request.agents if name in AGENTS]
+        current = request.message
+        if agents and (shown := references(agents, history, request.page_product)):
+            current = f"Reference data:\n{shown}\n\nCurrent message:\n{as_data(request.message)}"
+        messages = llm.build_messages(current, contexts, history, language, rules(agents))
+        amounts = store_amounts(messages[0]["content"])
+        # In a thread: another customer's question, or an agent's step, does not wait for this model call.
+        reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
+        if reply.usage:
+            response.headers["X-Assistant-Usage"] = json.dumps(reply.usage)
+        handover = None
+        if reply.tool:
+            said, name = reply.arguments or {}, reply.tool.removeprefix(PREFIX)
+            # A name that the model made up brings no details, and Laravel does not know it either.
+            asked_for = AGENTS[name].details if name in AGENTS else {}
+            handover = Handover(agent=name, also=str(said.get("also_answer") or ""), details={detail: str(said.get(detail) or "") for detail in asked_for})
+        return ChatResponse(
+            response="" if handover else reply.text, session_id=request.session_id, language=language, handover=handover, store_amounts=amounts,
         )
-        return ChatResponse(response=response_text, session_id=request.session_id)
+
+    def add_agent(agent: Agent):
+        @app.post(f"/agents/{agent.name}", response_model=StepResponse, dependencies=[Depends(require_api_key)], name=f"agent_{agent.name}")
+        def step(request: agent.request, response: Response, llm: LLMService = Depends(get_llm_service)):
+            """One step of an agent: the tool that its model chose. Laravel carries it out and asks again (ADR 0067).
+
+            A plain `def`, so FastAPI runs the blocking model call in its thread pool.
+            """
+            choice = llm.choose(agent.messages(request), agent.tools(request))
+            if choice.usage:
+                response.headers["X-Assistant-Usage"] = json.dumps(choice.usage)
+            return StepResponse(tool=choice.tool, arguments=choice.arguments)
+
+    for agent in AGENTS.values():
+        if agent.tools:
+            add_agent(agent)
 
     @app.post("/translate/product-name", response_model=ProductNameResponse, dependencies=[Depends(require_api_key)])
     def translate_product_name(request: ProductNameRequest, llm: LLMService = Depends(get_llm_service)):

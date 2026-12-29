@@ -127,7 +127,7 @@ class StockTransferService
     {
         $source = $this->assignedLocation($actor);
 
-        return $this->create($actor, $source, (int) $data['to_store_id'], (int) $data['product_id'], (int) $data['quantity']);
+        return $this->create($actor, $source->id, (int) $data['to_store_id'], (int) $data['product_id'], (int) $data['quantity']);
     }
 
     public function createForAdmin(User $actor, array $data): array
@@ -136,7 +136,7 @@ class StockTransferService
 
         return $this->create(
             $actor,
-            $this->activeLocation((int) $data['from_store_id'], 'from_store_id'),
+            (int) $data['from_store_id'],
             (int) $data['to_store_id'],
             (int) $data['product_id'],
             (int) $data['quantity'],
@@ -499,10 +499,9 @@ class StockTransferService
         return $transfer;
     }
 
-    private function create(User $actor, Store $source, int $destinationId, int $productId, int $quantity): array
+    private function create(User $actor, int $sourceId, int $destinationId, int $productId, int $quantity): array
     {
-        $destination = $this->activeLocation($destinationId);
-        if ($source->id === $destination->id) {
+        if ($sourceId === $destinationId) {
             throw ValidationException::withMessages([
                 'to_store_id' => 'The sender and destination must be different locations.',
             ]);
@@ -510,7 +509,19 @@ class StockTransferService
 
         $product = Product::query()->findOrFail($productId);
 
-        return DB::transaction(function () use ($actor, $source, $destination, $product, $quantity): array {
+        return DB::transaction(function () use ($actor, $sourceId, $destinationId, $product, $quantity): array {
+            // ADR 0071. Only a new transfer needs two active sites. Lock in the same order in both directions.
+            $sites = Store::query()->whereKey([$sourceId, $destinationId])->orderBy('id')->lockForUpdate()->get();
+            $source = $sites->findOrFail($sourceId);
+            $destination = $sites->findOrFail($destinationId);
+            if ($actor->type !== 'admin' && ! $source->isActive()) {
+                throw new HttpException(403, 'This manager is not assigned to an active location.');
+            }
+            foreach (['from_store_id' => $source, 'to_store_id' => $destination] as $field => $site) {
+                if (! $site->isActive()) {
+                    throw ValidationException::withMessages([$field => 'The selected location is not active.']);
+                }
+            }
             $balance = StoreStockBalance::query()
                 ->where('product_id', $product->id)
                 ->where('store_id', $source->id)
@@ -717,7 +728,7 @@ class StockTransferService
         }
 
         $location = $actor->storeManager?->store;
-        if (! $location || ApiPresenter::normalizeStoreStatus($location->status) !== 'active') {
+        if (! $location || ($actor->type === 'online-manager' && ! $location->isActive())) {
             throw new HttpException(403, 'This manager is not assigned to an active location.');
         }
 
@@ -786,18 +797,6 @@ class StockTransferService
         if ($actor->type !== 'admin') {
             throw new HttpException(403, 'An admin account is required.');
         }
-    }
-
-    private function activeLocation(int $locationId, string $attribute = 'to_store_id'): Store
-    {
-        $location = Store::query()->findOrFail($locationId);
-        if (ApiPresenter::normalizeStoreStatus($location->status) !== 'active') {
-            throw ValidationException::withMessages([
-                $attribute => 'The selected location is not active.',
-            ]);
-        }
-
-        return $location;
     }
 
     /** @return array<int, array<string, mixed>> */

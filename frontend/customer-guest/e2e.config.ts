@@ -54,6 +54,7 @@ export default {
     specialRequests: { username: 'special-requests@example.com', password: 'password123' },
     // backend/database/seeders/E2EReturnWindowSeeder.php (#297): one order past its return window, one inside it.
     returnWindow: { username: 'return-window@example.com', password: 'password123' },
+    assistantOrders: { username: 'assistant-orders@example.com', password: 'password123' },
     // backend/database/seeders/E2ERefusedOrderSeeder.php (#301): one order refused at delivery.
     refusedOrder: { username: 'refused-order@example.com', password: 'password123' },
     refusalCount: { username: 'refusal-count@example.com', password: 'password123' },

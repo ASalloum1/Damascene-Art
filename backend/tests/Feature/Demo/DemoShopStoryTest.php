@@ -182,6 +182,13 @@ class DemoShopStoryTest extends TestCase
         }
     }
 
+    /** A rebuilt shop can give another product the number that a photo had before, and the index keeps what it has under a number that is not later. */
+    public function test_the_photo_search_takes_the_photos_of_a_rebuilt_shop(): void
+    {
+        $this->assertSame(DB::table('product_images')->count(), DB::table('product_image_visual_search_outbox')->count());
+        $this->assertGreaterThan(time() - 3600, DB::table('product_image_visual_search_outbox')->min('revision'));
+    }
+
     public function test_the_products_come_in_waves_over_the_year(): void
     {
         $plan = ShopPlan::fromFile();
@@ -195,6 +202,18 @@ class DemoShopStoryTest extends TestCase
                 ? $this->assertGreaterThan(365, $came[$product['name']], $key)
                 : $this->assertEqualsWithDelta($wanted, $came[$product['name']], 3, $key);
         }
+    }
+
+    /** The owner's order (#402): the shop shows the newest first, and it opens with the best pieces. */
+    public function test_the_shop_opens_with_shell_and_mosaic_boxes_in_turn_and_ends_with_the_small_things(): void
+    {
+        $shown = Product::query()->with('category:id,name_en')->orderByDesc('created_at')->orderByDesc('id')->get()->pluck('category.name_en')->all();
+        $boxes = ['Shell inlay boxes', 'Mosaic boxes'];
+
+        $this->assertSame([...$boxes, ...$boxes, ...$boxes, ...$boxes], array_slice($shown, 0, 8));
+        $all = count(array_intersect($shown, $boxes));
+        $this->assertSame([], array_diff(array_slice($shown, 0, $all), $boxes));
+        $this->assertSame(['Ceramic cups', 'Keychains and small gifts'], array_values(array_unique(array_slice($shown, -11))));
     }
 
     public function test_every_branch_sold_in_every_month_and_the_branches_differ(): void
@@ -286,6 +305,61 @@ class DemoShopStoryTest extends TestCase
         $this->assertStringNotContainsString('صندوق جدتي', (string) file_get_contents(database_path('demo/reviews.php')));
     }
 
+    public function test_the_accounts_of_the_names_file_have_its_names_wherever_the_shop_names_them(): void
+    {
+        $written = array_column(ShopPlan::fromFile()->staff, null, 'email');
+        foreach (require database_path('demo/customers.php') as $number => [$firstName, $lastName]) {
+            $written['customer'.($number + 1).'@example.com'] = ['first_name' => $firstName, 'last_name' => $lastName];
+        }
+        $old = array_intersect_key($written, DemoYear::NAMES);
+        $this->assertCount(count(DemoYear::NAMES), $old);
+        $others = array_map(fn (array $person): string => "{$person['first_name']} {$person['last_name']}", array_diff_key($written, $old));
+        // A vendor.
+        $others[] = 'نور للكاميرات';
+
+        // `demo:reset` puts the second file back.
+        foreach (['demo.sqlite', 'demo.sqlite.built'] as $file) {
+            $shop = new PDO('sqlite:'.self::$folder.'/'.$file, options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_COLUMN]);
+            $names = array_intersect_key($shop->query("select email, first_name || ' ' || last_name from users")->fetchAll(PDO::FETCH_KEY_PAIR), $old);
+            $this->assertEquals(array_map(fn (array $name): string => implode(' ', $name), DemoYear::NAMES), $names);
+            $left = [];
+            foreach ($shop->query("select name from sqlite_master where type = 'table'")->fetchAll() as $table) {
+                foreach ($shop->query("select name from pragma_table_info('{$table}')")->fetchAll() as $column) {
+                    foreach ($shop->query("select distinct \"{$column}\" from \"{$table}\" where typeof(\"{$column}\") = 'text'")->fetchAll() as $text) {
+                        // Somebody else can have the same first name.
+                        $text = "{$table}.{$column}" === 'users.first_name' ? '' : str_replace($others, '', $text);
+                        foreach ($old as $email => $person) {
+                            if (preg_match("/(?<!\p{L})({$person['first_name']}|:name)(?!\p{L})/u", $text)) {
+                                $left[] = "{$table}.{$column}, {$email}: {$text}";
+                            }
+                        }
+                    }
+                }
+            }
+            $this->assertSame([], $left, $file);
+        }
+
+        [$customer, $online] = [DemoYear::NAMES['customer1@example.com'], DemoYear::NAMES['online.manager@example.com']];
+        foreach ([
+            'shippings' => ['recipient_name', implode(' ', $customer)], 'system_notifications' => ['description', implode(' ', $customer)],
+            'conversation_messages' => ['body', "أهلاً {$customer[0]}"], 'rate_feedback_products' => ['public_reply', "شكراً {$customer[0]}"],
+            'special_order_lines' => ['description', "«{$customer[0]}»"], 'order_fulfillment_messages' => ['actor_name', implode(' ', $online)],
+            'restock_requests' => ['requester_name', implode(' ', $online)], 'product_requests' => ['reviewer_name', implode(' ', $online)],
+        ] as $table => [$column, $words]) {
+            $this->assertTrue(DB::table($table)->where($column, 'like', "%{$words}%")->exists(), "{$table}.{$column}");
+        }
+        $this->assertTrue(DB::table('conversation_messages')->where('body', 'like', "{$online[0]}، %")->exists());
+    }
+
+    public function test_the_customer_the_film_shows_only_in_lists_ordered_yesterday(): void
+    {
+        $orders = DB::table('carts')->join('customers', 'customers.id', '=', 'carts.customer_id')->join('users', 'users.id', '=', 'customers.user_id')
+            ->where('users.email', 'customer121@example.com')->get(['carts.status', 'carts.placed_at']);
+
+        $this->assertSame(['new'], $orders->pluck('status')->all());
+        $this->assertSame('2027-01-08', CarbonImmutable::parse($orders[0]->placed_at, 'UTC')->setTimezone('Asia/Damascus')->toDateString());
+    }
+
     public function test_nobody_shares_a_phone_number(): void
     {
         $this->assertSame([], DB::table('users')->groupBy('phone')->havingRaw('COUNT(*) > 1')->pluck('phone')->all());
@@ -340,6 +414,7 @@ class DemoShopStoryTest extends TestCase
     public function test_a_reset_without_a_finished_copy_builds_the_same_shop_again(): void
     {
         DemoYear::useStandInPhotos(self::$folder);
+        config(['demo.names_path' => self::$folder.'/names.json']);
         $before = $this->content('demo.sqlite');
         unlink(self::$folder.'/demo.sqlite.built');
 
@@ -349,13 +424,14 @@ class DemoShopStoryTest extends TestCase
         $this->assertSame($before, $this->content('demo.sqlite'));
     }
 
-    /** @return array<string, string> a fingerprint of each table's rows, without the salted password hashes */
+    /** @return array<string, string> a fingerprint of each table's rows, without what the clock or chance chooses: the salted password hashes, and the numbers of the photos for the photo search */
     private function content(string $name): array
     {
         DemoYear::open(self::$folder.'/'.$name);
         $content = [];
         foreach (DB::table('sqlite_master')->where('type', 'table')->orderBy('name')->pluck('name') as $table) {
-            $rows = DB::table($table)->get()->map(fn (object $row): array => array_diff_key((array) $row, ['password' => true]));
+            $chosen = $table === 'product_image_visual_search_outbox' ? 'revision' : 'password';
+            $rows = DB::table($table)->get()->map(fn (object $row): array => array_diff_key((array) $row, [$chosen => true]));
             $content[$table] = $rows->count().' '.hash('xxh128', $rows->toJson());
         }
 

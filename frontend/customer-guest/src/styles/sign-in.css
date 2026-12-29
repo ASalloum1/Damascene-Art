@@ -1,0 +1,27 @@
+/* The way into an account: the form on one side, the mirror of the home page on the other. */
+.auth { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 6vw, 110px); min-block-size: calc(100svh - 80px); padding: 24px var(--gutter) 88px; overflow: clip; }
+.auth-in { display: grid; gap: 22px; inline-size: min(100%, 540px); justify-self: end; }
+.auth-head { display: grid; gap: 16px; }
+.auth h1 { font-size: clamp(2.625rem, 5vw, 5rem); outline: none; }
+.auth-head p { max-inline-size: 48ch; font-size: 1.125rem; }
+.address { font-weight: 700; overflow-wrap: anywhere; }
+.auth form { display: grid; gap: 18px; }
+/* The places where a message will be read aloud take no room while they are empty. */
+.auth form > [role='alert']:empty { margin-block-start: -18px; }
+.auth-in > [role='status']:empty { margin-block-start: -22px; }
+.google > [role='alert']:empty { margin-block-start: -14px; }
+.auth fieldset { display: grid; gap: 18px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.auth legend { padding: 0; margin-block-end: 12px; font: 700 1.625rem/1.3 var(--display); }
+.auth .solid, .auth .outline { inline-size: 100%; }
+.auth-link { display: grid; gap: 12px; }
+.auth-ways { display: grid; gap: 0; justify-items: start; }
+.auth-ways a, .auth-ways .link { display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 650; }
+.google { display: grid; gap: 14px; }
+.google-or { display: flex; align-items: center; gap: 14px; color: var(--soft); font-weight: 600; }
+.google-or::before, .google-or::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
+.google-button { display: flex; align-items: center; justify-content: center; gap: 12px; min-block-size: 52px; border-radius: 26px; background: oklch(1 0 0); color: oklch(0.24 0 0); box-shadow: inset 0 0 0 1.5px oklch(0.55 0 0); font-weight: 650; }
+.google-button img { inline-size: 20px; block-size: auto; }
+.auth-mirror { display: grid; justify-items: start; }
+.auth-mirror img { block-size: min(78svh, 760px); inline-size: auto; filter: drop-shadow(-10px 22px 18px oklch(0.2 0.06 20 / 0.5)); }
+[dir='ltr'] .auth-mirror img { filter: drop-shadow(10px 22px 18px oklch(0.2 0.06 20 / 0.5)); }
+@media (max-width: 900px) { .auth { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 0; padding-block: 12px 64px; } .auth-in { justify-self: center; } .auth-mirror { display: none; } }

@@ -1,0 +1,41 @@
+/* The saved products hang on the customer's wall, on one middle line in every row. The page's name hangs among them. */
+.sv { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; column-gap: clamp(18px, 2.4vw, 44px); row-gap: clamp(48px, 5vw, 88px); padding: clamp(12px, 2.4vw, 36px) var(--gutter) clamp(48px, 6vw, 96px); }
+.sv > ul { display: contents; }
+.sv-head { grid-column: span 4; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 16px; }
+.sv-head h1 { font-size: min(clamp(4rem, 8.8vw, 9.5rem), 24vw); line-height: 1.3; }
+:lang(en) .sv-head h1 { font-size: min(clamp(3.5rem, 6.6vw, 7rem), 21vw); line-height: 1.05; }
+.sv-head > p { max-inline-size: 32ch; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
+.sv li { position: relative; grid-column: span 5; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
+.sv li:is(:nth-child(2), :nth-child(6n + 4), :nth-child(6n + 6)) { grid-column: span 3; }
+.sv li:is(:nth-child(6n + 3), :nth-child(6n + 8)) { grid-column: span 4; }
+.sv-piece { --field: -9px; --round: 12px; position: relative; justify-self: stretch; }
+.sv-piece h2 { position: static; margin-block-start: 14px; font: 650 clamp(1.125rem, 1.5vw, 1.4375rem)/1.45 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
+.sv-piece h2 a { text-decoration: none; }
+/* The photo, the name and the price are one target: the heading itself must not be the frame of it. */
+.sv-piece h2 a::after { content: ''; position: absolute; inset: 0; }
+.sv-piece h2 a:focus-visible { outline: none; }
+.sv-piece:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 4px; }
+.sv-piece p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
+.sv-piece s { color: var(--soft); font-size: 0.9em; }
+.sv li > button { position: static; }
+.sv li > .link { margin-block-start: 2px; font-weight: 550; }
+/* Taken away: the whole carved place brings it back. */
+/* It must not shrink under the finger as other buttons do: a transform would pull its area back from the place in the middle of a press. */
+.sv li[data-taken] > button { margin-block-start: 6px; transform: none; transition: none; }
+.sv li[data-taken] > button::after { content: ''; position: absolute; inset: 0; }
+.sv li[data-taken] h2 { font: 700 clamp(1.5rem, 1.9vw, 1.875rem)/1.4 var(--display); }
+
+.sv-bare { grid-column: 6 / span 5; min-block-size: 40svh; }
+.sv[data-state='some'] { min-block-size: 78svh; align-content: start; }
+
+@media (max-width: 900px) {
+  .sv { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 16px; row-gap: 40px; padding-block-start: 4px; }
+  .sv-head { grid-column: 1 / -1; gap: 6px; }
+  .sv li:nth-child(n) { grid-column: span 1; }
+  .sv li:nth-child(3n + 1) { grid-column: 1 / -1; }
+  .sv li:nth-child(3n + 1):not([data-taken]) h2 { font-size: 1.375rem; }
+  .sv-bare { grid-column: 1 / -1; min-block-size: 0; }
+}
+/* With very large letters two beside each other are too narrow to read. */
+@media (max-width: 21rem) { .sv li:nth-child(n) { grid-column: 1 / -1; } }
+@media (forced-colors: active) { .sv li { border-block-end: 1px solid; } }

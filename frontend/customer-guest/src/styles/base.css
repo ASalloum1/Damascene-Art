@@ -1,0 +1,89 @@
+:root {
+  /* The wall is pearl white, in the plaster of the mirror's photo. A product's photo may set these five. */
+  --l: 0.918; --h: 78; --c: 0.011; --ink-h: 14; --tile: url('/surface/plaster-pearl.webp');
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --display: 'Aref Ruqaa', 'Alyamama Variable', serif; --text: 'Alyamama Variable', 'Aref Ruqaa', serif;
+  --gutter: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
+  color-scheme: light;
+}
+/* On a laptop the margin is wide enough for the assistant's button, which stands in it: it never lies over a name or a price. On a phone the button is in the header. */
+@media (min-width: 60em) { :root { --gutter: max(clamp(53px, 5.1vw, 75px), env(safe-area-inset-left), env(safe-area-inset-right)); } }
+[data-theme='dark'] { --h: 36; --c: 0.054; --tile: url('/surface/plaster.webp'); color-scheme: dark; scrollbar-color: oklch(0.5 0.03 30) oklch(0.24 0.03 18) !important; }
+.ground, body {
+  --ground: oklch(var(--l) var(--c) var(--h)); --raised: oklch(min(0.985, var(--l) + 0.07) calc(var(--c) * 0.8) var(--h)); --ink: oklch(0.245 0.055 var(--ink-h)); --soft: oklch(0.345 0.05 var(--ink-h));
+  --line: oklch(0.245 0.055 var(--ink-h) / 0.28); --fill: oklch(0.285 0.07 var(--ink-h)); --on-fill: oklch(0.96 0.012 var(--h)); --leaf: oklch(0.36 0.09 125);
+  background-color: var(--ground); color: var(--ink);
+}
+[data-theme='dark'] :is(.ground, body), [data-theme='dark'] body {
+  --ground: oklch(0.235 calc(var(--c) * 0.62) calc(var(--h) - 18)); --raised: oklch(0.295 calc(var(--c) * 0.68) calc(var(--h) - 18)); --ink: oklch(0.945 0.014 var(--h)); --soft: oklch(0.81 0.028 var(--h));
+  --line: oklch(0.945 0.014 var(--h) / 0.24); --fill: oklch(0.885 0.04 var(--h)); --on-fill: oklch(0.22 0.05 calc(var(--h) - 20)); --leaf: oklch(0.82 0.13 122);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; scrollbar-color: oklch(0.45 0.05 30) oklch(0.87 0.012 78); -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+body { margin: 0; min-height: 100dvh; font: 450 1.0625rem/1.75 var(--text); overflow-x: clip; }
+.ground, body { background-image: var(--tile); background-size: 984px 563px; background-blend-mode: soft-light; }
+:where(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; }
+:where(ul) { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.18; text-wrap: balance; }
+:lang(en) :is(h1, h2, h3) { line-height: 1.05; letter-spacing: -0.01em; }
+/* Safari draws a text that stands over a live scene in a layer as big as its lines, and the letters of Aref Ruqaa reach outside them.
+   An empty box around the text makes that layer big enough. It takes no room and no clicks. */
+:where(h1, h2, h3, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p) { position: relative; }
+:is(h1, h2, h3, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p)::before { content: ''; position: absolute; inset: -0.6em 0; pointer-events: none; }
+p { text-wrap: pretty; }
+img, video, canvas { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+img { height: auto; }
+a { color: inherit; text-underline-offset: 0.28em; text-decoration-thickness: 1px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+input { caret-color: currentColor; }
+:is(a, button, label, input) { touch-action: manipulation; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+button:disabled { cursor: progress; opacity: 0.6; }
+svg { inline-size: 20px; block-size: 20px; flex: none; stroke-width: 1.75; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+main:focus { outline: none; }
+::selection { background: var(--fill); color: var(--on-fill); }
+.money { white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.fine, .hero-small { font-size: 0.9375rem; color: var(--soft); }
+.solid, .outline, .quiet, .round {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-block-size: 52px; padding-inline: 24px; border-radius: 26px; font-weight: 650; font-size: 1.0625rem; line-height: 1.3; text-decoration: none; white-space: nowrap;
+  transition: transform 160ms var(--ease-out), background-color 200ms ease, color 200ms ease;
+}
+.solid { background: var(--fill); color: var(--on-fill); }
+.outline { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.outline[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+.quiet { min-block-size: 48px; padding-inline: 18px; font-size: 1rem; box-shadow: inset 0 0 0 1px var(--line); }
+/* With large letters on a phone the words of a button take a second line, and the page keeps its width. */
+@media (max-width: 900px) { :is(.solid, .outline, .quiet) { max-inline-size: 100%; padding-block: 9px; white-space: normal; text-wrap: balance; } }
+.round { inline-size: 52px; padding: 0; box-shadow: inset 0 0 0 1.5px var(--ink); }
+:is(.solid, .outline, .quiet, .round, .icon):active { transform: scale(0.97); }
+.link { display: inline-flex; align-items: center; gap: 6px; min-block-size: 48px; min-inline-size: 48px; margin-block: -9px; text-decoration: underline; text-underline-offset: 0.28em; text-decoration-thickness: 1px; font-weight: 650; }
+.link svg { inline-size: 17px; block-size: 17px; }
+/* What is pressed in a list has a soft rounded field behind the whole of it under the pointer, as the words of the header do. A line never comes with the pointer:
+   it belongs to the words that always have one. `--field`: how far the field stays inside the row, or goes out of it (less than 0). */
+.spot { --spot: color-mix(in oklab, var(--ink) 13%, transparent); position: relative; isolation: isolate; }
+.spot::before { content: ''; position: absolute; z-index: -1; inset: var(--field); border-radius: var(--round, 14px); background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+/* The soft words on it are written in ink meanwhile: on the field they would be too pale. */
+.spot:not(:disabled):active { --soft: var(--ink); }
+.spot:not(:disabled):active::before { opacity: 1; transition-duration: 40ms; }
+@media (hover: hover) and (pointer: fine) { .spot:not(:disabled):hover { --soft: var(--ink); } .spot:not(:disabled):hover::before { opacity: 1; } }
+@media (forced-colors: active) { .spot:not(:disabled):hover::before { outline: 1px solid; } }
+@media (hover: hover) and (pointer: fine) {
+  .outline:hover, .round:hover { background: var(--ink); color: var(--ground); }
+  .solid:hover { background: color-mix(in oklab, var(--fill) 86%, var(--ground)); }
+  .quiet:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  a:hover, .link:hover { text-decoration-thickness: 2px; }
+}
+/* Going to a piece: its card's photo travels to its place. From the mirror, the page opens out of the glass. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+::view-transition-group(piece-photo) { animation-duration: 420ms; animation-timing-function: var(--ease-in-out); }
+::view-transition-old(piece-photo), ::view-transition-new(piece-photo) { block-size: 100%; object-fit: cover; }
+[data-through='glass']::view-transition-old(root) { animation: none; opacity: 1; }
+[data-through='glass']::view-transition-new(root) { animation: through 760ms var(--ease-in-out) both; mix-blend-mode: normal; z-index: 1; }
+[data-through='glass'] .piece-main img { view-transition-name: none !important; }
+@keyframes through { from { clip-path: circle(var(--glass-r) at var(--glass-x) var(--glass-y)); } to { clip-path: circle(150vmax at var(--glass-x) var(--glass-y)); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+.skip { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 60; padding: 10px 18px; background: var(--fill); color: var(--on-fill); border-radius: 8px; transform: translateY(-160%); }
+.skip:focus { transform: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity, color, background-color !important; scroll-behavior: auto !important; } }

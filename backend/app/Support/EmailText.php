@@ -11,6 +11,12 @@ use Illuminate\Support\HtmlString;
  */
 final class EmailText
 {
+    /** @return array{string, string} the side where a line of this email starts, and the one where it ends */
+    public static function sides(): array
+    {
+        return app()->getLocale() === 'ar' ? ['right', 'left'] : ['left', 'right'];
+    }
+
     public static function value(string $text): HtmlString
     {
         return new HtmlString('<span dir="'.self::direction($text).'">'.e($text).'</span>');

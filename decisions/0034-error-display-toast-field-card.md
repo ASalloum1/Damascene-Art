@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-12
 - **Scope:** Every interface: the customer storefront, the Admin panel and the branch and online manager dashboards. The owner decided it while reviewing #243 (owner decisions 17.3 and Q52, 2026-12-11 and 2026-12-12; the Toast's contents on 2026-12-13).
+- **Amended for the customer site only:** there an operation error shows beside the button that was pressed ([ADR 0066](0066-the-new-customer-site.md), owner, 2026-12-27).
 
 ## Context
 

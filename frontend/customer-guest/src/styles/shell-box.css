@@ -1,0 +1,58 @@
+/* The shell box: its shell writes a word that is carved into the wall, and goes back into the wood. */
+/* White shell fades on the pearl wall, so this one is warm stone (the owner's choice), and the word is cut deep into it. At night it is olive. */
+.shell-scene.ground { --tile: url('/surface/plaster.webp'); --l: 0.71; --c: 0.018; --h: 60; --ink-h: 30; --floor: 0.42; --face: 0.76; }
+[data-theme='dark'] .shell-scene.ground { --c: 0.058; --h: 130; --floor: 0.55; --face: 0.83; }
+.shell-scene {
+  --word: min(26vw, 47svh); --piece: min(48vw, 84svh);
+  --bar: clamp(40px, 9.4svh, 76px); /* the air above the word, where its first home had the page's bar */
+  position: relative; isolation: isolate; overflow: clip; padding-top: var(--bar); min-height: max(640px, min(100svh, 980px));
+  display: grid; grid-template: minmax(150px, 1fr) auto / minmax(0, 1fr);
+}
+/* The room the text below leaves for the word. On a wide, short window the word gives way, so the two never touch. */
+.shell-room { container-type: size; position: relative; }
+.shell-word {
+  /* its lowest ink, with the lit edge under it, is 0.89 of its size below the bar */
+  --fit: min(var(--word), (100cqh - 22px) / 0.89);
+  position: absolute; z-index: 0; inset-block-start: calc(-0.38 * var(--fit)); inset-inline-start: var(--gutter);
+  font-family: 'Aref Ruqaa'; font-weight: 700; font-size: var(--fit); line-height: 1.5; white-space: nowrap; user-select: none;
+  /* carved: a dark floor, lit from the bottom edge up */
+  color: transparent; background: oklch(from var(--ground) calc(l * var(--floor, 0.73)) calc(c * 1.15) h); background-clip: text; text-shadow: 0 0.016em 0.012em oklch(from var(--ground) calc(l * var(--face, 0.91)) c h);
+}
+:lang(en) .shell-scene { --word: min(21vw, 40svh); }
+.shell-word i { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+:lang(en) .shell-word { --fit: min(var(--word), 100cqh - 12px); inset-block-start: calc(-0.2 * var(--fit)); letter-spacing: -0.01em; line-height: 1.3; }
+.shell-box { position: absolute; z-index: 1; inset-block-end: clamp(84px, 13svh, 128px); inset-inline-end: calc(var(--gutter) * 0.8); width: var(--piece); }
+.shell-box .cast { position: absolute; width: 126.667%; max-width: none; inset-block-start: 0; left: -13.333%; }
+.shell-box .box { position: relative; width: 100%; height: auto; }
+.shell-canvas { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.shell-canvas[data-ready='true'] { opacity: 1; }
+.shell-scene:has(.shell-canvas[data-ready='true']) .box { opacity: 0; }
+.shell-copy { position: relative; z-index: 3; grid-row: 2; margin-inline-start: var(--gutter); margin-block-end: clamp(48px, 9svh, 96px); width: min(35vw, 540px); }
+.shell-copy h2 { font-size: clamp(2.625rem, min(5.4vw, 9.7svh), 5.25rem); }
+:lang(en) .shell-copy h2 { font-size: clamp(2.125rem, min(3.9vw, 7svh), 3.75rem); }
+.shell-copy > p { margin-block: clamp(10px, 2.25svh, 18px) clamp(18px, 3.5svh, 28px); font-size: 1.1875rem; max-width: 30em; }
+.shell-copy .piece-line { margin-top: clamp(14px, 3svh, 24px); }
+.shell-control { position: absolute; z-index: 3; inset-inline-end: calc(var(--gutter) * 0.8); inset-block-end: 20px; width: var(--piece); display: grid; grid-template-columns: auto minmax(140px, 1fr) minmax(0, 1.5fr); gap: 4px 20px; align-items: center; padding-inline: 3%; opacity: 0; transition: opacity 300ms ease; }
+.shell-control[data-ready='true'] { opacity: 1; }
+.shell-control label { font-weight: 700; }
+.shell-control p { font-size: 1.0625rem; line-height: 1.5; }
+.shell-control input { --at: 100%; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
+.shell-control input:active { cursor: grabbing; }
+.shell-control input::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: currentColor; }
+.shell-control input::-moz-range-track { height: 3px; border-radius: 3px; background: currentColor; }
+.shell-control input::-webkit-slider-thumb { appearance: none; width: 34px; height: 34px; margin-top: -16px; border: 0; background: url('/shell-box/thumb.webp') center / contain no-repeat; filter: drop-shadow(0 2px 3px rgb(41 21 14 / 0.45)); }
+.shell-control input::-moz-range-thumb { width: 34px; height: 34px; border: 0; background: url('/shell-box/thumb.webp') center / contain no-repeat; }
+
+@media (max-width: 860px) {
+  .shell-scene, :lang(en) .shell-scene { --word: min(43vw, 30svh); --piece: min(100vw - 20px, 56svh); --bar: 76px; min-height: 0; padding-bottom: 34px; grid-template-rows: none; justify-items: center; }
+  .shell-room { display: contents; }
+  .shell-word, :lang(en) .shell-word { --fit: var(--word); position: relative; inset: auto; line-height: 1.3; margin-top: -4px; }
+  .shell-box { position: relative; inset: auto; margin-top: calc(var(--word) * -0.16); }
+  .shell-control { position: relative; inset: auto; width: min(100% - 32px, 480px); grid-template-columns: auto 1fr; padding: 0; margin-top: 2px; }
+  .shell-control p { grid-column: 1 / -1; min-height: 3em; }
+  .shell-copy { grid-row: auto; width: calc(100% - 32px); margin: 14px 0 0; }
+  .shell-copy h2 { font-size: clamp(2.625rem, 5.4vw, 5.25rem); }
+  :lang(en) .shell-copy h2 { font-size: clamp(2.125rem, 3.9vw, 3.75rem); }
+  .shell-copy > p { margin-block: 10px 20px; }
+  .shell-copy .piece-line { margin-top: 24px; }
+}

@@ -16,7 +16,7 @@ import { checkMail } from './checks/mail.mjs';
 import { checkPorts } from './checks/ports.mjs';
 import { checkSearchEngine } from './checks/search-engine.mjs';
 import { checkPythonEnvironments, checkSettingsDrift } from './checks/python.mjs';
-import { databaseStatus, prepareDatabase, readGallery, tidyRestorations } from './database.mjs';
+import { databaseStatus, fillPhotoSearch, prepareDatabase, readGallery, tidyRestorations } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
 import { formatFindings, hasFailure, hasProblem } from './findings.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
@@ -146,6 +146,7 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
         for (const line of addresses(parts)) say(line);
         say(`logs: ${displayPath(layout, path.join(layout.stateDir, 'logs'))}/<part>.log`);
         say('Ctrl+C stops everything (or npm run stop from another terminal).');
+        if (rows.some((row) => row.name === 'visual-search' && row.state === 'up')) formatFindings(await fillPhotoSearch(layout), say);
       } catch (error) {
         say(`! waitForHealth failed: ${error.message}`);
       }

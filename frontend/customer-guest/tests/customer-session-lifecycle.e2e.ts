@@ -1,6 +1,8 @@
-import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
-import type { App, Screen } from 'e2e';
+import { test, type Browser } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import type { Screen } from 'e2e';
+import { askToSignIn, signInAs } from './support/account.ts';
+import { accountButton, banner, cartLink, fromAccount, guestButton } from './support/header.ts';
 
 type HeldCheck = {
   result: 'continue' | 'abort' | 'identity-change';
@@ -22,29 +24,9 @@ function createHeldCheck(result: HeldCheck['result']): HeldCheck {
   };
 }
 
-async function signInCustomer(
-  app: App,
-  screen: Screen,
-  account: 'customer' | 'stockCheckout' = 'customer',
-  openApp = true,
-) {
-  const customer = credentials.user(account);
-  const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
-  if (openApp) await app.open('/');
-  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('link', 'تسجيل الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-  return { header, main };
-}
-
-test('same-customer focus revalidation keeps the profile draft mounted', async ({ app, browser, screen }) => {
+/** Lets a test hold the next question about who is signed in, and answer it as it likes. */
+async function holdChecks(browser: Browser) {
   let nextCheck: HeldCheck | null = null;
-  let profileReads = 0;
-
   await browser.route('**/api/customers/me', async (route) => {
     const heldCheck = nextCheck;
     if (heldCheck) {
@@ -65,164 +47,102 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
     }
     await route.continue();
   });
+  return {
+    next: (result: HeldCheck['result']) => (nextCheck = createHeldCheck(result)),
+    /** The customer comes back to the tab, and the server has not answered yet. */
+    async onReturn(result: HeldCheck['result'] = 'continue') {
+      const heldCheck = createHeldCheck(result);
+      nextCheck = heldCheck;
+      await browser.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+      await heldCheck.seen;
+      return heldCheck;
+    },
+  };
+}
+
+type Kept = typeof window & { field?: HTMLInputElement; page?: HTMLElement };
+/** Remembers the open field of the first name and the private page around it, to know them again. */
+const keepField = (browser: Browser) => browser.evaluate(() => {
+  const kept = window as Kept;
+  kept.field = document.querySelector<HTMLInputElement>('input[name="first_name"]') ?? undefined;
+  kept.page = document.querySelector<HTMLElement>('.private') ?? undefined;
+});
+/** What became of them. `reachable`: somebody can see the field or get into it. */
+const keptField = (browser: Browser) => browser.evaluate(() => {
+  const { field, page } = window as Kept;
+  return {
+    same: Boolean(field) && field === document.querySelector('input[name="first_name"]'),
+    typed: field?.value ?? null,
+    pageStays: page?.isConnected ?? false,
+    reachable: Boolean(field?.isConnected) && (getComputedStyle(field!).visibility === 'visible' || !field!.closest('[inert]')),
+  };
+});
+
+const checking = (screen: Screen) => screen.getByRole('main').getByText('جارٍ التحقق من الجلسة…');
+const editName = (screen: Screen) => screen.getByRole('main').getByRole('region', 'بياناتك').getByRole('button', 'تعديل الاسم');
+const signOut = async (screen: Screen) => {
+  await fromAccount(screen, 'تسجيل الخروج');
+  await expect(guestButton(screen)).toBeVisible({ timeout: 10_000 });
+};
+
+test('same-customer focus revalidation keeps the profile draft mounted', async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  let profileReads = 0;
   await browser.route('**/api/customers/profile', async (route) => {
     profileReads += 1;
     await route.continue();
   });
+  const main = screen.getByRole('main');
+  await askToSignIn(app, screen, '/account');
+  await signInAs(screen, 'customer');
 
-  const { header, main } = await signInCustomer(app, screen);
-
-  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
+  await editName(screen).tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   const profileReadsBeforeCheck = profileReads;
   await firstName.fill('Draft during focus revalidation');
-  const firstRevalidation = createHeldCheck('continue');
-  nextCheck = firstRevalidation;
-  await browser.evaluate(() => {
-    const audit = window as typeof window & {
-      profileDraftNode?: HTMLInputElement;
-      profileWrapperNode?: HTMLElement;
-    };
-    audit.profileWrapperNode = document.querySelector<HTMLElement>('[data-customer-private-content]') ?? undefined;
-    audit.profileDraftNode = document.querySelector<HTMLInputElement>('input[name="first_name"]') ?? undefined;
-    window.dispatchEvent(new Event('focus'));
-  });
-  await firstRevalidation.seen;
-
+  await keepField(browser);
+  const draft = { same: true, typed: 'Draft during focus revalidation', pageStays: true };
+  const first = await checks.onReturn();
   try {
-    await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
-    const retainedDraft = await browser.evaluate(() => {
-      const audit = window as typeof window & {
-        profileDraftNode?: HTMLInputElement;
-        profileWrapperNode?: HTMLElement;
-      };
-      const field = audit.profileDraftNode;
-      const wrapper = audit.profileWrapperNode;
-      return {
-        connected: field?.isConnected ?? false,
-        sameField: field === document.querySelector('input[name="first_name"]'),
-        value: field?.value ?? null,
-        wrapperConnected: wrapper?.isConnected ?? false,
-        hidden: wrapper?.hidden ?? false,
-        inert: wrapper?.hasAttribute('inert') ?? false,
-        ariaHidden: wrapper?.getAttribute('aria-hidden') ?? null,
-      };
-    });
-    expect(retainedDraft).toEqual({
-      connected: true,
-      sameField: true,
-      value: 'Draft during focus revalidation',
-      wrapperConnected: true,
-      hidden: true,
-      inert: true,
-      ariaHidden: 'true',
-    });
+    await expect(checking(screen)).toBeVisible();
+    expect(await keptField(browser)).toEqual({ ...draft, reachable: false });
   } finally {
-    firstRevalidation.release();
+    first.release();
   }
-
   await expect(firstName).toHaveValue('Draft during focus revalidation', { timeout: 10_000 });
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
+  await expect(checking(screen)).toHaveCount(0);
 
-  const outage = createHeldCheck('abort');
-  nextCheck = outage;
-  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await outage.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
+  const outage = await checks.onReturn('abort');
+  await expect(checking(screen)).toBeVisible();
   outage.release();
   await expect(main.getByRole('alert')).toContainText('تعذّر التحقق من الجلسة');
-  const unavailableDraft = await browser.evaluate(() => {
-    const audit = window as typeof window & {
-      profileDraftNode?: HTMLInputElement;
-      profileWrapperNode?: HTMLElement;
-    };
-    return {
-      fieldConnected: audit.profileDraftNode?.isConnected ?? false,
-      value: audit.profileDraftNode?.value ?? null,
-      wrapperHidden: audit.profileWrapperNode?.hidden ?? false,
-      wrapperInert: audit.profileWrapperNode?.hasAttribute('inert') ?? false,
-      ariaHidden: audit.profileWrapperNode?.getAttribute('aria-hidden') ?? null,
-    };
-  });
-  expect(unavailableDraft).toEqual({
-    fieldConnected: true,
-    value: 'Draft during focus revalidation',
-    wrapperHidden: true,
-    wrapperInert: true,
-    ariaHidden: 'true',
-  });
+  expect(await keptField(browser)).toEqual({ ...draft, reachable: false });
 
-  const retry = createHeldCheck('continue');
-  nextCheck = retry;
+  const retry = checks.next('continue');
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await retry.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
+  await expect(checking(screen)).toBeVisible();
   retry.release();
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
+  await expect(checking(screen)).toHaveCount(0);
   await expect(firstName).toHaveValue('Draft during focus revalidation', { timeout: 10_000 });
-  const restoredDraft = await browser.evaluate(() => {
-    const audit = window as typeof window & {
-      profileDraftNode?: HTMLInputElement;
-      profileWrapperNode?: HTMLElement;
-    };
-    const wrapper = audit.profileWrapperNode;
-    return {
-      connected: audit.profileDraftNode?.isConnected ?? false,
-      sameField: audit.profileDraftNode === document.querySelector('input[name="first_name"]'),
-      value: audit.profileDraftNode?.value ?? null,
-      wrapperHidden: wrapper?.hidden ?? true,
-      wrapperInert: wrapper?.hasAttribute('inert') ?? true,
-      ariaHidden: wrapper?.getAttribute('aria-hidden') ?? null,
-    };
-  });
-  expect(restoredDraft).toEqual({
-    connected: true,
-    sameField: true,
-    value: 'Draft during focus revalidation',
-    wrapperHidden: false,
-    wrapperInert: false,
-    ariaHidden: null,
-  });
+  expect(await keptField(browser)).toEqual({ ...draft, reachable: true });
   expect(profileReads).toBe(profileReadsBeforeCheck);
 
-  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  const afterLogout = await browser.evaluate(() => ({
-    oldFieldConnected: (window as typeof window & { profileDraftNode?: HTMLInputElement }).profileDraftNode?.isConnected ?? false,
-    privateContentExists: document.querySelector('[data-customer-private-content]') !== null,
-  }));
-  expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
+  await signOut(screen);
+  expect(await keptField(browser)).toMatchObject({ same: false, pageStays: false });
+  expect(await browser.evaluate(() => document.querySelector('.private') === null)).toBe(true);
 });
 
 test('coming back to the tab keeps the customer at the same place, in the same field', { session: 'customer' }, async ({ app, browser, screen }) => {
-  let nextCheck: HeldCheck | null = null;
-  await browser.route('**/api/customers/me', async (route) => {
-    const heldCheck = nextCheck;
-    if (heldCheck) {
-      nextCheck = null;
-      heldCheck.markSeen();
-      await heldCheck.released;
-    }
-    await route.continue();
-  });
-  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: { items_count: 7 } } }));
+  const checks = await holdChecks(browser);
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: { items_count: 7, subtotal: 0, discount: 0, total: 0, product_carts: [] } } }));
   const main = screen.getByRole('main');
-  const checking = main.getByText('جارٍ التحقق من الجلسة…');
   const place = () => browser.evaluate(() => Math.round(window.scrollY));
-  const returnToTab = async () => {
-    const heldCheck = createHeldCheck('continue');
-    nextCheck = heldCheck;
-    await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await heldCheck.seen;
-    await expect(checking).toBeVisible();
-    return heldCheck;
-  };
 
   await browser.setViewport({ width: 390, height: 500 });
   await app.open('/account');
-  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
+  await editName(screen).tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.focus();
@@ -230,19 +150,21 @@ test('coming back to the tab keeps the customer at the same place, in the same f
   const left = await place();
   expect(left).toBeGreaterThan(100);
 
-  const check = await returnToTab();
+  const check = await checks.onReturn();
+  await expect(checking(screen)).toBeVisible();
   check.release();
-  await expect(checking).toHaveCount(0);
+  await expect(checking(screen)).toHaveCount(0);
   await expect(firstName).toBeFocused();
   await expect.poll(place).toBe(left);
 
   // The header stays usable during the check, with its cart number: what the customer pressed there keeps the focus.
-  const secondCheck = await returnToTab();
-  await expect(screen.getByRole('banner').getByRole('link', 'السلة: 7 منتجات')).toBeVisible();
-  const menu = screen.getByRole('banner').getByRole('button', 'فتح القائمة');
+  const secondCheck = await checks.onReturn();
+  await expect(checking(screen)).toBeVisible();
+  await expect(cartLink(screen, 7)).toBeVisible();
+  const menu = banner(screen).getByRole('button', 'القائمة');
   await menu.focus();
   secondCheck.release();
-  await expect(checking).toHaveCount(0);
+  await expect(checking(screen)).toHaveCount(0);
   await expect.poll(place).toBe(left);
   await expect(menu).toBeFocused();
 });
@@ -252,15 +174,15 @@ test('a failed session check can be tried again while the product list is open',
   await browser.route('**/api/customers/me', (route) => (failing ? route.abort() : route.continue()));
   const main = screen.getByRole('main');
   await app.open('/custom-order');
-  await main.getByRole('button', /^كميات لجهة أو شركة/).tap();
-  const opener = main.getByRole('button', 'المنتج اختر منتجاً');
+  await main.getByRole('button', /^واحد كما تصفه/).tap();
+  const opener = main.getByRole('button', 'أو اختر من المتجر منتجاً يشبهه');
   await opener.tap();
-  const list = screen.getByRole('dialog', 'اختر منتجاً');
+  const list = screen.getByRole('dialog', 'من أي منتج نبدأ؟');
   const search = list.getByRole('searchbox', 'ابحث في المنتجات');
   await search.fill('box');
 
   failing = true;
-  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await browser.evaluate(() => { window.dispatchEvent(new Event('focus')); });
   await expect(main.getByText('تعذّر التحقق من الجلسة، أعد المحاولة.')).toBeVisible();
   await expect(list).toHaveCount(0);
   failing = false;
@@ -292,7 +214,7 @@ test('a late cart summary cannot replace the next customer’s header count', as
     markOldSummarySeen();
     await oldSummaryReleased;
     try {
-      await route.fulfill({ status: 200, json: { data: { items_count: 9 } } });
+      await route.fulfill({ status: 200, json: { data: { items_count: 9, subtotal: 0, discount: 0, total: 0, product_carts: [] } } });
     } catch {
       // The app may abort the previous customer's request on sign-out.
     } finally {
@@ -300,244 +222,189 @@ test('a late cart summary cannot replace the next customer’s header count', as
     }
   });
 
-  const header = screen.getByRole('banner');
-  await signInCustomer(app, screen, 'stockCheckout');
+  await askToSignIn(app, screen, '/account');
+  await signInAs(screen, 'stockCheckout');
   await oldSummarySeen;
+  // The account closes an open list of the header when it arrives.
+  await expect(screen.getByRole('main').getByRole('heading', /^أهلاً، /)).toBeVisible({ timeout: 10_000 });
   try {
-    await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-    await header.getByRole('button', 'تسجيل الخروج').tap();
-    await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-    await signInCustomer(app, screen, 'customer', false);
-    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await signOut(screen);
+    // Without opening the page anew, which would end the late request too.
+    await fromAccount(screen, 'تسجيل الدخول');
+    await signInAs(screen, 'customer');
+    await expect(accountButton(screen, 'Rama')).toBeVisible({ timeout: 10_000 });
+    await expect(cartLink(screen, 0)).toBeVisible({ timeout: 10_000 });
 
     releaseOldSummary();
     await oldSummaryHandled;
     await browser.evaluate(() => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     }));
-    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
-    await expect(header.getByRole('link', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
+    await expect(cartLink(screen, 0)).toBeVisible({ timeout: 10_000 });
+    await expect(cartLink(screen, 9)).toHaveCount(0, { timeout: 10_000 });
   } finally {
     releaseOldSummary();
   }
 });
 
-test('cart mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
-  const { header, main } = await signInCustomer(app, screen);
-  await browser.evaluate(() => {
-    const audit = window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } };
-    const originalFetch = window.fetch.bind(window);
-    audit.cartSummaryLifecycle = { requests: 0, aborted: 0 };
-    window.fetch = (input, init) => {
-      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const url = new URL(rawUrl, window.location.href);
-      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-      const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-      if (url.pathname === '/api/customers/cart-summary'
-        && method === 'GET'
-        && headers.get('X-Portal-Activity') !== 'passive') {
-        audit.cartSummaryLifecycle!.requests += 1;
-        init?.signal?.addEventListener('abort', () => {
-          audit.cartSummaryLifecycle!.aborted += 1;
-        }, { once: true });
-      }
-      return originalFetch(input, init);
-    };
-  });
-
-  await header.getByRole('link', 'السلة فارغة').tap();
-  await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
-  await expect(main.getByText('سلتك فارغة')).toBeVisible({ timeout: 10_000 });
-  const lifecycle = await browser.evaluate(() => (
-    (window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } }).cartSummaryLifecycle
-  ));
-  expect(lifecycle).toEqual({ requests: 2, aborted: 1 });
-});
-
-test('wishlist mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
-  const { header, main } = await signInCustomer(app, screen);
-  await browser.evaluate(() => {
-    const audit = window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } };
-    const originalFetch = window.fetch.bind(window);
-    audit.wishlistLifecycle = { requests: 0, aborted: 0 };
-    window.fetch = (input, init) => {
-      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const url = new URL(rawUrl, window.location.href);
-      if (url.pathname === '/api/customers/wish-lists'
-        && (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase() === 'GET') {
-        audit.wishlistLifecycle!.requests += 1;
-        init?.signal?.addEventListener('abort', () => {
-          audit.wishlistLifecycle!.aborted += 1;
-        }, { once: true });
-      }
-      return originalFetch(input, init);
-    };
-  });
-
-  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('link', 'المفضلة').tap();
-  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
-  await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
-  const lifecycle = await browser.evaluate(() => (
-    (window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } }).wishlistLifecycle
-  ));
-  expect(lifecycle).toEqual({ requests: 2, aborted: 1 });
-});
-
-test('private confirmation portals stay hidden and release the focus trap while the session is unverified', { session: 'customer' }, async ({ app, browser, screen }) => {
-  let nextCheck: HeldCheck | null = null;
-  await browser.route('**/api/customers/me', async (route) => {
-    const heldCheck = nextCheck;
-    if (heldCheck) {
-      nextCheck = null;
-      heldCheck.markSeen();
-      await heldCheck.released;
-    }
-    await route.continue();
-  });
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
+// The page and the header share one answer, and the test server renders every page twice at its start (StrictMode).
+test('opening the cart and the favorites asks the server once for each', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const asked: string[] = [];
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
-  await main.getByRole('button', /^عناويني\s*1$/).tap();
-  await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
+  await app.open('/addresses');
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'تعديل عنوان Damascus').tap();
-  await main.getByRole('button', 'حذف العنوان').tap();
+  for (const path of ['cart-summary', 'wish-lists']) {
+    await browser.route(`**/api/customers/${path}`, async (route) => {
+      asked.push(path);
+      await route.continue();
+    });
+  }
+  await cartLink(screen, 0).tap();
+  await expect(main.getByText('سلتك فارغة.')).toBeVisible({ timeout: 10_000 });
+  await fromAccount(screen, 'المفضلة');
+  await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
+  expect(asked).toEqual(['cart-summary', 'wish-lists']);
+});
+
+test('a question over a private page closes while the session is unverified, and comes back at the same button', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  const main = screen.getByRole('main');
+  await app.open('/addresses');
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', /^حذف العنوان: /).tap();
   const dialog = screen.getByRole('dialog', 'حذف العنوان');
+  const remove = dialog.getByRole('button', 'نعم، احذفه');
   await expect(dialog).toBeVisible();
-  await browser.evaluate(() => {
-    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement; focusedButton?: Element | null };
-    audit.privateModalNode = document.querySelector<HTMLElement>('[data-customer-private-modal]') ?? undefined;
-    audit.privateDialogNode = audit.privateModalNode?.querySelector<HTMLElement>('[role="dialog"]');
-    audit.privateDialogNode?.querySelector('button:last-of-type')?.focus();
-    audit.focusedButton = document.activeElement;
+  await remove.focus();
+  await browser.evaluate(() => { (window as typeof window & { question?: Element | null }).question = document.querySelector('dialog.dialog'); });
+  const question = () => browser.evaluate(() => {
+    const kept = (window as typeof window & { question?: HTMLDialogElement }).question;
+    return { same: kept === document.querySelector('dialog.dialog'), open: kept?.open, reachable: !kept?.closest('[inert]') };
   });
 
-  const heldCheck = createHeldCheck('continue');
-  nextCheck = heldCheck;
-  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await heldCheck.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
-  const hiddenModal = await browser.evaluate(() => {
-    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
-    const root = audit.privateModalNode;
-    const event = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
-    document.dispatchEvent(event);
-    return {
-      sameRoot: root === document.querySelector('[data-customer-private-modal]'),
-      rootConnected: root?.isConnected ?? false,
-      dialogConnected: audit.privateDialogNode?.isConnected ?? false,
-      hidden: root?.hidden ?? false,
-      inert: root?.hasAttribute('inert') ?? false,
-      ariaHidden: root?.getAttribute('aria-hidden') ?? null,
-      display: root ? getComputedStyle(root).display : null,
-      bodyOverflow: document.body.style.overflow,
-      tabPrevented: event.defaultPrevented,
-    };
-  });
-  expect(hiddenModal).toEqual({
-    sameRoot: true,
-    rootConnected: true,
-    dialogConnected: true,
-    hidden: true,
-    inert: true,
-    ariaHidden: 'true',
-    display: 'none',
-    bodyOverflow: '',
-    tabPrevented: false,
-  });
+  const heldCheck = await checks.onReturn();
+  await expect(checking(screen)).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(await question()).toEqual({ same: true, open: false, reachable: false });
+  // Nothing holds the keyboard any more: the header, which stays usable, takes it.
+  await cartLink(screen).focus();
+  await expect(cartLink(screen)).toBeFocused();
   heldCheck.release();
+
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', 'إبقاء العنوان')).toBeVisible();
+  expect(await question()).toEqual({ same: true, open: true, reachable: true });
   // The keyboard goes on from the button it was on, not from the top of the dialog.
-  await expect.poll(() => browser.evaluate(() => {
-    const { focusedButton } = window as typeof window & { focusedButton?: Element | null };
-    return focusedButton instanceof HTMLButtonElement && document.activeElement === focusedButton;
-  })).toBe(true);
-  const restoredModal = await browser.evaluate(() => {
-    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
-    return {
-      sameRoot: audit.privateModalNode === document.querySelector('[data-customer-private-modal]'),
-      rootHidden: audit.privateModalNode?.hidden ?? true,
-      rootInert: audit.privateModalNode?.hasAttribute('inert') ?? true,
-      ariaHidden: audit.privateModalNode?.getAttribute('aria-hidden') ?? null,
-      display: audit.privateModalNode ? getComputedStyle(audit.privateModalNode).display : null,
-      bodyOverflow: document.body.style.overflow,
-    };
-  });
-  expect(restoredModal).toEqual({
-    sameRoot: true,
-    rootHidden: false,
-    rootInert: false,
-    ariaHidden: null,
-    display: 'flex',
-    bodyOverflow: 'hidden',
-  });
+  await expect(remove).toBeFocused();
   await dialog.getByRole('button', 'إبقاء العنوان').tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByText('Bab Touma Street')).toBeVisible();
+});
+
+test('a late profile save cannot rename the customer who has since signed in', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser), save = createHeldCheck('continue');
+  const profile = '**/api/customers/profile';
+  await browser.route(profile, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    save.markSeen();
+    await save.released;
+    await route.fulfill({ json: { data: { profile: { first_name: 'Layla', last_name: 'Ali' } } } });
+  });
+  await app.open('/account');
+  await editName(screen).tap();
+  const main = screen.getByRole('main');
+  await main.getByLabel('الاسم الأول').fill('Layla');
+  await main.getByRole('button', 'حفظ التعديل').tap();
+  await save.seen;
+  try {
+    const change = await checks.onReturn('identity-change');
+    await expect(checking(screen)).toBeVisible();
+    change.release();
+    await expect(editName(screen)).toBeVisible();
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    const answer = browser.waitForResponse(profile);
+    save.release();
+    await (await answer).json();
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    await editName(screen).tap();
+    await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama');
+  } finally { save.release(); }
+});
+
+test('a sign-out in another tab supersedes a session check already in flight', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/account');
+  await expect(editName(screen)).toBeVisible();
+  const earlier = await checks.onReturn();
+  try {
+    await expect(checking(screen)).toBeVisible();
+    await browser.route('**/api/customers/me', (route) => route.fulfill({ status: 401, json: {} }));
+    await browser.evaluate(() => {
+      const channel = new BroadcastChannel('damascene-customer-session');
+      channel.postMessage({ scope: 'customer' });
+      channel.close();
+    });
+    await expect(guestButton(screen)).toBeVisible();
+    const response = browser.waitForResponse('**/api/customers/me');
+    earlier.release();
+    // The superseded response is discarded before the app even reads its body.
+    expect((await response).status).toBe(200);
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(guestButton(screen)).toBeVisible();
+    await expect(editName(screen)).toHaveCount(0);
+  } finally { earlier.release(); }
+});
+
+test('a change of account clears a pending assistant draft in this tab', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/faq');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'المساعد الذكي، Damascene Art').tap();
+  const field = screen.getByRole('dialog', 'نافذة المساعد الذكي').getByLabel('اكتب سؤالك');
+  await field.fill('مسودة خاصة');
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(field).toHaveValue('');
+  await field.press('Escape');
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+});
+
+test('a change of account removes the first customer’s photo from the open search', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ json: { results: [] } }));
+  await app.open('/visual-search');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'ليس عندك صورة؟ جرّب بصورة منّا').tap();
+  const photo = screen.getByRole('main').getByRole('img', 'صورتك');
+  await expect(photo).toBeVisible();
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+  await expect(photo).toHaveCount(0);
+  await expect(screen.getByRole('heading', 'ابحث بصورة')).toBeVisible();
 });
 
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {
-  let nextCheck: HeldCheck | null = null;
-  await browser.route('**/api/customers/me', async (route) => {
-    const heldCheck = nextCheck;
-    if (heldCheck) {
-      nextCheck = null;
-      heldCheck.markSeen();
-      await heldCheck.released;
-      if (heldCheck.result === 'identity-change') {
-        const response = await route.fetch();
-        const payload = await response.json() as { data: { user: { id: number | string } } };
-        payload.data.user.id = `${payload.data.user.id}-other-identity`;
-        await route.fulfill({ status: response.status, json: payload });
-        return;
-      }
-    }
-    await route.continue();
-  });
-  const { header, main } = await signInCustomer(app, screen);
-  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
+  const checks = await holdChecks(browser);
+  const main = screen.getByRole('main');
+  await askToSignIn(app, screen, '/account');
+  await signInAs(screen, 'customer');
+  await editName(screen).tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Identity one private draft');
-  await browser.evaluate(() => {
-    const audit = window as typeof window & { oldIdentityField?: HTMLInputElement; oldIdentityWrapper?: HTMLElement };
-    audit.oldIdentityField = document.querySelector<HTMLInputElement>('input[name="first_name"]') ?? undefined;
-    audit.oldIdentityWrapper = document.querySelector<HTMLElement>('[data-customer-private-content]') ?? undefined;
-  });
+  await keepField(browser);
 
-  const identityChange = createHeldCheck('identity-change');
-  nextCheck = identityChange;
-  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await identityChange.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
-  const identityPending = await browser.evaluate(() => ({
-    fieldConnected: (window as typeof window & { oldIdentityField?: HTMLInputElement }).oldIdentityField?.isConnected ?? false,
-    wrapperHidden: (window as typeof window & { oldIdentityWrapper?: HTMLElement }).oldIdentityWrapper?.hidden ?? false,
-  }));
-  expect(identityPending).toEqual({ fieldConnected: true, wrapperHidden: true });
+  const identityChange = await checks.onReturn('identity-change');
+  await expect(checking(screen)).toBeVisible();
+  expect(await keptField(browser)).toEqual({ same: true, typed: 'Identity one private draft', pageStays: true, reachable: false });
   identityChange.release();
-  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
+  await expect(checking(screen)).toHaveCount(0);
 
-  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
-  const replacementField = main.getByLabel('الاسم الأول');
-  await expect(replacementField).toHaveValue('Rama', { timeout: 10_000 });
-  const replacedIdentity = await browser.evaluate(() => ({
-    oldFieldConnected: (window as typeof window & { oldIdentityField?: HTMLInputElement }).oldIdentityField?.isConnected ?? false,
-    oldWrapperConnected: (window as typeof window & { oldIdentityWrapper?: HTMLElement }).oldIdentityWrapper?.isConnected ?? false,
-    replacementIsOld: document.querySelector('input[name="first_name"]') === (window as typeof window & { oldIdentityField?: HTMLInputElement }).oldIdentityField,
-    replacementValue: document.querySelector<HTMLInputElement>('input[name="first_name"]')?.value ?? null,
-  }));
-  expect(replacedIdentity).toEqual({
-    oldFieldConnected: false,
-    oldWrapperConnected: false,
-    replacementIsOld: false,
-    replacementValue: 'Rama',
-  });
+  await editName(screen).tap();
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  expect(await keptField(browser)).toMatchObject({ same: false, pageStays: false });
 
-  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  expect(await browser.evaluate(() => document.querySelector('[data-customer-private-content]') === null)).toBe(true);
+  await signOut(screen);
+  expect(await browser.evaluate(() => document.querySelector('.private') === null)).toBe(true);
 });

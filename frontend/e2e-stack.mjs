@@ -24,7 +24,7 @@ import { BACKEND_DIR, linkPublicStorage, startBackendServer } from '../tools/dev
 import { sceneThemes } from '../tools/dev/scene-themes.mjs';
 
 const READY_TIMEOUT_MS = 60_000;
-const REVERB_APP_KEY = 'damascene-e2e-key';
+export const REVERB_APP_KEY = 'damascene-e2e-key';
 // The key every scene-generation stand-in checks and the backend sends.
 export const SCENE_SERVICE_API_KEY = 'e2e-scene-key';
 
@@ -142,7 +142,7 @@ export async function createE2EStack({ databaseName }) {
   // `env` adds this app's settings (stand-in URLs, limits) over the shared ones;
   // `afterSeed` runs between seeding and the backend start. Returns the backend's
   // environment and leaves the Vite proxy settings in process.env.
-  async function startBackend({ env: appEnv = {}, seeders = [], afterSeed } = {}) {
+  async function startBackend({ env: appEnv = {}, seeders = [], afterSeed, prepareDatabase } = {}) {
     // Environment variables win over backend/.env (Laravel never overwrites
     // them), so a developer's own .env keeps working and is never edited.
     const env = {
@@ -158,6 +158,8 @@ export async function createE2EStack({ databaseName }) {
       CACHE_STORE: 'file',
       CACHE_FILE_PATH: cachePath,
       LOG_CHANNEL: 'stderr',
+      // One request at a time, as on GitHub, whatever a developer's shell or backend/.env says.
+      PHP_CLI_SERVER_WORKERS: '1',
       // Links in emails open the customer site: this app here, its own server in the staff stacks.
       STOREFRONT_URL: `http://127.0.0.1:${appPort}`,
       BROADCAST_CONNECTION: 'reverb',
@@ -196,7 +198,12 @@ export async function createE2EStack({ databaseName }) {
     let backend;
     try {
       linkPublicStorage(env);
-      resetDatabase(env, seeders);
+      if (prepareDatabase) {
+        refuseExplicitDatabase(databasePath, fail, 'startBackend');
+        await prepareDatabase(databasePath);
+      } else {
+        resetDatabase(env, seeders);
+      }
       await afterSeed?.(env);
       backend = startBackendServer({ port: backendPort, env, stdio: ['ignore', 'inherit', 'inherit'] });
     } catch (error) {

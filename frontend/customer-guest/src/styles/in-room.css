@@ -1,0 +1,95 @@
+/* A product in the customer's own place (src/in-room): the question, what it needs, the picture that answers it. */
+.rm { padding: clamp(8px, 2svh, 24px) var(--gutter) clamp(40px, 6vw, 88px); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); }
+/* The question keeps its room while it fills, so that nothing under it moves: its letters become smaller. */
+.rm-ask { container-type: size; block-size: clamp(12rem, 32svh, 24rem); display: grid; align-content: end; }
+.rm-ask h1 { font-size: clamp(1.5rem, calc(min(56cqi, 205cqb) / var(--root)), min(12cqi, 46cqb)); line-height: 1.32; overflow-wrap: anywhere; text-wrap: balance; }
+:lang(en) .rm-ask h1 { line-height: 1.12; font-size: clamp(1.5rem, calc(min(45cqi, 175cqb) / var(--root)), min(10cqi, 34cqb)); }
+.rm-ask .carved { padding-block: 0.12em; }
+.rm-lead { font-size: 1.25rem; line-height: 1.7; max-inline-size: 34ch; }
+.rm-ways { display: flex; flex-wrap: wrap; gap: 12px; }
+/* What it needs: a product, a photo of the place, and a text or none. */
+.rm-make { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.05fr); gap: clamp(20px, 2.6vw, 44px); align-items: start; }
+.rm-make :is(h2, label) { display: block; font: 700 clamp(1.375rem, 1.9vw, 1.75rem)/1.4 var(--display); margin-block-end: 12px; }
+.rm-make label > small { font-family: var(--text); }
+.rm-slot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; min-inline-size: 0; }
+.rm-slot > :is(h2, .rm-frame, .rm-ask-for, p) { flex: 0 0 100%; min-inline-size: 0; }
+.rm-frame, .rm-ask-for { aspect-ratio: 4 / 3; max-block-size: 290px; border-radius: 10px; overflow: clip; }
+.rm-frame { background: oklch(from var(--ground) calc(l * 0.94) c h); }
+.rm-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.rm-ask-for { display: grid; place-content: center; justify-items: center; gap: 10px; padding: 14px; border: 2px dashed oklch(from var(--ink) l c h / 0.55); background: oklch(from var(--ground) calc(l * 1.06) c h); text-align: center; text-wrap: balance; font-size: 1.1875rem; font-weight: 650; line-height: 1.5; transition: border-color 200ms ease; }
+.rm-ask-for svg { inline-size: 34px; block-size: 34px; }
+.rm-ask-for[data-wrong] { border-color: var(--bad); }
+.rm-slot[data-over] :is(.rm-frame, .rm-ask-for) { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .rm-ask-for:hover { border-color: var(--ink); } }
+.rm-slot > strong { margin-block-start: 10px; min-inline-size: 0; overflow-wrap: anywhere; }
+.rm-slot > .link { margin-block: 1px 0; }
+.rm-slot > strong + .link { margin-block: -9px; }
+.rm-make :is(.field-hint, .field-error) { margin-block-start: 8px; }
+.rm-where { min-inline-size: 0; }
+.rm-where > .field-error { scroll-margin-block: 20px; }
+.rm-where textarea.wr-slab { min-block-size: 88px; }
+.rm-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-block-start: 18px; }
+.rm-go .solid { min-inline-size: min(13rem, 100%); min-block-size: 3.75rem; border-radius: 2rem; font-size: 1.25rem; }
+.rm-go p { flex: 1 1 15rem; }
+.rm-go p:empty { position: absolute; } /* a live region has to be there before its words */
+
+/* The answer. Nothing stands here before there is one. */
+.rm-answer { display: grid; gap: 14px; scroll-margin-block: 20px; }
+.rm-answer:not([data-is]):not(:has(.rm-news:not(:empty))) { display: contents; }
+.rm-told { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
+.rm-told:has(> .sr) { display: contents; }
+.rm-news { font-size: 1.375rem; font-weight: 650; }
+.rm-clock { font-size: 1.375rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.rm-coming { inline-size: min(100%, 74svh * var(--ratio)); border-radius: 4px; }
+.rm-answer figure { display: grid; grid-template-columns: fit-content(64%) minmax(16rem, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+.rm-answer figure > img { inline-size: auto; block-size: auto; max-block-size: 82svh; max-inline-size: 100%; border-radius: 4px; }
+.rm-answer figcaption { display: grid; gap: 22px; justify-items: start; }
+.rm-answer :is(blockquote, .rm-name) { margin: 0; inline-size: 100%; font-size: 1.3125rem; line-height: 1.7; overflow-wrap: anywhere; }
+.rm-true { color: var(--soft); max-inline-size: 44ch; }
+/* The product of the picture, and the button that puts it into the cart. Both keep their room while the product is on its way. */
+.rm-answer figcaption > * { min-inline-size: 0; }
+.rm-product { --field: 5px -10px; --round: 12px; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; justify-self: stretch; min-block-size: 102px; padding-block: 14px; border-block: 1px solid oklch(from var(--ink) l c h / 0.28); text-decoration: none; }
+.rm-product img { inline-size: 72px; block-size: 72px; object-fit: cover; border-radius: 4px; }
+.rm-product > span { grid-column: 2; font-size: 1.1875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.rm-product strong { font-size: 1.375rem; text-align: end; }
+.rm-product s { font-size: 1.0625rem; font-weight: 500; color: var(--soft); }
+.rm-product em { max-inline-size: 7em; font-style: normal; font-weight: 600; text-align: end; }
+.rm-answer .rm-ways { justify-self: stretch; }
+.rm-add { flex: 1 1 100%; min-block-size: 52px; }
+.rm-ways > p { flex: 1 1 100%; outline: none; }
+.rm-ways > p:empty { position: absolute; }
+.rm-last { display: grid; gap: 18px; padding-block-start: clamp(8px, 2vw, 24px); }
+.rm-last h2 { font-size: clamp(1.875rem, 3vw, 2.75rem); }
+.rm-last ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 26rem)); gap: 26px clamp(16px, 2.4vw, 36px); align-items: start; }
+.rm-last button { display: grid; gap: 10px; inline-size: 100%; text-align: start; justify-items: start; line-height: 1.6; }
+.rm-last img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
+.rm-last button > span { inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.rm-last small { font-size: 1rem; font-weight: 650; }
+.rm-last [aria-pressed='true'] img { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.rm-guest { grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr); column-gap: clamp(32px, 7vw, 120px); }
+.rm-guest .rm-ask { grid-column: 1; }
+.rm-guest-words { display: grid; gap: 20px; font-size: 1.125rem; align-content: start; }
+.rm-guest-piece { grid-column: 2; grid-row: 1 / 3; border-radius: 4px; overflow: clip; max-block-size: 82svh; }
+
+@media (max-width: 900px) {
+  .rm { gap: 26px; }
+  .rm-ask { block-size: clamp(11rem, 27svh, 16rem); }
+  .rm-ask h1 { font-size: clamp(1.5rem, calc(min(90cqi, 160cqb) / var(--root)), min(17cqi, 38cqb)); }
+  :lang(en) .rm-ask h1 { font-size: clamp(1.5rem, calc(min(72cqi, 140cqb) / var(--root)), min(14cqi, 32cqb)); }
+  /* The product and the place stand beside each other, as long as a word fits: on a very narrow screen or with large letters, one under the other. */
+  .rm-make { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5rem, 40%)), 1fr)); gap: 22px 14px; }
+  .rm-make :is(h2, label) { font-size: 1.25rem; margin-block-end: 8px; }
+  .rm-ask-for { font-size: 1rem; }
+  .rm-where { grid-column: 1 / -1; }
+  .rm-go > .solid { flex: 1 1 100%; min-inline-size: 0; }
+  .rm-answer figure { grid-template-columns: minmax(0, 1fr); }
+  .rm-answer figure > img { inline-size: calc(100% + 2 * var(--gutter)); max-inline-size: none; margin-inline: calc(-1 * var(--gutter)); object-fit: contain; border-radius: 0; }
+  .rm-answer .rm-ways > * { flex: 1 1 100%; }
+  /* The price stands under the name, which is long more often than not. */
+  .rm-product { grid-template-columns: 72px minmax(0, 1fr); align-content: center; }
+  .rm-product img { grid-row: 1 / 3; }
+  .rm-product :is(strong, em) { grid-column: 2; max-inline-size: none; text-align: start; }
+  .rm-guest { grid-template-columns: minmax(0, 1fr); }
+  .rm-guest-piece { grid-column: 1; grid-row: auto; }
+}

@@ -10,7 +10,7 @@ import { displayPath, KEY_PAIRS } from '../layout.mjs';
 const PLACEHOLDER = /^(change[-_ ]?me.*|your[-_ ].*|.*replace[-_]?me.*|<.*>|x{3,}|todo|placeholder)$/i;
 
 // The frontends fall back to this key when VITE_REVERB_APP_KEY is unset
-// (shared/createStaffEchoLifecycle.mjs and customer-guest/src/utils/customerEcho.js).
+// (shared/createStaffEchoLifecycle.mjs and customer-guest/src/lib/realtime-connection.ts).
 export const FRONTEND_DEFAULT_REVERB_KEY = 'damascene-local-key';
 
 // The files Vite reads in development mode, later ones winning.

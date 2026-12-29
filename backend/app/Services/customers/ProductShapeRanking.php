@@ -22,10 +22,26 @@ class ProductShapeRanking
     /** How long a ranking stays before the next page view asks for a new one. */
     public const CACHE_HOURS = 24;
 
+    /** When the index was last filled from the start, or false while it is being filled. */
+    private const INDEX_FILLED_AT = 'similar-products:index-filled-at';
+
     public function __construct(
         private readonly CustomerVisualSearchService $visualSearch,
         private readonly GalleryImageReader $galleryImageReader,
     ) {}
+
+    /** The index lost its photos and gets them again: the rankings from before no longer hold, and a new one would miss products. */
+    public static function indexIsBeingFilled(): void
+    {
+        Cache::forever(self::INDEX_FILLED_AT, false);
+    }
+
+    public static function indexIsFull(): void
+    {
+        if (Cache::get(self::INDEX_FILLED_AT) === false) {
+            Cache::forever(self::INDEX_FILLED_AT, now()->timestamp);
+        }
+    }
 
     /**
      * Product ids by closest shape, or null when no ranking is ready. When the
@@ -63,7 +79,7 @@ class ProductShapeRanking
 
         try {
             $image = $this->galleryImageReader->read($primary);
-            $matches = $this->visualSearch->matches($image['bytes'], 'similar-to-product-'.$product->id.'.'.$image['extension'], $image['mime']);
+            $matches = $this->visualSearch->matches($image['bytes'], 'similar-to-product-'.$product->id.'.'.$image['extension'], $image['mime'], 'whole');
         } catch (VisualSearchUnavailableException|RuntimeException $exception) {
             // The page keeps the category and price rule; the next view after this job asks again.
             Log::warning('ProductShapeRanking.rank could not rank similar products.', [
@@ -76,7 +92,7 @@ class ProductShapeRanking
         }
 
         $ids = collect($matches)
-            ->map(fn (array $match): int => (int) $match['product']['id'])
+            ->map(fn (array $match): int => $match['product']->id)
             ->reject(fn (int $id): bool => $id === $product->id)
             ->values()
             ->all();
@@ -88,12 +104,14 @@ class ProductShapeRanking
 
     /**
      * A version of the product's photos, or null when it has none or the
-     * visual-search index has not received all of them yet.
+     * visual-search index has not received all of them yet. It names the
+     * filling of the index too.
      */
     private function rankableVersion(Product $product): ?string
     {
         $images = $product->productImages;
-        if ($images->isEmpty()) {
+        $filledAt = Cache::get(self::INDEX_FILLED_AT, 0);
+        if ($images->isEmpty() || $filledAt === false) {
             return null;
         }
 
@@ -107,6 +125,7 @@ class ProductShapeRanking
         return sha1($images
             ->sortBy('id')
             ->map(fn (ProductImage $image): string => implode(':', [$image->id, $image->image_path, (int) $image->is_primary, $image->sort_order]))
+            ->push($filledAt)
             ->implode('|'));
     }
 

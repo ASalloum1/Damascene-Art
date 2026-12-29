@@ -1,0 +1,4 @@
+.wanted { display: flex; align-items: center; gap: 16px; }
+.wanted img { flex: none; inline-size: 88px; block-size: 110px; object-fit: cover; border-radius: 6px; }
+.wanted p { display: grid; gap: 4px; font-size: 1.0625rem; line-height: 1.5; min-inline-size: 0; overflow-wrap: anywhere; }
+.wanted strong { font-size: 1.1875rem; }

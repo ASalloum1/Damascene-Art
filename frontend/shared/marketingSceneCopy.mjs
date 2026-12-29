@@ -100,6 +100,7 @@ const ERRORS = {
   unreachable: ['تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول من جديد.', 'The server could not be reached. Check the internet, then try again.'],
   galleryFull: ['اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.', 'The gallery already has 5 photos. Delete one, then save the scene.'],
   invalidData: ['يوجد خطأ في البيانات المُرسلة', 'Some of the submitted details are not valid.'],
+  down: ['الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.', 'The service is unavailable right now. Please try again later.'],
   unavailable: ['خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],
   server: ['حدث خطأ في الخدمة، يرجى المحاولة لاحقاً', 'The service had an error. Please try again later.'],
 };
@@ -124,7 +125,14 @@ export function sceneErrorMessage(error, context, english) {
   if (errorCode === 'scene.busy' || errorCode === 'scene.budget_exceeded') return pick('busy');
   if (errorCode === 'rate_limited' || errorCode === 'scene.rate_limited' || status === 429) return pick(context === 'generate' ? 'rateLimited' : 'busy');
   if (status === 422) return context === 'save' && error.errors?.images ? pick('galleryFull') : pick('invalidData');
+  if (errorCode === 'scene.down' || error.body?.error_code === 'scene.down') return pick('down');
   if (status === 503) return pick('unavailable');
   if (status >= 500) return pick('server');
   return pick('unexpected');
+}
+
+/** The add and edit dialogs have their own fallback for other failures. */
+export function gallerySceneError(error, english) {
+  if (error?.errorCode === 'scene.down') return sceneErrorMessage(error, 'generate', english);
+  return english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.';
 }

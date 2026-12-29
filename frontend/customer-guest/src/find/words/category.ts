@@ -1,0 +1,31 @@
+// The kinds of products in the shop.
+export const CATEGORY = {
+  ar: {
+    category: 'التصنيف',
+    categories: 'التصنيفات',
+    choose: 'اختر تصنيفًا لتتصفّح منتجاته',
+    products: 'المنتجات',
+    loading: 'جارٍ تحميل المنتجات',
+    errorTitle: 'تعذّر تحميل التصنيف',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل',
+    noCategories: 'لا توجد تصنيفات بعد',
+    emptyTitle: 'لا توجد منتجات في هذا التصنيف',
+    emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
+    shop: 'تصفّح المتجر',
+    retry: 'إعادة المحاولة',
+  },
+  en: {
+    category: 'Category',
+    categories: 'Categories',
+    choose: 'Choose a category to browse its products',
+    products: 'Products',
+    loading: 'Loading products',
+    errorTitle: 'Could not load the category',
+    errorText: 'We could not reach the store. Try again in a moment.',
+    noCategories: 'No categories yet',
+    emptyTitle: 'No products in this category',
+    emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
+    shop: 'Browse the shop',
+    retry: 'Try again',
+  },
+};
