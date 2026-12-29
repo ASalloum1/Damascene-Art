@@ -73,6 +73,8 @@ final readonly class AnswerCheck
 
     private const INSIDE = '/^[وب]?(?:ضمن|حدود|within|under)$/u';
 
+    private const FITS = '/^(?:[تين]?ناسب.*|مناسب.*|[تي]لا[ئي]م.*|fits?|suits?|matches)$/u';
+
     /** How a customer names the most that they would pay: a yes to that is no yes to a price. */
     private const UP_TO = '/^[وب]?(?:ميزاني.*|ضمن|حدود|تحت|لحد|لغايه|اقصي|اكثر|[يت]تجاوز.*|budget.*|within|under|below|up|most|max.*)$/u';
 
@@ -200,7 +202,7 @@ final readonly class AnswerCheck
             self::has(self::PROMISE, $words) => 'promise',
             ! $this->discounts && self::has(self::DISCOUNT, $words) => 'discount',
             self::has(self::CHEAP, $words), self::has(self::COST, $words) && self::has(self::RANK, $words) => 'rank',
-            self::speaksOfBudget($words) && (! $this->withinBudget || self::has(self::ABOVE, $words)) => 'budget',
+            self::speaksOfBudget($words) && ! self::asksForTheBudget($sentence, $words) && (! $this->withinBudget || self::has(self::ABOVE, $words)) => 'budget',
             ! $this->quotesOnlyNames($sentence) => 'name',
             default => null,
         };
@@ -378,6 +380,16 @@ final readonly class AnswerCheck
     private static function speaksOfBudget(array $words): bool
     {
         return self::has(self::BUDGET, $words) || (self::has(self::COST, $words) && self::has(self::INSIDE, $words));
+    }
+
+    /**
+     * «ما ميزانيتك التقريبية؟» says nothing about a product. «تناسب ميزانيتك، أليس كذلك؟» does.
+     *
+     * @param  list<string>  $words
+     */
+    private static function asksForTheBudget(string $sentence, array $words): bool
+    {
+        return preg_match('/[؟?]\s*$/u', $sentence) === 1 && ! self::has(self::FITS, $words) && ! self::has(self::INSIDE, $words) && ! self::has(self::ABOVE, $words);
     }
 
     /** @param  list<string>  $words */

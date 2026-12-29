@@ -421,6 +421,18 @@ class AssistantAnswerCheckTest extends TestCase
         $this->assertSame([], $this->aboutProducts()->faults('هدية هادئة.'));
     }
 
+    public function test_asking_for_the_budget_claims_nothing_about_it(): void
+    {
+        $check = AnswerCheck::aboutProducts([$this->product(1, 'صينية', 95)], ['بدي هدية']);
+
+        foreach (['لمن هذه الهدية، وما هي ميزانيتك التقريبية؟', 'هل لديك ميزانية محددة لهذه الهدية؟', 'Do you have a budget in mind for the gift?'] as $asked) {
+            $this->assertSame($asked, $check->keep($asked));
+        }
+        foreach (['تناسب ميزانيتك.', 'تناسب ميزانيتك، أليس كذلك؟', 'أليست ضمن ميزانيتك؟', 'هل ميزانيتك 80 دولاراً؟', 'It fits your budget, right?'] as $claimed) {
+            $this->assertSame('', $check->keep($claimed), $claimed);
+        }
+    }
+
     public function test_the_budget_may_be_named_when_the_code_found_everything_inside_it(): void
     {
         $check = AnswerCheck::aboutProducts([$this->product(1, 'صينية', 95)], ['ميزانيتي 120 دولار'], withinBudget: true);
