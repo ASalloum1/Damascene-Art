@@ -207,6 +207,7 @@ class LLMService:
         start = time.monotonic()
         name: str | None = None
         arguments: list[str] = []
+        another_call = False
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
@@ -233,10 +234,15 @@ class LLMService:
                 if delta.content:
                     text.append(delta.content)
                 for call in getattr(delta, "tool_calls", None) or []:
-                    # One question goes to one agent: only the first call counts.
-                    if call.index in (None, 0) and (name is None or not call.function.name):
-                        name = name or call.function.name
-                        arguments.append(call.function.arguments or "")
+                    # Once another call starts, only an explicit index can identify a continuation of the first.
+                    index = getattr(call, "index", None)
+                    if index not in (None, 0) or (name and call.function.name):
+                        another_call = True
+                        continue
+                    if index is None and another_call:
+                        continue
+                    name = name or call.function.name
+                    arguments.append(call.function.arguments or "")
         except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
             raise self._logged(ProviderAuthError(), exc, caller)
         except openai.RateLimitError as exc:
