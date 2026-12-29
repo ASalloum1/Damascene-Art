@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { readPageLook } from '../../tests/support/pageLook.mjs';
 import { portalApi } from '../../tests/support/portalApi.mjs';
 import staff from '../e2e.config.ts';
 
@@ -19,8 +20,10 @@ test('a disabled branch can still reach returns on the phone till', {
     await app.open('/store/pos');
     await expect(screen.getByText('هذا الفرع معطّل. تواصل مع مدير المتاجر.')).toBeVisible();
     await expect(screen.getByRole('button', 'الإرجاعات والتالف')).toBeEnabled();
+    // The model can read words that are almost as pale as the page, so their colour is measured.
+    expect((await browser.evaluate(readPageLook)).lowContrast).toEqual([]);
     await agent.assert(
-      'On this Arabic phone till, the disabled branch warning is readable in full above the invoice. The camera and invoice review actions look inactive. The returns button looks available. No text overlaps or is cut off.',
+      'On this Arabic phone till, the disabled branch warning is readable in full above the invoice. The camera and invoice review actions look inactive. The returns button looks available. The list of products under that button goes on below the end of the screen, as on any long page. Above that list no text overlaps or is cut off.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {
