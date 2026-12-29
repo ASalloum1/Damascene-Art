@@ -1,6 +1,7 @@
 """HTTP contract of the scene service with a fake Gemini client (no network, no key)."""
 import base64
 import io
+import time
 
 import pytest
 
@@ -230,6 +231,37 @@ def test_missing_api_key_is_401(api):
 
 
 # ── Upstream failures never leak the key or the provider's text ────
+
+def test_a_blocked_prompt_is_unbilled_but_a_safety_stop_can_cost_input_tokens(api):
+    from types import SimpleNamespace
+
+    api.use(SimpleNamespace(candidates=[], prompt_feedback=SimpleNamespace(block_reason="SAFETY")))
+    result = api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
+    assert result.json() == {"detail": "upstream model refused the request"}
+    stopped = response(part(text="blocked"))
+    stopped.candidates[0].finish_reason = "SAFETY"
+    api.use(stopped)
+    result = api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
+    assert result.json() == {"detail": "upstream model error"}
+
+
+def test_a_truncated_jpeg_is_not_a_picture(api):
+    api.use(response(part(image_bytes("JPEG")[:-20], mime="image/jpeg")))
+    result = api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
+    assert result.status_code == 502
+
+
+@pytest.mark.parametrize("route", ["/customer-edit", "/product-wish"])
+def test_time_spent_before_generation_comes_out_of_the_callers_budget(api, route):
+    def ask(seconds):
+        return api.post(route, files=upload(), data={"prompt": "edit"},
+                        headers={"X-Scene-Deadline": str(int(time.time()) + seconds)})
+
+    assert ask(-1).status_code == 502
+    assert not api.fake().calls
+    assert ask(20).status_code == 200
+    assert 0 < api.fake().calls[0]["config"].http_options.timeout < 20_000
+
 
 def test_provider_quota_error_is_502_without_raw_details(api):
     from google.genai import errors

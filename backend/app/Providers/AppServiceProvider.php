@@ -119,17 +119,10 @@ class AppServiceProvider extends ServiceProvider
                     'message' => ChatbotController::RATE_LIMITED_MESSAGE,
                 ], 429, $headers));
         });
-        // POST /api/scene/customer-edit: every call is a billed image
-        // generation. The answer carries the error_code the scene editor
-        // reads (src/room/scenes.ts, sceneError).
-        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): array => $this->sceneLimits(
-            SceneAllowance::CUSTOMER_LIMITER,
-            $request,
-            'customer_edit_per_minute',
-            5,
-            'customer_edit_per_day',
-            5,
-        ));
+        // Every upload counts for the minute. SceneAllowance reserves the day atomically just before drawing.
+        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): Limit => Limit::perMinute(
+            (int) config('services.scene.customer_edit_per_minute'),
+        )->by('minute:'.$request->user()->id)->response($this->tooMany(SceneController::RATE_LIMITED_MESSAGE)));
         // GET /api/customers/scene/customer-edits («توليداتي السابقة»): read on every editor open
         // and after every generation. Plain `throttle:30,1` keys on the user alone
         // (ThrottleRequests::resolveRequestSignature), so the themes and used-in-order routes share

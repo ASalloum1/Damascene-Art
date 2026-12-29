@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\CustomerSceneEdit;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Services\shared\SceneGenerationService;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -66,6 +67,14 @@ class ProductInPlaceTest extends TestCase
     {
         array_map(unlink(...), $this->files);
         parent::tearDown();
+    }
+
+    public function test_the_service_knows_when_laravel_stops_waiting(): void
+    {
+        $this->freezeSecond();
+        $this->serviceDraws();
+        $this->ask()->assertOk();
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('X-Scene-Deadline', (string) (now()->timestamp + config('services.scene.timeout'))));
     }
 
     public function test_the_service_gets_the_products_own_photo_and_the_place(): void
@@ -229,7 +238,7 @@ class ProductInPlaceTest extends TestCase
         $this->assertDatabaseCount('customer_scene_edits', 0);
     }
 
-    /** Every picture is paid for, so the day counts pictures: what was refused before one was asked for costs nothing (#404). */
+    /** Refusals before drawing leave all of the day's pictures available. */
     public function test_a_refusal_before_any_picture_leaves_the_day_as_it_was(): void
     {
         config(['services.scene.customer_edit_per_day' => 1]);
@@ -267,17 +276,97 @@ class ProductInPlaceTest extends TestCase
         $this->ask()->assertTooManyRequests();
     }
 
-    /** These may be billed: the time ran out while Google drew, or it answered without a picture. */
-    public function test_a_picture_that_may_be_billed_is_one_of_the_day(): void
+    /** A possible charge to the shop no longer costs the customer a picture (#402, superseding #404). */
+    public function test_only_a_picture_the_customer_can_open_counts(): void
     {
-        config(['services.scene.customer_edit_per_day' => 2]);
+        config(['services.scene.customer_edit_per_day' => 1]);
+        $warnings = [];
+        Log::listen(function (MessageLogged $event) use (&$warnings) {
+            if (str_contains($event->message, 'possibly billed')) {
+                $warnings[] = $event->context['customer_id'];
+            }
+        });
         Http::fakeSequence(self::SERVICE)
             ->pushFailedConnection('cURL error 28: Operation timed out after 180000 milliseconds')
-            ->push(['detail' => 'upstream model error'], 502);
+            ->push(['detail' => 'upstream model error'], 502)
+            ->push(['image_base64' => 'broken'])
+            ->push(['image_base64' => base64_encode(str_pad(self::png(''), SceneGenerationService::CUSTOMER_EDIT_MAX_BYTES + 1, 'x'))])
+            ->push(['image_base64' => self::PNG_BASE64]);
 
-        $this->ask()->assertServiceUnavailable();
-        $this->ask()->assertServiceUnavailable();
+        foreach (range(1, 4) as $attempt) {
+            $this->ask()->assertServiceUnavailable();
+            $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 1)->assertJsonPath('edits', []);
+            $this->assertSame(array_fill(0, $attempt, $this->customer->id), $warnings);
+        }
+        $this->ask()->assertOk();
         $this->ask()->assertTooManyRequests();
+    }
+
+    public function test_an_old_failure_cannot_refund_the_next_days_picture(): void
+    {
+        config(['services.scene.customer_edit_per_day' => 2]);
+        $calls = 0;
+        Http::fake([self::SERVICE => function () use (&$calls) {
+            if (++$calls === 2) {
+                $this->travel(2)->minutes();
+                $this->ask(['prompt' => 'new day'])->assertOk();
+
+                return Http::response([], 422);
+            }
+
+            return Http::response(['image_base64' => self::PNG_BASE64]);
+        }]);
+        $this->ask()->assertOk();
+        $this->travel(1439)->minutes();
+        $this->signInPortal($this->customer->user);
+        $this->ask(['prompt' => 'old day'])->assertServiceUnavailable();
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 1);
+        $this->ask()->assertOk();
+        $this->ask()->assertTooManyRequests();
+        $this->assertSame(4, $calls);
+    }
+
+    public function test_a_refused_first_picture_does_not_start_the_day(): void
+    {
+        $this->freezeSecond();
+        Http::fakeSequence(self::SERVICE)->push([], 401)->push(['image_base64' => self::PNG_BASE64]);
+        $this->ask()->assertServiceUnavailable();
+        $this->travel(2)->hours();
+        $this->ask()->assertOk();
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.resets_at', now()->addDay()->toISOString());
+    }
+
+    public static function saves(): array
+    {
+        return ['file' => [true, false], 'record' => [false, false], 'disk full' => [true, true], 'record refused' => [false, true]];
+    }
+
+    #[DataProvider('saves')]
+    public function test_the_picture_is_saved_again_without_drawing_again(bool $file, bool $permanent): void
+    {
+        config(['services.scene.customer_edit_per_day' => 1]);
+        $this->serviceDraws();
+        $tries = 0;
+        $disk = Storage::disk('public');
+        if ($file) {
+            $failing = \Mockery::mock($disk);
+            $failing->shouldReceive('put')->andReturnUsing(function ($path, $bytes) use ($disk, &$tries, $permanent) {
+                return ++$tries > 1 && ! $permanent && $disk->put($path, $bytes);
+            });
+            Storage::set('public', $failing);
+        } else {
+            CustomerSceneEdit::creating(function () use (&$tries, $permanent) {
+                if (++$tries === 1 || $permanent) {
+                    throw new \RuntimeException('write failed');
+                }
+            });
+        }
+        $this->ask()->assertStatus($permanent ? 503 : 200);
+        Http::assertSentCount(1);
+        $this->assertGreaterThanOrEqual(2, $tries);
+        $this->assertCount($permanent ? 0 : 1, $disk->allFiles(SceneGenerationService::STORAGE_DIRECTORY));
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonCount($permanent ? 0 : 1, 'edits')
+            ->assertJsonPath('allowance.remaining', $permanent ? 1 : 0);
     }
 
     public function test_a_customer_has_five_pictures_a_day_and_hears_when_the_next_one_is_possible(): void
