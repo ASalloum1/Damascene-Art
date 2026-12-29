@@ -79,6 +79,13 @@ final class OwnerFacts
     /** «فيني اكتب اسم بنتي عليها؟», on the page of a product or under one. */
     private const THIS_ONE = '/\b(?:علي(?:ه|ها)|في(?:ه|ها)|ه(?:ذا|ذه|اد|اي|ي|و)|it|this|these)\b/u';
 
+    private const METAL = '/نحاس|\b(?:copper|brass)\b/u';
+
+    private const LETTERING = '/\b(?:[وبل]?اسم\p{L}*|[بتني]*كتب\p{L}*|كتاب[هت]\p{L}*|شعار\p{L}*|names?|writing|lettering|logos?|text|write)\b/u';
+
+    /** The method belongs to wood alone in “on wood by laser, or on brass”. Keep checking the rest. */
+    private const WOOD_METHOD = '/\b(?:(?:on wood|wood (?:with|in) shell or) (?:by )?laser(?: work)?|laser lettering on wood(?! (?:and|or) (?:on )?(?:brass|copper))|(?:[وف]?علي خشب|خشب صدف او) ليزر)\b/u';
+
     /** By the word for it. The first five are the store's, and no other is. */
     private const WOODS = [
         'زان' => 'beech', 'ورد' => 'rosewood', 'ليمون' => 'lemon', 'جوز' => 'walnut', 'زيتون' => 'olive',
@@ -117,17 +124,41 @@ final class OwnerFacts
         $shown = $question->meantLast();
         $inView = $question->page ?? (count($shown) === 1 ? $shown[0] : null);
         $isAboutTile = self::has(self::TILE, $words) || ($inView?->isTile() === true && preg_match(self::THIS_ONE, $text) === 1);
+        $followUp = self::followUp($question, $words, $text);
 
         return array_keys(array_filter([
-            'shell' => self::withoutKindOfShell($question->message) !== $question->message
+            'shell' => $followUp === 'shell' || self::withoutKindOfShell($question->message) !== $question->message
                 || preg_match(self::WHICH_SHELL, $text) === 1
                 || preg_match('/\b(?:'.self::SHELL_WORD.')(?: \S+){0,6} \p{L}?(?:'.self::KIND.')\b|(?:^(?:هل )?|\b(?=[a-z]))(?:'.self::KIND.')(?: \S+)? (?:'.self::SHELL_WORD.')\b/u', self::withoutSomethingElse($text)) === 1
                 || (preg_match('/\b(?:'.self::KIND.') (?:ولا|او|ام|or) (?:'.self::KIND.')/u', self::withoutSomethingElse($text)) === 1 && ! self::has(self::TILE, $words)),
-            'tile' => $isAboutTile && self::putsWordsOn($text),
-            'metal' => self::metalLettering($text, $inView?->lettering === Lettering::NO_SHELL && preg_match(self::THIS_ONE, $text) === 1),
-            'wood' => preg_match(self::ABOUT_WOOD, $text) !== 1 && (preg_match(self::WHICH_WOOD, $text) === 1
-                || preg_match('/\b(?:'.self::IS_IT.'(?: \S+){0,2} |(?:'.self::names().') (?:ولا|او|ام|or) )(?:'.self::ALWAYS_A_WOOD.'|(?<=\bخشب |خشبه |خشبها |خشبو )(?:'.self::names().')|(?:'.self::names().') wood)\b/u', $text) === 1),
+            'tile' => $followUp === 'tile' || ($isAboutTile && self::putsWordsOn($text)),
+            'metal' => $followUp === 'metal' || self::metalLettering($text, $inView?->lettering === Lettering::NO_SHELL && preg_match(self::THIS_ONE, $text) === 1),
+            'wood' => $followUp === 'wood' || (preg_match(self::ABOUT_WOOD, $text) !== 1 && (preg_match(self::WHICH_WOOD, $text) === 1
+                || preg_match('/\b(?:'.self::IS_IT.'(?: \S+){0,2} |(?:'.self::names().') (?:ولا|او|ام|or) )(?:'.self::ALWAYS_A_WOOD.'|(?<=\bخشب |خشبه |خشبها |خشبو )(?:'.self::names().')|(?:'.self::names().') wood)\b/u', $text) === 1)),
         ]));
+    }
+
+    /**
+     * A bare question like «طبيعي؟» can take its subject from the last exchange only.
+     *
+     * @param  list<string>  $words
+     */
+    private static function followUp(Question $question, array $words, string $text): ?string
+    {
+        if ($question->history === [] || count($words) > 6) {
+            return null;
+        }
+        $last = array_slice($question->history, array_last($question->history)['role'] === 'assistant' ? -2 : -1);
+        $previous = SearchText::fold(implode(' ', array_column($last, 'content')));
+        $topic = implode(' ', $previous);
+
+        return match (true) {
+            self::has(self::SHELL, $previous) && preg_match('/^(?:هل )?(?:هو |هي |is it |is this |are they )?(?:'.self::KIND.')$/u', $text) === 1 => 'shell',
+            self::has(self::TILE, $previous) && preg_match(self::THIS_ONE, (string) array_last($words)) && self::putsWordsOn($text) => 'tile',
+            preg_match(self::METAL, $topic) && preg_match(self::LETTERING, $topic) && preg_match('/^(?:by )?(?:laser|hand|ليزر|يدوي\p{L}*)$/u', $text) => 'metal',
+            preg_match('/خشب|\bwood\b/u', $topic) && preg_match('/^(?:(?:شو|ما|ايش) نوع\p{L}*|what (?:kind|type))$/u', $text) => 'wood',
+            default => null,
+        };
     }
 
     /**
@@ -208,10 +239,9 @@ final class OwnerFacts
 
     private static function metalLettering(string $text, bool $inView = false): bool
     {
-        return ($inView || preg_match('/نحاس|\b(?:copper|brass)\b/u', $text) === 1)
-            && preg_match('/خشب|\bwood\w*\b/u', $text) !== 1
-            && preg_match('/\b(?:[وبل]?اسم\p{L}*|[بتني]*كتب\p{L}*|كتاب[هت]\p{L}*|شعار\p{L}*|names?|writing|lettering|logos?|text|write)\b/u', $text) === 1
-            && preg_match(self::METHOD, $text) === 1;
+        return (preg_match(self::METAL, $text) === 1 || ($inView && preg_match('/خشب|\bwood\w*\b/u', $text) !== 1))
+            && preg_match(self::LETTERING, $text) === 1
+            && preg_match(self::METHOD, (string) preg_replace(self::WOOD_METHOD, ' ', $text)) === 1;
     }
 
     private static function deniesWriting(string $text): bool
