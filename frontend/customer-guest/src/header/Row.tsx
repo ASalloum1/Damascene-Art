@@ -5,7 +5,6 @@ import { Ask } from '../assistant/Ask';
 import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
-import { useMedia } from '../lib/media';
 import { Drop } from './Drop';
 import { CartLink, Find, Logo, MenuAccount, MenuHelp, MenuKinds, MenuSheet, Name, Settings, useLinks, useMenu } from './parts';
 import { useReadingOn, useScrolled } from './scroll';
@@ -13,8 +12,15 @@ import { Tools } from './Tools';
 
 const House = ({ onPress }: { onPress?: () => void }) => <Link className="hr-house" to="/" onClick={onPress} aria-label="Damascene Art"><Logo size={64} /><Name /></Link>;
 
-/** The place of the header while the page is on its way: the same row, with the seal and the name alone. On a phone they stand after the room of the menu's button. */
-export const RowStill = () => <header className="hr"><div className="hr-row"><div className="hr-start"><span className="icon hr-menu" /></div><House /></div></header>;
+/** The place of the header while the page is on its way: the same row, with the seal and the name alone. The buttons keep their room, so the name does not move when they come. */
+export const RowStill = () => (
+  <header className="hr hr-still"><div className="hr-row">
+    <div className="hr-start"><span className="icon hr-menu" /></div>
+    <House />
+    <div className="hr-asks"><span className="icon hr-ask" /></div>
+    <div className="hr-tools"><span className="icon hr-theme" /><span className="icon hr-search" /><span className="icon hr-account" /><span className="icon" /></div>
+  </div></header>
+);
 
 const word = (text: string) => <><span>{text}</span><ChevronDown aria-hidden /></>;
 
@@ -40,15 +46,15 @@ function Words() {
 }
 
 /**
- * The menu replaces the words on smaller screens. When the tools have their frame, the jasmine
- * belongs beside the menu so the name can stay in the middle. Tab follows the same order.
+ * One row over the double line. Three words at its start, the seal and the name exactly in the middle of
+ * the page, the tools at its end. Below that the menu takes the place of the words and the assistant stands before the tools,
+ * with the seal and the name in the middle between the two sides. The row goes away while one reads on and comes back as soon
+ * as one scrolls up.
  */
 export function RowHeader() {
   const { t } = useLang();
   const links = useLinks();
   const { dialog, open, close } = useMenu();
-  const byMenu = useMedia('(min-width: 48em)');
-  const assistant = <Ask at="header" />;
   const stuck = useScrolled(12), [away, comeBack] = useReadingOn(200);
   // The menu shows them at once.
   useLoad('categories', shop.categories);
@@ -57,13 +63,10 @@ export function RowHeader() {
       {/* The focus comes back to a button here when the assistant or the menu closes, so the row is there then. */}
       <header className="hr" data-stuck={stuck || undefined} data-away={away || undefined} onFocus={comeBack}>
         <div className="hr-row">
-          <div className="hr-start">
-            <button className="icon hr-menu" onClick={open} aria-haspopup="dialog" aria-label={t('القائمة', 'Menu')}><Menu aria-hidden /></button>
-            <Words />
-            {byMenu && assistant}
-          </div>
+          <div className="hr-start"><button className="icon hr-menu" onClick={open} aria-haspopup="dialog" aria-label={t('القائمة', 'Menu')}><Menu aria-hidden /></button><Words /></div>
           <House />
-          <div className="hr-end">{!byMenu && assistant}<Tools /></div>
+          <Ask at="header" />
+          <Tools />
         </div>
       </header>
       <MenuSheet dialog={dialog}>

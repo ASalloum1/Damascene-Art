@@ -22,7 +22,6 @@
 .hr[data-stuck] .hr-house img { inline-size: calc(var(--seal) * 0.84); block-size: calc(var(--seal) * 0.84); }
 
 .hr-start { grid-column: 1; display: flex; align-items: center; min-inline-size: 0; }
-.hr-end { display: contents; }
 .hr-nav { --gap: clamp(24px, 2vw, 40px); flex: none; display: flex; align-items: center; gap: var(--gap); }
 .hr-nav > a, .hr-nav .hr-drop > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-inline-size: 44px; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .hr-nav .hr-drop > button svg { inline-size: 18px; block-size: 18px; stroke-width: 2; transition: rotate 200ms var(--ease-out); }
@@ -124,18 +123,18 @@
   .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
   /* The first cell of the frame is gone, and with it the line before the second. */
   .hr-tools > .hr-theme::before { content: none; }
-  .hr-row { column-gap: 8px; }
-  .hr-start .hr-asks { margin-inline-start: 9px; }
+  .hr-row { display: flex; column-gap: 8px; }
+  /* The assistant stands with the tools, and the seal and the name have the same room on both sides of them (the owner, 29 Dec 2026). */
+  .hr-house { margin-inline: auto; }
   .hr-tools :is(.icon, .hr-account > button) { min-inline-size: 44px; }
   .hr .hr-menu { display: inline-flex; }
-  .hr-menu { margin-inline-start: -13px; }
+  /* Its sign is smaller than its button: what is left over beside the seal does not count as room. */
+  .hr-menu { margin-inline: -13px -9px; }
   .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
   :root .eg-says { inset-block-start: 0; }
 }
 /* The cart alone, without the frame: on a phone, and on a small tablet that has no room for the frame beside the name. */
 @media (max-width: 47.99em) {
-  /* The jasmine and cart share the last column, even when the count makes the cart wider. */
-  .hr-end { display: flex; align-items: center; justify-self: end; column-gap: inherit; }
   .hr-row .hr-tools > :is(.hr-theme, .hr-search, .hr-account) { display: none; }
   .hr-tools { block-size: auto; margin-inline-end: -13px; padding: 0; border: 0; background: none; }
   .hr-row .hr-tools .icon { min-inline-size: 48px; block-size: 48px; }
@@ -149,15 +148,15 @@
   :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.4rem, 9.6vw); --name: min(1.36rem, 5.55vw); }
   .hr-row { column-gap: 0; padding-inline: 6px; }
   .hr-house { gap: 7px; }
-  .hr-menu { margin-inline: 0; }
+  .hr-menu { margin-inline-start: 0; }
 }
-/* Below 430px keep the name beside the menu rather than shrink it against the jasmine. */
-@media (width < 26.875em) {
-  .hr-row { display: flex; }
-  .hr-house { margin-inline: 2px auto; }
-}
+/* A phone has no room to spare: the name stays beside the menu, as the owner chose on 28 Dec 2026. */
+@media (width < 26.875em) { .hr-house { margin-inline: 2px auto; } .hr-menu { margin-inline-end: 0; } }
 @media (max-width: 22.49em) { :root { --seal: 8.6vw; --name: 5vw; } }
-/* The assistant in the header, and once, for whoever is new, a word under it. */
+/* While the page is on its way: the room of the buttons, without them. */
+.hr-still :is(.hr-asks, .hr-tools) { visibility: hidden; }
+@media (min-width: 60em) { .hr-still .hr-asks { display: none; } }
+/* The assistant in the header of a phone and a tablet: the flower as a sign beside the cart, and once, for whoever is new, a word under it. */
 .hr-asks { position: relative; flex: none; display: flex; }
 .hr-ask img { inline-size: 40px; block-size: 40px; max-inline-size: none; filter: drop-shadow(0 2px 3px oklch(0.24 0.09 15 / 0.3)); }
 [data-theme='dark'] .hr-ask img { filter: drop-shadow(0.6px 0 0 #f3e6d2) drop-shadow(-0.6px 0 0 #f3e6d2) drop-shadow(0 0.6px 0 #f3e6d2) drop-shadow(0 -0.6px 0 #f3e6d2); }
@@ -166,8 +165,6 @@
 /* It takes no presses: whoever aims at the page reaches the page. */
 .hr-here { position: absolute; inset-block-start: calc((var(--head) + 100%) / 2 + 7px); inset-inline-end: -36px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); font-size: 1rem; font-weight: 600; line-height: 1.5; white-space: nowrap; pointer-events: none; filter: drop-shadow(0 5px 8px oklch(0.2 0.05 30 / 0.22)); animation: hr-here 260ms var(--ease-out); }
 .hr-here::before { content: ''; position: absolute; inset-block-start: -7px; inset-inline-end: 53px; inline-size: 12px; block-size: 12px; border: 1px solid var(--line); border-block-end: 0; border-right: 0; background: var(--raised); rotate: 45deg; }
-.hr-start .hr-here { inset-inline: -36px auto; }
-.hr-start .hr-here::before { inset-inline: 53px auto; }
 @keyframes hr-here { from { opacity: 0; transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .hr-ask[data-fresh] img, .hr-here { animation: none; } }
 @media print { .hr { display: none !important; } }

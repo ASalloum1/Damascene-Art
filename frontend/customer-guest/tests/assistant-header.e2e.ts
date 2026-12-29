@@ -5,7 +5,7 @@ import { addProductToCart, emptyCart } from './support/customer-api.ts';
 import { banner, cartLink, guestButton, searchButton, themeButton } from './support/header.ts';
 import { still } from './support/still.ts';
 
-// The jasmine stands beside the cart on a phone and beside the menu on a tablet.
+// Below the width of a laptop the jasmine stands in the header with the cart and the tools (the owner, 28 and 29 Dec 2026).
 // On a laptop it floats in the corner; chatbot.e2e.ts and reviews.e2e.ts check that.
 
 const NAME = /^(المساعد الذكي، Damascene Art|Smart assistant, Damascene Art)$/;
@@ -16,26 +16,52 @@ const here = (screen: Screen) => screen.getByText(HERE);
 /** The language, from the next address that opens. */
 const speak = (browser: Browser, language: 'ar' | 'en') => browser.evaluate((lang) => localStorage.setItem('damascene.auth.customer.language.v1', lang), language);
 
-test('the store name stays centred between the menu and the cart wherever it fits', async ({ app, browser, screen }) => {
+/** What is seen of the row: the free room before the seal and after the name, and how far the assistant stands from the tools. */
+const room = (browser: Browser) => browser.evaluate(async () => {
+  await document.fonts.ready;
+  const rtl = document.documentElement.dir === 'rtl', head = document.querySelector('header.hr')!;
+  const rect = (css: string) => { const one = head.querySelector(css); return one?.getClientRects().length ? one.getBoundingClientRect() : null; };
+  const between = (one: DOMRect, next: DOMRect) => (rtl ? one.left - next.right : next.left - one.right);
+  const house = rect('.hr-house')!, menu = rect('.hr-menu svg'), flower = rect('.hr-ask img'), tools = rect('.hr-tools')!;
+  return {
+    before: menu && between(menu, house), after: between(house, flower ?? tools), beside: flower && between(flower, tools),
+    offCentre: Math.abs((house.left + house.right - document.documentElement.clientWidth) / 2),
+  };
+});
+
+test('the store name stands in the middle between the menu and the assistant, which stands with the tools', async ({ app, browser, screen }) => {
   await app.open('/faq');
   for (const language of ['ar', 'en'] as const) {
     await speak(browser, language);
     await app.open('/faq');
     await expect(cartLink(screen)).toBeVisible();
-    for (const width of [430, 431, 500, 600, 767, 768, 850, 901, 959, 960, 1280, 1440]) {
+    for (const width of [430, 500, 599, 600, 767, 768, 850, 901, 959]) {
       await browser.setViewport({ width, height: 844 });
       await still(browser);
-      const offset = await browser.evaluate(async () => {
-        await document.fonts.ready;
-        const { left, right } = document.querySelector('header .hr-house')!.getBoundingClientRect();
-        return Math.abs((left + right - document.documentElement.clientWidth) / 2);
-      });
-      expect(offset, `${language} at ${width}px`).toBeLessThanOrEqual(1);
+      const { before, after, beside } = await room(browser), at = `${language} at ${width}px`;
+      expect(Math.abs(before! - after), `${at}: ${before} before, ${after} after`).toBeLessThanOrEqual(3);
+      expect(after, at).toBeGreaterThanOrEqual(8);
+      expect(beside, at).toBeGreaterThanOrEqual(0);
+      expect(beside, at).toBeLessThanOrEqual(16);
+    }
+    // With the three words in the row it is the middle of the page.
+    for (const width of [960, 1280, 1440]) {
+      await browser.setViewport({ width, height: 844 });
+      await still(browser);
+      expect((await room(browser)).offCentre, `${language} at ${width}px`).toBeLessThanOrEqual(1);
     }
   }
+  // Where a request is written the assistant is not in the row, and the name is still in the middle of what is left.
+  await browser.setViewport({ width: 901, height: 844 });
+  await app.open('/custom-order');
+  await expect(cartLink(screen)).toBeVisible();
+  await still(browser);
+  const { before, after, beside } = await room(browser);
+  expect(beside).toBeNull();
+  expect(Math.abs(before! - after), `${before} before, ${after} after`).toBeLessThanOrEqual(6);
 });
 
-test('Tab follows the jasmine from the cart side to the menu side on tablets', async ({ app, browser, screen }) => {
+test('Tab goes through the row in the order one sees', async ({ app, browser, screen }) => {
   await app.open('/faq');
   const menu = banner(screen).getByRole('button', /^(القائمة|Menu)$/);
   const home = banner(screen).getByRole('link', 'Damascene Art');
@@ -46,10 +72,8 @@ test('Tab follows the jasmine from the cart side to the menu side on tablets', a
       await browser.setViewport({ width, height: 844 });
       await expect(button(screen)).toHaveCount(1);
       await menu.focus();
-      const next = width >= 768
-        ? [button(screen), home, themeButton(screen, 'dark'), searchButton(screen), guestButton(screen), cartLink(screen)]
-        : [home, button(screen), cartLink(screen)];
-      for (const control of next) {
+      const tools = width >= 768 ? [themeButton(screen, 'dark'), searchButton(screen), guestButton(screen), cartLink(screen)] : [cartLink(screen)];
+      for (const control of [home, button(screen), ...tools]) {
         await browser.keyboard.press('Tab');
         await expect(control).toBeFocused();
       }
@@ -67,13 +91,12 @@ test('below the width of a laptop the assistant stands in the header and nothing
     // From the menu to the end of the row, in the order one reads.
     const menu = head.querySelector('.hr-menu')!, seal = head.querySelector('.hr-house img')!;
     const flower = head.querySelector('.hr-ask img')!, tools = head.querySelector('.hr-tools')!;
-    const tablet = innerWidth >= 768, width = document.documentElement.clientWidth;
-    const parts = tablet ? [menu, flower, seal, name, tools] : [menu, seal, name, flower, tools];
+    const width = document.documentElement.clientWidth, parts = [menu, seal, name, flower, tools];
     const at = parts.map(rect), rtl = document.documentElement.dir === 'rtl';
     const gaps = at.slice(1).map((one, i) => Math.round(rtl ? at[i].left - one.right : one.left - at[i].right));
     const pressed = rect(head.querySelector('.hr-ask')!), number = rect(head.querySelector('.hd-bag b')!);
     return {
-      gaps, betweenSealAndName: gaps[tablet ? 2 : 1], besideFlower: gaps[tablet ? 1 : 2],
+      gaps, betweenSealAndName: gaps[1], besideFlower: gaps[2],
       lines: name.getClientRects().length, number: head.querySelector('.hd-bag b')!.textContent, area: [pressed.width, pressed.height], floating: document.querySelectorAll('.ask-button').length,
       inside: at.every((one) => one.left >= 0 && one.right <= width && one.top >= 0 && one.bottom <= rect(head).bottom) && number.left >= 0 && number.right <= width, wider: document.documentElement.scrollWidth > width,
     };
