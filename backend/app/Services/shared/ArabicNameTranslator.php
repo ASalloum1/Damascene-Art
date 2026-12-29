@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Every failure keeps no translation, so the interface shows the saved name. An answer that
  * is not a name is recorded against the Arabic name, which is then not sent again until it
- * changes: asking the model again would give the same answer.
+ * changes. This avoids paying for repeated attempts on the same input.
  */
 class ArabicNameTranslator
 {

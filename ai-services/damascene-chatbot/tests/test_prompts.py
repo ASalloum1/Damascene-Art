@@ -2,7 +2,28 @@ import re
 
 import pytest
 
+from app.agents.products import RULES
 from app.prompts import POLICIES, get_system_prompt
+
+
+def test_a_complaint_never_uses_the_default_newest_order_rule():
+    from app.agents.orders import OrdersStepRequest, messages
+    from tests.test_orders_agent import STEP
+
+    prompt = messages(OrdersStepRequest(**STEP, choosing=True))[0]["content"]
+    assert "every matching" in prompt
+    assert "`item`" in prompt
+    assert "the newest order" not in prompt
+
+
+def test_product_choices_keep_the_use_even_without_a_colour_match():
+    searching, answering = RULES.split("Answering:")
+    assert searching.index("`use`") < searching.index("`category_ids`")
+    assert "best first" in searching and "leave both empty" in searching
+    assert "The use decides the kind" in answering
+    assert "colour, pattern or price only ranks products that serve it" in answering
+    assert "without claiming a match" in answering
+    assert "only colours stated in the description" in answering
 
 
 def test_prompts_understand_syrian_dialect_not_gulf():

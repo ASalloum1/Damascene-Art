@@ -74,6 +74,7 @@ class Reply:
     tool: str | None = None
     # None when the model's JSON is not an object.
     arguments: dict[str, Any] | None = field(default_factory=dict)
+    usage: dict[str, str | int] | None = None
 
 
 class LLMService:
@@ -83,12 +84,11 @@ class LLMService:
     apology text, so the API answers with a real error status.
     """
 
-    def __init__(self, client=None, api_key=None, base_url=None, model=None, timeout=None, temperature=None, reasoning_effort=None):
+    def __init__(self, client=None, api_key=None, base_url=None, model=None, timeout=None, reasoning_effort=None):
         self.api_key = settings.LLM_API_KEY if api_key is None else api_key
         self.base_url = base_url or settings.LLM_BASE_URL
         self.model = model or settings.LLM_MODEL
         self.timeout = timeout or settings.LLM_TIMEOUT
-        self.temperature = settings.LLM_TEMPERATURE if temperature is None else temperature
         effort = settings.LLM_REASONING_EFFORT if reasoning_effort is None else reasoning_effort
         self.reasoning_effort = "" if effort in ("", "default") else effort
         self._client = client
@@ -137,14 +137,14 @@ class LLMService:
 
     def answer(self, messages: list[dict], tools: list[dict]) -> Reply:
         """The conversation agent's answer, or the agent that it hands over to."""
-        reply = self._ask(messages, self.temperature, "answer", ANSWER_SECONDS, **({"tools": tools} if tools else {}))
+        reply = self._ask(messages, "answer", ANSWER_SECONDS, **({"tools": tools} if tools else {}))
         if reply.tool is None and not reply.text:
             raise self._logged(ProviderEmptyResponseError(), None, "answer")
         return reply
 
-    def choose(self, messages: list[dict], tools: list[dict], effort: str | None = None) -> Reply:
-        """An agent's step: one of `tools`, never loose words. `effort`: another thinking effort than the usual one."""
-        reply = self._ask(messages, self.temperature, "choose", STEP_SECONDS, effort, tools=tools, tool_choice="required")
+    def choose(self, messages: list[dict], tools: list[dict]) -> Reply:
+        """An agent must choose one of its tools."""
+        reply = self._ask(messages, "choose", STEP_SECONDS, tools=tools, tool_choice="required")
         if reply.arguments is None or reply.tool not in [tool["function"]["name"] for tool in tools]:
             raise self._logged(ToolCallUnusableError(), None, "choose")
         return reply
@@ -169,18 +169,18 @@ class LLMService:
             {"role": "system", "content": branch_translation_prompt(field)},
             {"role": "user", "content": text},
         ]
-        answer = self._complete(messages, 0.0, "translate_branch_text").strip('"“”').strip()
+        answer = self._complete(messages, "translate_branch_text").strip('"“”').strip()
         if not valid_branch_translation(field, text, answer):
             raise self._logged(TranslationUnusableError(), None, "translate_branch_text")
         return answer
 
     def _translate_name(self, prompt: str, name: str, caller: str) -> str:
-        """One name translated under `prompt`, at temperature 0."""
+        """One name translated under the naming rules in the prompt."""
         messages = [
             {"role": "system", "content": prompt},
             {"role": "user", "content": name},
         ]
-        answer = self._complete(messages, 0.0, caller)
+        answer = self._complete(messages, caller)
         # One line, without the quotes a model sometimes adds. Any other line ("Here is the
         # name:") means the answer is not a name. Laravel checks the rest.
         lines = [line.strip() for line in answer.splitlines() if line.strip()]
@@ -189,14 +189,14 @@ class LLMService:
             raise self._logged(TranslationUnusableError(), None, caller)
         return english
 
-    def _complete(self, messages: list[dict], temperature: float, caller: str) -> str:
+    def _complete(self, messages: list[dict], caller: str) -> str:
         """One completion in words."""
-        answer = self._ask(messages, temperature, caller).text
+        answer = self._ask(messages, caller).text
         if not answer:
             raise self._logged(ProviderEmptyResponseError(), None, caller)
         return answer
 
-    def _ask(self, messages: list[dict], temperature: float, caller: str, seconds: float | None = None, effort: str | None = None, **options) -> Reply:
+    def _ask(self, messages: list[dict], caller: str, seconds: float | None = None, **options) -> Reply:
         """One streamed completion; failures raise the typed errors in app.errors."""
         client = self._get_client()
         if seconds is not None:
@@ -206,25 +206,25 @@ class LLMService:
         start = time.monotonic()
         name: str | None = None
         arguments: list[str] = []
+        first_call_indices = {0, None}
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
             if self.reasoning_effort:
-                options["reasoning_effort"] = effort or self.reasoning_effort
+                options["reasoning_effort"] = self.reasoning_effort
             stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                temperature=temperature,
-                top_p=0.8,
                 stream=True,
                 stream_options={"include_usage": True},
                 **options,
             )
             usage = None
             # The provider may serve a model under another name than the one asked for, at another price.
-            served = self.model
+            models = set()
             for chunk in stream:
-                served = getattr(chunk, "model", None) or served
+                if model := getattr(chunk, "model", None):
+                    models.add(model)
                 usage = getattr(chunk, "usage", None) or usage
                 if not chunk.choices:
                     continue
@@ -232,10 +232,17 @@ class LLMService:
                 if delta.content:
                     text.append(delta.content)
                 for call in getattr(delta, "tool_calls", None) or []:
-                    # One question goes to one agent: only the first call counts.
-                    if call.index in (None, 0) and (name is None or not call.function.name):
-                        name = name or call.function.name
-                        arguments.append(call.function.arguments or "")
+                    index = getattr(call, "index", None)
+                    if index not in first_call_indices:
+                        # Parallel calls make an unindexed continuation ambiguous.
+                        first_call_indices.discard(None)
+                        continue
+                    if name and call.function.name:
+                        # A second name under the same index ends the first call.
+                        first_call_indices.clear()
+                        continue
+                    name = name or call.function.name
+                    arguments.append(call.function.arguments or "")
         except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
             raise self._logged(ProviderAuthError(), exc, caller)
         except openai.RateLimitError as exc:
@@ -248,10 +255,19 @@ class LLMService:
             error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
             raise self._logged(error, exc, caller)
 
+        counts = None
         if usage is not None:
             # What a question costs: counts only, never the words. Thinking counts as output.
-            logger.info("LLMService.%s used %d + %d tokens in %.1f s (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, time.monotonic() - start, served)
-        return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {})
+            served = next(iter(models)) if len(models) == 1 else None
+            output = usage.total_tokens - usage.prompt_tokens
+            logger.info("LLMService.%s used %d + %d tokens in %.1f s (model=%s)", caller, usage.prompt_tokens, output, time.monotonic() - start, served or "unknown")
+            if served:
+                details = getattr(usage, "prompt_tokens_details", None)
+                counts = {
+                    "requested": self.model, "served": served, "input": usage.prompt_tokens, "output": output,
+                    "cached": getattr(details, "cached_tokens", None) or 0,
+                }
+        return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {}, counts)
 
     @staticmethod
     def _object(text: str) -> dict[str, Any] | None:

@@ -193,7 +193,8 @@ final class ProductAgent implements Agent
             return collect($found)->take($picks->count())->keyBy('id');
         }
         if ($picks->isNotEmpty()) {
-            return $picks;
+            // Within a category the model's order stands.
+            return $wish?->byUse ? $picks->sortBy($wish->rankForUse(...)) : $picks;
         }
         $shelf = match (true) {
             $asksBack && $found === [] => $this->finder->find(ProductWish::fromModel([], [])),

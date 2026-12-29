@@ -80,6 +80,8 @@ return [
     ],
     // Handing over to the store's team. The window puts the store's own lines in place of {phone} and {whatsapp}.
     'person' => [
+        'product' => 'أيّ منتج تقصد؟',
+        'order' => 'أيّ طلب تقصد؟',
         'ready' => 'كتبتُ لك رسالة جاهزة للفريق، اقرأها ثم أرسلها.',
         'ready_with_photo' => 'كتبتُ لك رسالة جاهزة للفريق، اقرأها وأضف صورة ثم أرسلها.',
         'guest' => 'كتبتُ لك رسالة جاهزة للفريق، وإرسالها يحتاج إلى تسجيل الدخول. يمكنك أيضاً الاتصال بنا على {phone}، أو مراسلتنا على واتساب {whatsapp}.',

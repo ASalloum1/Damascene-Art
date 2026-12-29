@@ -13,9 +13,13 @@ A model that knows the products can also be wrong about them. A price that is on
 
 ## Decision
 
+**Model (2026-12-29).** The owner wanted better choices from the assistant and chose `gemini-helium` for all agents and plain answers at [USD 1.50 per million input tokens and USD 7.50 per million output tokens, including thinking](https://ai.google.dev/gemini-api/docs/pricing#gemini-helium).
+
 **Two roles, and a hand-over for one answer.** Every message goes to the *conversation agent*, which has the store's texts as before. When the customer wants a product, it calls a tool that hands the question to the *product agent*. That one answers this message; the next message starts at the conversation agent again. A second question in the same message («وكيف برجّعها؟») is answered by the conversation agent and stands under the products.
 
-**The product agent has two tools and nothing else.** `search_products` fills in a wish (words, categories, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.
+**The product agent has two tools and nothing else.** `search_products` fills in a wish (use, categories, words, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.
+
+When the customer describes a use without naming a kind, the model states the use first and ranks the shop's categories by how well they serve it. Code keeps that order in the search and on the cards, so a colour or pattern can guide the choice within a category while the customer's price limits and explicit price order still hold.
 
 **Laravel runs the loop; the Python service keeps nothing.** `POST /chat` returns an answer or a hand-over, and `POST /agents/products` returns the tool that the model chose. Laravel carries it out with the shop's own query (`CustomerPortalService::searchProducts`), so a hidden product stays hidden, and calls again. Nothing about products is copied into the service or its index.
 
@@ -63,7 +67,8 @@ What the customer asks and what a model claims is found with patterns over words
 
 - The conversation agent names the topic. The sentence and the subject come from code.
 - The message goes out in the customer's name, so it is what they wrote, word for word. The approved drawing showed a tidier one that the model writes. Three rules that were to stop it from asking for more than the customer did all had gaps, and one strict enough to have none kept none of the five messages of the last run ([the reviews](../docs/academic/assistant-agents/faults-and-limits.md#6-faults-that-a-review-of-the-code-found)). The model still writes one, which nobody reads: its instructions were tried as they are, and a change to them needs a paid run.
-- The orders agent's step finds the order that it is about. Between two orders none is linked.
+- **The customer chooses between purchases** (the owner, 2026-12-29). A customer said that a box came broken. Three boxes had come, and the model picked the latest without a word that told it which one. For something broken, wrong or missing, show the products of the latest received orders, newest delivery first, leaving out fully returned lines. A box bought twice stands twice, each with its day. The orders agent may suggest the kind named. Code checks the customer's words and the previous answer. Only a single possibility goes straight to the message. Its order is linked and its name goes in the subject.
+- For a late order, cancellation or change, the rows are orders still on the way. For money back they are the latest orders at any stage. Show up to five rows and offer the phone and WhatsApp at once. A press prepares the message locally, and “None of these” leaves it unlinked. A typed choice is checked against the customer's own purchases and keeps the original complaint.
 - With a message outside orders goes the product whose page is open, or, when no product page is open, the single one shown or chosen in the conversation. None goes when the last answer showed other products than the page. The contact form offers its photo when available, and the customer can remove the photo before sending. Between several products none is attached.
 - Code offers a person too when the customer asks for one in plain words and the model missed it, and after two answers in a row that did not help.
 - A guest keeps the message and the links to the store's phone and WhatsApp. The message offers sign-in unless a picture card in the same answer already does.

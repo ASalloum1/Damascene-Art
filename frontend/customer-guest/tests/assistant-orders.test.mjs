@@ -26,7 +26,7 @@ globalThis.fetch = async (address, options = {}) => {
   return expired && pathname === '/api/customers/chat' ? Response.json({}, { status: 401 }) : Response.json(answer);
 };
 after(close);
-const { send, setDraft, clear, forget, askAgain, canAskAgain, messagesFor } = await load('assistant/chat.ts');
+const { send, setDraft, clear, forget, askAgain, canAskAgain, messagesFor, chooseRow } = await load('assistant/chat.ts');
 const { checkCustomerSession, confirmCustomer, clearCustomer } = await load('lib/customer.ts');
 const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
 const ask = async (words) => {
@@ -174,6 +174,33 @@ test('after a newer question, a cleared conversation or signing out there is not
 });
 
 const RAMA = { id: 5, first_name: 'Rama', last_name: 'Ali' }, SAMI = { id: 6, first_name: 'Sami', last_name: 'Ali' };
+
+const rows = [11, 12].map((line_id) => ({ order_id: 31, line_id, subject: 'Broken: Box ' + line_id }));
+const choice = { topic: 'damaged', ready: 'Ready', rows };
+test('only the offered ids travel with a reply and pressing a row stays local', async () => {
+  confirmCustomer(RAMA);
+  answer = { ...SAID, orders: [], response: 'Which?', person: { message: 'Broken!', subject: 'Broken', order_id: null, choice } };
+  const first = await ask('Broken!');
+  assert.deepEqual(first.person.choice, choice);
+  await ask('the second one');
+  assert.deepEqual(calls[1].conversation_history[1].choice, { topic: 'damaged', rows: rows.map(({ order_id, line_id }) => ({ order_id, line_id })) });
+  chooseRow(first.id, 1);
+  await wait(300);
+  assert.equal(kept()[1].person.selected, 1);
+  assert.equal(calls.length, 2);
+  await ask('Thanks');
+  assert.deepEqual(calls[2].conversation_history[1], { role: 'assistant', content: 'Ready', orders: [31], line_id: 12 });
+});
+
+test('a damaged stored choice cannot address an order or stop the next question', async () => {
+  confirmCustomer(RAMA);
+  const person = { message: 'Broken!', subject: 'Broken', order: null, choice };
+  const bad = [{ ...person, selected: 3 }, { ...person, choice: { ...choice, rows: [null, ...rows] } }, { ...person, choice: { ...choice, rows: [{ order_id: '31&product=3' }, ...rows] } },
+    { ...person, choice: { ...choice, topic: 'refund' } }, { ...person, choice: { ...choice, rows: [rows[0], rows[0]] } }];
+  heard.storage({ key: 'damascene.chatbot.transcript', newValue: JSON.stringify(bad.map((item, i) => ({ id: String(i), content: 'Which?', role: 'assistant', createdAt: Date.now(), person: item }))) });
+  await ask('Hello');
+  assert.deepEqual(calls[0].conversation_history, []);
+});
 const drafted = () => globalThis.sessionStorage.getItem('damascene.chatbot.draft');
 
 test('when somebody else signs in, the conversation of the one before is gone, and all that was typed', async () => {

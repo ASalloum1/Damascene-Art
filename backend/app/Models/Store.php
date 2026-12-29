@@ -119,7 +119,7 @@ class Store extends Model
 
     /**
      * Arabic text with no English of its own, no translation of it yet, and no earlier answer for it
-     * that was unusable: asking again would give the same answer (ADR 0038).
+     * that was unusable. Skip further paid attempts until the text changes (ADR 0038).
      */
     public function needsTranslation(string $field): bool
     {

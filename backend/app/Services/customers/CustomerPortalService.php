@@ -342,11 +342,20 @@ class CustomerPortalService
     /**
      * The newest orders with their products and where they went, for the assistant (#199).
      *
+     * @param  list<string>  $stages  apply before the limit, so later open orders cannot hide a delivery
      * @return EloquentCollection<int, Cart>
      */
-    public function latestOrders(Customer $customer, int $most): EloquentCollection
+    public function latestOrders(Customer $customer, int $most, array $stages = []): EloquentCollection
     {
-        return $this->orderQuery($customer)->withOnly(['productCarts.product', 'productCarts.returnAcceptances', 'shipping'])->limit($most)->get();
+        $orders = $this->orderQuery($customer)->withOnly(['productCarts.product', 'productCarts.returnAcceptances', 'shipping']);
+        if ($stages !== []) {
+            $orders->whereIn('status', ApiPresenter::orderStatusAliases($stages));
+        }
+        if ($stages === ['completed']) {
+            $orders->reorder()->latest('completed_at')->latest('id');
+        }
+
+        return $orders->limit($most)->get();
     }
 
     /**

@@ -16,6 +16,73 @@ import { productLink } from './support/shop.ts';
 // return-window@example.com has two orders that arrived, the newest with a Ramadan Candle Set (E2EReturnWindowSeeder).
 
 const PHONE = { width: 390, height: 844 };
+const BROKEN = 'تذكرت انو من فترة اشتريت من عندكم صندوق ووصلني مكسور شو فينا نعمل بهل خصوص';
+
+async function boxes(app: App, browser: Browser, screen: Screen, size = PHONE) {
+  await browser.setViewport(size);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/login');
+  await signInAs(screen, 'assistantOrders');
+  await expect(browser).toHaveURL('/account');
+  await app.open('/faq');
+  const drawer = await openChat(screen);
+  await send(drawer, BROKEN);
+  await expect(drawer.getByRole('button', /صندوق/)).toHaveCount(3);
+  return drawer;
+}
+
+for (const size of [PHONE, { width: 1440, height: 960 }]) {
+  test(`the customer chooses a box on a ${size.width}px screen, goes back and keeps the choice`, async ({ app, browser, screen }) => {
+    let drawer = await boxes(app, browser, screen, size);
+    await expect(drawer.getByText('يؤسفني أن المنتج لم يصلك سليماً. أيّ منتج تقصد؟')).toBeVisible();
+    await expect(drawer.getByRole('link', 'اتصل بنا')).toHaveAttribute('href', /^tel:/);
+    await expect(drawer.getByRole('link', 'راسلنا على واتساب')).toHaveAttribute('href', /^https:\/\/wa\.me/);
+    await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toHaveCount(0);
+    await expect.poll(() => browser.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('#assistant button.as-order img')].filter((image) => image.naturalWidth).length)).toBe(3);
+    expect(await browser.evaluate(() => [...document.querySelectorAll('#assistant, .as-thread, .as-products')].every((el) => el.scrollWidth <= el.clientWidth))).toBe(true);
+    await app.screenshot(`boxes-${size.width}`);
+    const second = drawer.getByRole('button', /مثمّن/);
+    await second.tap();
+    await expect(drawer.getByText(/كتبتُ لك رسالة جاهزة/)).toBeVisible();
+    await expect(drawer.getByRole('link', /مثمّن/)).toBeVisible();
+    await app.screenshot(`chosen-${size.width}`);
+    await drawer.getByRole('button', 'العودة إلى الخيارات').tap();
+    await drawer.getByRole('button', 'ليس أياً منها').tap();
+    await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toBeVisible();
+    expect(await rowsOf(browser)).toEqual([]);
+    await drawer.getByRole('button', 'العودة إلى الخيارات').tap();
+    await drawer.getByRole('button', /الأبيض/).press('Tab');
+    await expect(second).toBeFocused();
+    expect(await browser.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe('none');
+    await second.press('Enter');
+    await expect(drawer.getByRole('button', 'العودة إلى الخيارات')).toBeFocused();
+    await expect(drawer.getByRole('link', /مثمّن/)).toBeVisible();
+    expect(await questions(browser)).toBe(1);
+    const [{ address }] = await rowsOf(browser);
+    await browser.reload();
+    drawer = await openChat(screen);
+    await expect(drawer.getByRole('link', /مثمّن/)).toBeVisible();
+    expect(await questions(browser)).toBe(0);
+    await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
+    const main = screen.getByRole('main');
+    await expect(main.getByLabel('الموضوع')).toHaveValue('منتج وصل متضرراً: صندوق موزاييك مثمّن');
+    await expect(main.getByLabel('الرسالة')).toHaveValue(BROKEN);
+    await expect(main.getByLabel('أيّ واحد؟')).toHaveValue(address.replace('/orders/', ''));
+  });
+}
+
+test('a typed choice keeps the complaint in the contact form', async ({ app, browser, screen }) => {
+  const drawer = await boxes(app, browser, screen);
+  await send(drawer, 'التاني');
+  await expect(drawer.getByRole('link', /مثمّن/)).toBeVisible();
+  await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
+  await expect(screen.getByRole('main').getByLabel('الرسالة')).toHaveValue(BROKEN);
+});
+
+test('the choice of received boxes reads clearly', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await boxes(app, browser, screen);
+  await agent.assert('The assistant’s choice rows are easy to tell apart. The text is legible, with no overlap or clipping. The seeded pictures can be plain coloured squares.', { vision: 'only', timeout: 120_000 });
+});
 const kept = (browser: Browser) => browser.evaluate(() => localStorage.getItem('damascene.chatbot.transcript') ?? '');
 
 /** How many questions went out since the page was loaded. Each one costs a call of the model. */
@@ -245,11 +312,22 @@ test('the orders and the message read well in English on a phone in the dark', a
   await expect(main.getByRole('heading', 'Sign in', { level: 1 })).toHaveCount(0);
   await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/account');
   const drawer = await openChat(screen, 'en');
+  await send(drawer, 'My order [person:refund]', 'en');
+  await expect(drawer.getByRole('button', /ORD-/)).toHaveCount(2);
+  await expect(drawer.getByRole('button', 'None of these')).toBeVisible();
+  expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the choice' })).toEqual([]);
+  await drawer.getByRole('button', /Wall Hanging/).tap();
+  await expect(drawer.getByRole('link', /Wall Hanging/)).toBeVisible();
+  await drawer.getByRole('button', 'Back to choices').tap();
   await send(drawer, 'The candle arrived broken [person:damaged] [orders:1:other]', 'en');
   await expect(drawer.getByRole('button', 'Check the message and send it')).toBeVisible();
-  await expect(drawer.getByText(/^It arrived on \d+ \w+/)).toBeVisible();
+  await expect(drawer.getByRole('link', /Ramadan Candle Set/).getByText(/^It arrived on \d+ \w+/)).toBeVisible();
 
   expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the assistant' })).toEqual([]);
+  await drawer.getByRole('button', 'None of these').tap();
+  await drawer.getByRole('button', 'Check the message and send it').first().tap();
+  await expect(browser).toHaveURL('/contact?new');
+  await expect(main.getByLabel('Message', { exact: true })).toHaveValue('My order [person:refund]');
 });
 
 test('a product question opens with its photo and the customer can send just their words', async ({ app, browser, screen }) => {

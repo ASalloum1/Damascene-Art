@@ -5,6 +5,7 @@ namespace App\Services\assistant;
 use App\Models\Cart;
 use App\Models\ProductCart;
 use App\Services\customers\CustomerPortalService;
+use App\Services\search\SearchText;
 use App\Services\shared\ChatbotService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
@@ -18,7 +19,7 @@ final class CustomerOrders
     public const MOST_SHOWN = 3;
 
     /** The latest orders that the model hears of. Older ones are in «طلباتي». */
-    private const MOST_KNOWN = 5;
+    public const MOST_KNOWN = 5;
 
     public function __construct(
         private readonly ChatbotService $chatbot,
@@ -26,9 +27,36 @@ final class CustomerOrders
     ) {}
 
     /** @return Collection<int, Cart> the newest first */
-    public function latest(Question $question): Collection
+    public function latest(Question $question, array $stages = []): Collection
     {
-        return $question->customer === null ? collect() : $this->shop->latestOrders($question->customer, self::MOST_KNOWN)->toBase();
+        return $question->customer === null ? collect() : $this->shop->latestOrders($question->customer, self::MOST_KNOWN, $stages)->toBase();
+    }
+
+    /**
+     * Number the received lines across orders. These positions, never database ids, are all the model can return.
+     *
+     * @param  Collection<int, Purchase>  $rows
+     * @return list<int> zero-based positions, or none when the answer cannot be used
+     */
+    public function matchingItems(Question $question, Collection $rows, string $language): array
+    {
+        $orders = $rows->pluck('order')->unique('id')->values();
+        $items = $rows->mapWithKeys(fn (Purchase $row, int $i) => [$row->line->id => $i + 1]);
+        $step = $this->chatbot->step('orders', $question, $language, [
+            'choosing' => true,
+            'conversation_history' => self::withRows($question->history, $orders),
+            'today' => BusinessDay::today()->date(),
+            'orders' => $orders->map(fn (Cart $order, int $i) => self::forModel($order, $i + 1, $language, $items))->all(),
+        ], mustFinish: true);
+        $picks = $step['arguments']['rows'] ?? null;
+        $kind = $step['arguments']['kind'] ?? null;
+        if (($step['tool'] ?? null) !== 'answer_orders' || ! is_array($picks) || ! array_is_list($picks)
+            || ! is_string($kind) || ! Purchase::terms($kind) || array_diff(SearchText::words($kind), SearchText::words($question->message))
+            || ! array_all($picks, fn ($item) => is_int($item) && $rows->has($item - 1))) {
+            return [];
+        }
+
+        return array_map(fn (int $item) => $item - 1, $picks);
     }
 
     /**
@@ -73,14 +101,18 @@ final class CustomerOrders
      *
      * @return array<string, mixed>
      */
-    private static function forModel(Cart $order, int $row, string $language): array
+    private static function forModel(Cart $order, int $row, string $language, ?Collection $items = null): array
     {
         return [
             'row' => $row,
             'number' => ApiPresenter::orderNumber($order),
             'placed_on' => BusinessDay::containing($order->placed_at ?? $order->created_at)->date(),
             'stage' => ApiPresenter::normalizeOrderStatus($order->status),
-            'products' => $order->productCarts->map(fn (ProductCart $line): array => ['name' => self::nameOf($line, $language), 'count' => (int) $line->count])->values()->all(),
+            'products' => $order->productCarts->filter(fn (ProductCart $line) => ! $items || $items->has($line->id))
+                ->map(fn (ProductCart $line): array => [
+                    'name' => self::nameOf($line, $language), 'count' => (int) $line->count,
+                    ...($items ? ['item' => $items[$line->id]] : []),
+                ])->values()->all(),
         ];
     }
 

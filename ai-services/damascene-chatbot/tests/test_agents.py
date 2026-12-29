@@ -127,7 +127,23 @@ def test_the_conversation_agent_knows_the_names_of_what_was_shown(make_client):
     assert answer == {"role": "assistant", "content": "هذه صناديق هادئة."}
 
 
-def test_filling_in_a_search_thinks_less_than_writing_to_the_customer(make_client):
+def test_search_requires_the_use_before_the_ranked_categories(make_client):
+    wish = {"use": "storage", "category_ids": [8, 3], "words": "", "order": "best"}
+    llm = FakeLLMClient(tool_call=("search_products", wish))
+    answer = make_client(llm_client=llm).post("/agents/products", json={
+        **STEP, "message": "شي أحفظ فيه أغراضي", "conversation_history": [], "shown_before": [],
+        "categories": [{"id": 3, "name": "حقائب"}, {"id": 8, "name": "صناديق"}],
+    })
+
+    assert answer.json()["arguments"] == wish
+    search = next(tool["function"] for tool in llm.calls[0]["tools"] if tool["function"]["name"] == "search_products")
+    schema = search["parameters"]
+    assert list(schema["properties"])[:2] == ["use", "category_ids"]
+    assert schema["required"][:2] == ["use", "category_ids"]
+    assert "best first" in schema["properties"]["category_ids"]["description"]
+
+
+def test_every_product_step_uses_low_effort(make_client):
     llm = FakeLLMClient(tool_call=("search_products", {"words": "صندوق"}))
     client = make_client(llm_client=llm)
     first = {**STEP, "conversation_history": [], "shown_before": []}
@@ -136,7 +152,8 @@ def test_filling_in_a_search_thinks_less_than_writing_to_the_customer(make_clien
     client.post("/agents/products", json={**first, "searches": [{"wish": {"words": "صندوق"}, "found": [BOX]}]})
     client.post("/agents/products", json=STEP)
 
-    assert [call["reasoning_effort"] for call in llm.calls] == ["minimal", "low", "low"]
+    assert [call["reasoning_effort"] for call in llm.calls] == ["low", "low", "low"]
+    assert all("temperature" not in call and "top_p" not in call for call in llm.calls)
 
 
 def test_an_answer_and_a_step_have_a_limit_and_are_asked_once_only(make_client):

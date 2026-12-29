@@ -2,7 +2,7 @@
 
 - **Status:** Prepared for the switch with [ADR 0066](0066-the-new-customer-site.md); it is in force once the switch is merged
 - **Date:** 2026-12-28
-- **Decided by:** the owner, in [#402](https://github.com/ASalloum1/Damascene-Art/issues/402). That the words of a room picture stay out of the order is the builder's choice, and the owner has not confirmed it yet
+- **Decided by:** the owner, in [#402](https://github.com/ASalloum1/Damascene-Art/issues/402). That the words of a room picture stay out of the order, while the picture goes with it, was confirmed by the owner on 2026-12-29. It replaces that part of the decision of 2026-12-10 in [#231](https://github.com/ASalloum1/Damascene-Art/issues/231)
 
 ## Context
 
