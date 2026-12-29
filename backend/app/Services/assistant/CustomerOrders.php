@@ -39,11 +39,16 @@ final class CustomerOrders
      */
     public function meant(Question $question, Collection $orders, string $language): ?array
     {
-        $step = $this->chatbot->step('orders', $question, $language, [
-            'conversation_history' => self::withRows($question->history, $orders),
-            'today' => BusinessDay::today()->date(),
-            'orders' => $orders->map(fn (Cart $order, int $place): array => self::forModel($order, $place + 1, $language))->all(),
-        ], mustFinish: true);
+        try {
+            $step = $this->chatbot->step('orders', $question, $language, [
+                'conversation_history' => self::withRows($question->history, $orders),
+                'today' => BusinessDay::today()->date(),
+                'orders' => $orders->map(fn (Cart $order, int $place): array => self::forModel($order, $place + 1, $language))->all(),
+            ], mustFinish: true);
+        } catch (AssistantUnavailable) {
+            // Both callers can still help without picking an order: show the latest rows or prepare the message.
+            return null;
+        }
         if ($step === null) {
             return null;
         }

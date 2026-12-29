@@ -833,11 +833,15 @@ Success `200`:
 - `asked`: `response` ends in a question to the customer.
 - When products cannot be searched or orders cannot be read, the answer is still `200`, with a sentence that links to the shop or to «طلباتي».
 
-Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
+When the assistant cannot answer, both message routes return `503`. Read `error_code` to decide what to show. The service URL, key, internal error code and upstream text stay private.
+
+- `assistant_unavailable` means another attempt cannot help right now. Show the unavailable notice and contact links on the first failure. This includes a refusal during a product search, unless the shop can still offer a person. A failed order selection still allows the shop to show the latest orders or prepare a message to the team.
+- `assistant_retry` means a temporary failure such as a timeout. Offer a retry and show the unavailable notice after three consecutive failures. A temporary failure during an agent step keeps the usual fallback answer.
 
 ```json
 {
-  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل."
+  "message": "المساعد الذكي غير متاح حالياً. يرجى المحاولة بعد قليل.",
+  "error_code": "assistant_unavailable"
 }
 ```
 
@@ -873,7 +877,7 @@ Success `200`:
 }
 ```
 
-Service unavailable `503`: same body as `POST /chat`, also when the service is up but reports `degraded` or `kb_size` `0` (knowledge base not ingested).
+Service unavailable `503` returns the same `message` as `POST /chat`, without an `error_code`. This includes a service reporting `degraded` or `kb_size` `0` (knowledge base not ingested).
 
 ## Scene generation
 

@@ -313,6 +313,14 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertArrayNotHasKey('419', $this->operation('GET /api/customers/orders')['responses']);
     }
 
+    public function test_assistant_failures_show_both_codes_on_both_message_routes(): void
+    {
+        foreach (['POST /api/chat', 'POST /api/customers/chat'] as $route) {
+            $schema = $this->operation($route)['responses']['503']['content']['application/json']['schema'];
+            $this->assertEqualsCanonicalizing(['assistant_retry', 'assistant_unavailable'], $schema['properties']['error_code']['examples'] ?? [], $route);
+        }
+    }
+
     public function test_a_list_keeps_its_fields_whatever_was_read_before_it(): void
     {
         $answer = $this->operation('GET /api/admin/stores')['responses']['200']['content']['application/json']['schema'];

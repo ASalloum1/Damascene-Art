@@ -10,6 +10,7 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\assistant\Answer;
 use App\Services\assistant\Assistant;
+use App\Services\assistant\AssistantUnavailable;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,11 @@ class AskAssistant extends Command
             $isAboutOrders = isset($questions[$name]['orders']);
             $customer = $isAboutOrders && ! ($questions[$name]['guest'] ?? false) ? $this->customer : null;
             $page = isset($questions[$name]['page']) ? $this->product($questions[$name]['page'])->id : null;
-            $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer, $page);
+            try {
+                $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer, $page);
+            } catch (AssistantUnavailable) {
+                $answer = null;
+            }
             $seconds = microtime(true) - $start;
             $wrong = match (true) {
                 $answer === null => ['no answer'],

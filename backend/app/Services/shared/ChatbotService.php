@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Services\assistant\AssistantUnavailable;
 use App\Services\assistant\Question;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -13,11 +14,9 @@ use Illuminate\Support\Facades\Log;
  * Proxy to the damascene-chatbot RAG service (ai-services/damascene-chatbot).
  *
  * See ai-services/damascene-chatbot/INTEGRATION.md. The service is stateless:
- * the caller sends the recent conversation with every message. Every failure
- * (not configured, timeout, connection refused, non-2xx, malformed body)
- * returns null, without the service URL, the API key or the upstream error
- * body: chat() ends in a 503 then, and step() in a sentence with the way to
- * the shop (ADR 0067).
+ * the caller sends the recent conversation with every message. A temporary
+ * failure returns null. A refusal throws AssistantUnavailable so a failed
+ * agent step can give the same notice as a failed first call (ADR 0025).
  */
 class ChatbotService
 {
@@ -28,6 +27,10 @@ class ChatbotService
     private const LONGEST_ANSWER = 10.0;
 
     private const LONGEST_STEP = 8.0;
+
+    private const UNAVAILABLE = ['llm_not_configured', 'provider_auth', 'provider_rate_limited', 'provider_error'];
+
+    private const TEMPORARY = ['provider_unavailable', 'provider_timeout', 'provider_empty', 'retrieval_unavailable', 'tool_call_unusable'];
 
     /**
      * Asks the conversation agent, which may hand the question over to one of $agents (#199).
@@ -163,17 +166,17 @@ class ChatbotService
         }
 
         if ($response->failed()) {
-            // Status and the service's error code only: the rest of the
-            // upstream body can echo the customer's message. Every failure,
-            // the provider's own 429 included, reaches the customer as 503;
-            // the customer's 429 is this app's 'chat' rate limiter.
+            // Only known codes are safe to log. A status alone cannot tell a refusal from an empty answer.
             $code = $response->json('detail.code');
             Log::error('ChatbotService::ask got an error from the chatbot service.', [
                 'path' => $path,
                 'session' => $upstreamSessionId,
                 'status' => $response->status(),
-                'code' => is_string($code) ? $code : null,
+                'code' => in_array($code, [...self::UNAVAILABLE, ...self::TEMPORARY], true) ? $code : null,
             ]);
+            if (in_array($code, self::UNAVAILABLE, true)) {
+                throw new AssistantUnavailable;
+            }
 
             return null;
         }

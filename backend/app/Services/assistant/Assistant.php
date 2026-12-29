@@ -52,9 +52,14 @@ final class Assistant
         $kept = $this->checked($said['handover']['also'] ?? $said['response'], $question, $said['store_amounts']);
         $words = implode("\n\n", array_filter([...$ours, $kept], filled(...)));
         $answer = $answer?->with(['also' => $words]) ?? new Answer($words ?: Sentences::say('elsewhere', $said['language']), weak: $words === '');
-        $needsAPerson = in_array('person', $offered, true) && (PersonAgent::isWanted($message) || ($answer->weak && $question->lastWasWeak()));
 
-        return $answer->person === null && $needsAPerson ? $this->person->addTo($answer, $question, $said['language']) : $answer;
+        return $answer->person === null && $this->needsAPerson($question, $answer->weak) ? $this->person->addTo($answer, $question, $said['language']) : $answer;
+    }
+
+    private function needsAPerson(Question $question, bool $weak): bool
+    {
+        return in_array('person', config('services.chatbot.agents'), true)
+            && (PersonAgent::isWanted($question->message) || ($weak && $question->lastWasWeak()));
     }
 
     /** @param  array{agent: string, details: array<string, string>}  $handover */
@@ -64,6 +69,12 @@ final class Assistant
         $failed = new Answer(Sentences::say("failed.{$handover['agent']}", $language), orders: $isAboutOrders ? [] : null, weak: true);
         try {
             return app(self::AGENTS[$handover['agent']])->answer($question, $language, $handover['details']) ?? $failed;
+        } catch (AssistantUnavailable $exception) {
+            if ($this->needsAPerson($question, weak: true)) {
+                return $this->person->answer($question, $language, []);
+            }
+
+            throw $exception;
         } catch (Throwable $exception) {
             report($exception);
 
