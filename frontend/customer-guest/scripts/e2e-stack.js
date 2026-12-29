@@ -131,6 +131,7 @@ await stack.startBackend({
     'E2ECustomerBranchesSeeder',
     // #402: the five products whose scenes stand on the home page.
     'E2ECustomerSceneProductsSeeder',
+    'E2EAssistantOrdersSeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses,
     // and products that are unavailable now.
     // E2E runs never set the flag, so their data stays as above.
