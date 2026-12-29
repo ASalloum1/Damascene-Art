@@ -6,6 +6,7 @@
 //   message contains "[contact]"        → 200 with the store's lines by their names, as the assistant writes them
 //   message contains "[provider-down]"  → 503 {detail: {code: "provider_unavailable"}}
 //   message contains "[fail-once:<id>]" → 503 the first time for <id>, then 200
+//   "[refuse-once:<id>]" or "[wish-refused]" → 429 on the first question or on the product step
 //   message contains "[wish:<words>:<dollars>]" → handed over to the product agent, which searches for
 //                                         that (each part may be empty) and shows the first three found;
 //                                         "[and-returns]" beside it: a second question, answered apart;
@@ -94,6 +95,12 @@ export async function startChatbotStandIn(port) {
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const { message = '', session_id: sessionId = '', conversation_history: history = [], agents = [] } = body;
+    const refusal = /\[refuse-once:([\w-]+)\]/.exec(message)?.[0];
+    if ((refusal && !failedOnce.has(refusal)) || (request.url === '/agents/products' && message.includes('[wish-refused]'))) {
+      if (refusal) failedOnce.add(refusal);
+      response.writeHead(429).end(JSON.stringify({ detail: { code: 'provider_rate_limited', message: 'Google quota credit' } }));
+      return;
+    }
     if (STEPS[request.url] && !message.includes('[wish-down]')) {
       response.writeHead(200).end(JSON.stringify(STEPS[request.url](body)));
       return;

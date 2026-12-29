@@ -29,7 +29,7 @@ type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number
 export type Message = { owner?: number; id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
 type State = {
   messages: Message[]; draft: string; offline: boolean;
-  /** `down`: three attempts in a row reached no assistant (decisions/0025). */
+  /** `down`: a refusal or three attempts in a row reached no assistant (decisions/0025). */
   status: 'idle' | 'sending' | 'writing' | 'error' | 'down';
 };
 
@@ -62,10 +62,13 @@ function transcript(stored: string | null): Message[] {
   } catch { return []; }
 }
 
-/** What went wrong. Only the service and the way to it count as a failure of the assistant. */
-function troubleOf(error: unknown): Trouble {
-  const status = error instanceof ApiError ? error.status : 0;
-  return status === 422 ? 'too_long' : status === 429 ? 'rate_limited' : status >= 500 ? 'server' : 'network';
+/** A refusal goes straight to the same contact links as three temporary failures. */
+export function failureOf(error: unknown, previous: number, late = false): { kind: Trouble; failures: number; status: 'down' | 'error' } {
+  const status = late ? 504 : error instanceof ApiError ? error.status : 0;
+  if (status === 422 || status === 429) return { kind: status === 422 ? 'too_long' : 'rate_limited', failures: previous, status: 'error' };
+  const refused = status === 503 && error instanceof ApiError && error.code === 'assistant_unavailable';
+  const failures = refused ? FAILURES : previous + 1;
+  return { kind: status >= 500 ? 'server' : 'network', failures, status: failures >= FAILURES ? 'down' : 'error' };
 }
 
 /** Letters as a reader sees them, so an answer that is being written never stops in the middle of one. */
@@ -212,10 +215,11 @@ async function ask(words: string) {
   } catch (error) {
     if (current !== mine) return; // stopped by the customer
     current = null;
-    const kind = late ? 'server' : troubleOf(error);
-    if (kind === 'server' || kind === 'network') failures += 1;
+    const failure = failureOf(error, failures, late);
+    const { kind } = failure;
+    failures = failure.failures;
     edit(mine.id, { role: kind === 'too_long' ? 'system' : 'assistant', content: STORED[kind], error: { kind, message: STORED[kind] } });
-    change({ status: failures >= FAILURES && kind !== 'too_long' && kind !== 'rate_limited' ? 'down' : 'error' });
+    change({ status: failure.status });
   } finally {
     clearTimeout(patience);
   }
