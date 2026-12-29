@@ -1,34 +1,43 @@
-"""Handing over to a person (#199): the conversation agent names the topic and prepares the customer's message.
+"""Handing over to a person (#199): the conversation agent names the topic for the store.
 
 There is no step after it. Laravel adds the order, says the sentence, and the customer sends the message or not.
 """
 
 from app.agents import AGENTS
-from app.agents.handover import hand_over_tools, rules
+from app.agents.handover import hand_over_tools
+from app.prompts import TRUST
 from tests.conftest import FakeLLMClient
+from tests.test_agents import STEP as PRODUCT_STEP
 from tests.test_agents import everything_said, tools_of
 from tests.test_orders_agent import STEP
 
-ALL = ["products", "orders", "person"]
+ALL = ["products", "orders", "person", "picture"]
 
 
-def test_a_reply_to_the_choice_stays_with_the_original_complaint():
-    prompt = rules([AGENTS["person"]])
-    assert "same topic" in prompt
-    assert "التاني" in prompt
+def test_the_conversation_model_sees_a_choice_with_its_original_complaint(make_client):
+    llm = FakeLLMClient(tool_call=("hand_over_to_person", {"topic": "damaged"}))
+    history = [
+        {"role": "user", "content": "وصلتني العلبة مكسورة"},
+        {"role": "assistant", "content": "أي منتج تقصد؟"},
+    ]
+    body = {"message": "التاني", "session_id": "s", "agents": ALL, "conversation_history": history}
+    answer = make_client(llm_client=llm).post("/chat", json=body).json()
+    system, *turns = llm.calls[-1]["messages"]
+    assert system["content"].count(AGENTS["person"].hand_over_rule) == 1
+    assert turns == [*history, {"role": "user", "content": body["message"]}]
+    assert answer["handover"]["details"] == {"topic": "damaged"}
 
 
 def ask(make_client, llm, message="وصلتني العلبة مكسورة"):
     return make_client(llm_client=llm).post("/chat", json={"message": message, "session_id": "s", "agents": ALL}).json()
 
 
-def test_the_topic_and_the_message_come_with_the_hand_over(make_client):
+def test_a_draft_from_the_model_is_discarded(make_client):
     llm = FakeLLMClient(tool_call=("hand_over_to_person", {"topic": "damaged", "message": "وصلتني العلبة مكسورة."}))
 
     answer = ask(make_client, llm)
 
-    assert answer["handover"] == {"agent": "person", "also": "", "details": {"topic": "damaged", "message": "وصلتني العلبة مكسورة."}}
-    assert tools_of(llm.calls[-1]) == ["hand_over_to_products", "hand_over_to_orders", "hand_over_to_person"]
+    assert answer["handover"] == {"agent": "person", "also": "", "details": {"topic": "damaged"}}
 
 
 def test_the_other_agents_bring_no_details(make_client):
@@ -45,25 +54,37 @@ def test_the_topics_are_those_that_the_owner_decided():
     schema = hand_over_tools([AGENTS["person"]])[0]["function"]["parameters"]
 
     assert schema["properties"]["topic"]["enum"] == ["damaged", "wrong", "missing", "late", "cancel", "change", "refund", "complaint", "asked"]
-    assert schema["required"] == ["topic", "message"]
-    assert "also_answer" in schema["properties"]
+    assert schema["required"] == ["topic"]
+    assert set(schema["properties"]) == {"topic", "also_answer"}
 
 
-def test_every_agent_leaves_these_cases_to_a_person_and_general_questions_to_the_store_texts(make_client):
+def test_only_the_conversation_model_gets_person_routing_and_topic_details(make_client):
+    person = AGENTS["person"]
     llm = FakeLLMClient()
     ask(make_client, llm, "كيف برجّع منتج؟")
-    said = everything_said(llm.calls[-1])
+    chat = llm.calls[-1]
+    system = chat["messages"][0]["content"]
+    assert system.count(TRUST) == 1
+    assert system.count(person.hand_over_rule) == 1
+    assert person.hand_over_when not in system
+    assert tools_of(chat) == [f"hand_over_to_{name}" for name in ALL]
+    for tool in chat["tools"]:
+        function = tool["function"]
+        fields = function["parameters"]["properties"]
+        if function["name"] == "hand_over_to_person":
+            assert function["description"] == person.hand_over_when
+            assert fields["topic"] == person.details["topic"]
+            assert fields["topic"]["description"] not in system
+        else:
+            assert person.details.keys().isdisjoint(fields)
 
-    assert "hand_over_to_person" in said
-    assert "answer that yourself" in AGENTS["person"].hand_over_rule
-    # The orders agent once sent these back to the conversation agent.
-    assert "answer that yourself" not in AGENTS["orders"].hand_over_rule
-    assert "hand_over_to_person" not in rules([AGENTS["orders"]])
-
-
-def test_the_orders_agent_finds_the_order_that_a_complaint_is_about(make_client):
-    llm = FakeLLMClient(tool_call=("answer_orders", {"rows": [2], "about": "other"}))
-
-    make_client(llm_client=llm).post("/agents/orders", json={**STEP, "message": "وصلتني المراية مكسورة"})
-
-    assert "has arrived" in everything_said(llm.calls[-1])
+    for agent, step, tool in [
+        ("orders", STEP, "answer_orders"),
+        ("orders", {**STEP, "choosing": True}, "answer_orders"),
+        ("products", PRODUCT_STEP, "show_products"),
+    ]:
+        specialist = FakeLLMClient(tool_call=(tool, {}))
+        make_client(llm_client=specialist).post(f"/agents/{agent}", json=step)
+        call = specialist.calls[-1]
+        assert person.hand_over_rule not in everything_said(call)
+        assert all("topic" not in t["function"]["parameters"]["properties"] for t in call["tools"])
