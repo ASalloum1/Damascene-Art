@@ -1,9 +1,11 @@
 import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import type { App, Screen } from 'e2e';
+import type { App, Locator, Screen } from 'e2e';
 import { addProductToCart, emptyCart } from './support/customer-api.ts';
 import { lookIn } from './support/header.ts';
 import { pageLook, problemsAtBothSizes } from './support/looks.ts';
+import { pastOrder, receipt, signInToOrders } from './support/orders.ts';
+import { still } from './support/still.ts';
 
 // #201: every storefront page reads in both languages, both themes and on a phone. Each page
 // opens at its own address, its title proves that it arrived, and it names itself in the browser's tab.
@@ -103,6 +105,37 @@ for (const language of ['ar', 'en'] as const) {
     });
   }
 }
+
+test('controls on paper and dark bands stay legible under the pointer in both themes', { timeout: 90_000 }, async ({ app, browser, screen }) => {
+  await browser.setViewport(DESKTOP);
+  await signInToOrders(app, screen, 'returnWindow');
+  await pastOrder(screen, 'Wall Hanging').getByRole('link').tap();
+  await expect(receipt(screen)).toContainText('Wall Hanging');
+  const order = await browser.evaluate(() => location.pathname);
+  for (const theme of ['dark', 'light'] as const) {
+    await savePreferences(browser, 'ar', theme);
+    async function check(control: Locator) {
+      await expect(control).toBeVisible();
+      await expect(browser.locator('html')).toHaveAttribute('data-theme', theme);
+      await browser.mouse.move(0, 0);
+      await still(browser);
+      expect.soft((await pageLook(browser)).lowContrast, `${theme} at rest`).toEqual([]);
+      await control.hover();
+      await still(browser);
+      expect.soft((await pageLook(browser)).lowContrast, `${theme} under the pointer`).toEqual([]);
+    }
+
+    await app.open(order);
+    await check(receipt(screen).getByRole('button', 'أرسل الفاتورة إلى بريدي'));
+    if (theme === 'dark') await app.screenshot('order-hover');
+    await app.open('/addresses');
+    await screen.getByRole('main').getByRole('button', 'إضافة عنوان').tap();
+    await check(browser.locator('.ad-paper .country'));
+    await app.open('/about');
+    await check(screen.getByRole('link', 'شاهد الفروع ومواعيدها'));
+    await check(browser.locator('.ab-go').getByRole('button', 'حرّك الفازة'));
+  }
+});
 
 test('the storefront follows the device theme until the customer chooses one', async ({ app, browser, screen }) => {
   await browser.emulateMedia({ colorScheme: 'dark' });

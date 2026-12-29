@@ -21,7 +21,7 @@
 .hw-pin, .hw-peg { pointer-events: none; }
 
 .hw-swing {
-  --ink: oklch(0.27 0.06 20); --soft: oklch(0.43 0.045 30); --line: oklch(0.43 0.045 30 / 0.4); --star: oklch(0.62 0.135 62); --lean: -1.1deg;
+  --ground: oklch(0.962 0.018 84); --ink: oklch(0.27 0.06 20); --soft: oklch(0.43 0.045 30); --line: oklch(0.43 0.045 30 / 0.4); --star: oklch(0.62 0.135 62); --lean: -1.1deg;
   position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: start; gap: 12px; min-block-size: 262px; padding: 54px clamp(24px, 9%, 36px) 32px; color: var(--ink); rotate: var(--lean); transform-origin: 50% 5px;
 }
 .hw-one[data-short] .hw-swing { min-block-size: 0; padding-block: 56px 26px; }
@@ -36,7 +36,7 @@
 .hw-one:nth-child(even) .hw-paper::before { transform: translate(-5px, 9px) skewY(1.4deg); }
 .hw-paper > span { position: absolute; inset: 0; filter: drop-shadow(0 1px 1px oklch(0.2 0.05 30 / 0.35)); }
 /* Four torn sides: each is one half of a strip that keeps its size, taken away from the whole sheet. */
-.hw-paper > span::before { content: ''; position: absolute; inset: 0; background-color: oklch(0.962 0.018 84); }
+.hw-paper > span::before { content: ''; position: absolute; inset: 0; background-color: var(--ground); }
 .hw[data-near] .hw-paper > span::before {
   --top: var(--cut); --foot: calc(var(--cut) - 311px); --left: var(--cut); --right: calc(var(--cut) - 173px);
   background-image: url('/said/rim-x.webp'), url('/said/rim-x.webp'), url('/said/rim-y.webp'), url('/said/rim-y.webp'), linear-gradient(to top right, oklch(1 0 0 / 0.2), oklch(0.4 0.05 45 / 0.07) 74px, transparent 112px), linear-gradient(to top left, oklch(1 0 0 / 0.2), oklch(0.4 0.05 45 / 0.07) 74px, transparent 112px), url('/said/grain.webp');

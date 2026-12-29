@@ -20,7 +20,9 @@
 :is(.tray-words, .board-words) > h2 { margin-block-end: 10px; }
 .tray-verbs, .board-verbs { display: flex; flex-wrap: wrap; gap: 10px; }
 .tray-said, .board-said { min-block-size: 30px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; font-size: 1.125rem; }
-.tray button:disabled, .board button:disabled { opacity: 0.45; cursor: default; }
+.tray button:disabled { opacity: 0.45; cursor: default; }
+.tray .solid:disabled { opacity: 0.7; }
+.board button:disabled { opacity: 0.5; cursor: default; }
 /* The board: the photo keeps its room, the words stand in the dark beside it. */
 .board { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); direction: ltr; background-color: #150b07; }
 [dir='rtl'] .board-words { direction: rtl; }

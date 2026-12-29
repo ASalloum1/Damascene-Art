@@ -54,7 +54,7 @@
 .st-problem { display: flex; align-items: start; gap: 6px; color: var(--bad); font-size: 0.9375rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
 .st-problem svg { inline-size: 17px; block-size: 17px; margin-block-start: 3px; }
 .st-tag .solid { min-block-size: 46px; padding: 8px 24px; line-height: 1.5; }
-.st-tag .solid[aria-disabled] { opacity: 0.65; cursor: progress; }
+.st-tag .solid[aria-disabled] { opacity: 0.72; cursor: progress; }
 
 .st-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 14px; font-size: 0.9375rem; }
 .st-foot > span { position: relative; overflow-wrap: anywhere; min-inline-size: 0; }

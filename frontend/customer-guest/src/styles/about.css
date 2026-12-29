@@ -21,7 +21,8 @@
 .ab-vase:focus-visible { outline-offset: 6px; border-radius: 24px; }
 
 /* How it is made: the box lies on its linen, and the sentence is written on the same cloth. */
-.ab-made { --l: 0.7; --c: 0.062; --h: 62; --ink-h: 40; position: relative; min-block-size: min(56.25vw, 100svh); display: grid; align-items: center; background-image: none; background-color: #ae8763; color: oklch(0.21 0.045 40); --ink: oklch(0.21 0.045 40); --soft: oklch(0.25 0.05 40); overflow: clip; }
+.ab-made.ground { --l: 0.7; --c: 0.062; --h: 62; --ink-h: 40; --ground: #ae8763; --ink: oklch(0.21 0.045 40); --soft: oklch(0.25 0.05 40); }
+.ab-made { position: relative; min-block-size: min(56.25vw, 100svh); display: grid; align-items: center; background-image: none; background-color: var(--ground); color: var(--ink); overflow: clip; }
 .ab-made-photo { position: absolute; inset: 0; }
 .ab-made-photo :is(picture, img) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 0 60%; }
 /* One light for each step. The rest of the box goes dark, the cloth under the words does not. `ab-lights` lies exactly on the wide photo, also where the window cuts it. */
@@ -45,7 +46,7 @@
 .ab-say { min-block-size: 3.4em; max-inline-size: 36ch; font-size: clamp(1.1875rem, 1.5vw, 1.625rem); font-weight: 550; }
 
 /* The door: the photo has its own daylight in both themes. */
-.ab-door { --ink: oklch(0.965 0.014 75); --fill: oklch(0.955 0.02 75); --on-fill: oklch(0.24 0.06 25); position: relative; display: grid; align-items: center; min-block-size: min(56.25vw, 100svh); color: var(--ink); background: #2c1a15; overflow: clip; }
+.ab-door { --ground: #2c1a15; --ink: oklch(0.965 0.014 75); --fill: oklch(0.955 0.02 75); --on-fill: oklch(0.24 0.06 25); position: relative; display: grid; align-items: center; min-block-size: min(56.25vw, 100svh); color: var(--ink); background: var(--ground); overflow: clip; }
 .ab-door picture, .ab-door img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 100% 40%; }
 .ab-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, oklch(0.19 0.045 30 / 0.93) 14%, oklch(0.19 0.045 30 / 0.78) 30%, transparent 56%); }
 .ab-door-words { position: relative; z-index: 1; justify-self: start; inline-size: 41%; padding: 56px 0 56px var(--gutter); display: grid; justify-items: start; gap: 18px; direction: ltr; }
@@ -61,7 +62,7 @@
 .ab-far { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .ab-far a { display: inline-flex; align-items: center; min-block-size: 3rem; font-weight: 650; }
 .ab-go { margin-block: 1.1em; }
-.ab-go .outline { background: var(--ground); }
+:where(.ab-go) .outline { background: var(--ground); }
 
 @media (max-width: 900px) {
   /* One column. The vase stands half out of the screen, and the heading makes room for it too. */
