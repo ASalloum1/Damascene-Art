@@ -32,7 +32,7 @@ function ProductSummary({ product, imageFor }) {
 /** Mount it only while it is open: the draft it opens with is what counts as untouched. */
 export default function TransferCreateDialog({
   Modal, Button, onClose, english, products, imageFor, selectedProduct, draft, onChange,
-  source, sources, destinations, available, balances, formId, onSubmit, busy, error,
+  source, sources, destinations, available, balances, formId, onSubmit, busy, error, refusal,
 }) {
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [opened] = useState(draft);
@@ -64,13 +64,14 @@ export default function TransferCreateDialog({
       ) : (
         <div className={t.transferFooter}>
           <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'تُحجز الكمية بعد تأكيد المرسل الفعلي.'}</span>
-          <Button type="submit" form={formId} loading={busy} disabled={disabled}>
+          <Button type="submit" form={formId} loading={busy} disabled={disabled || Boolean(refusal)}>
             {english ? 'Create Transfer' : 'إنشاء تحويل'}
             <ForwardArrow size={17} aria-hidden="true" />
           </Button>
         </div>
       )}
     >
+      {refusal}
       {picking ? (
         <div data-edited={edited}>
           <StaffCatalogPicker

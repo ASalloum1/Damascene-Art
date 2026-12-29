@@ -77,6 +77,7 @@ export const storeApi = {
   markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
+  branchStatus: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal, headers: { 'X-Portal-Activity': 'passive' } }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
   messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),

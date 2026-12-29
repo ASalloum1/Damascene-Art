@@ -36,12 +36,13 @@ function AgreedAmount({ id, value, onChange, onEnter, english, ...field }) {
  * @param {boolean} phone — one column, and the money comes first
  * @param {boolean} keyboard — the typing starts in the cash field; without a keyboard that would only open the one on the screen
  */
-export default function PaymentDialog({ isOpen, lines, coupon, totals, agreedTotal, onAgreedTotal, cash, onCash, onPrice, onClose, onConfirm, confirming, keyboard, phone, finalFocus, english, theme }) {
+export default function PaymentDialog({ isOpen, refusal, lines, coupon, totals, agreedTotal, onAgreedTotal, cash, onCash, onPrice, onClose, onConfirm, confirming, keyboard, phone, finalFocus, english, theme }) {
   const content = useRef(null);
   const cashField = useRef(null);
   const toCash = () => cashField.current?.focus();
 
   function confirm() {
+    if (refusal) return;
     if (content.current?.querySelector('[aria-invalid="true"]')) focusFirstInvalid(content);
     else onConfirm();
   }
@@ -111,10 +112,11 @@ export default function PaymentDialog({ isOpen, lines, coupon, totals, agreedTot
       footer={(
         <div className={styles.actions}>
           <Button variant="ghost" size="lg" onClick={onClose} disabled={confirming}>{english ? 'Back to editing' : 'العودة للتعديل'}</Button>
-          <Button size="lg" icon={Check} onClick={confirm} loading={confirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}<EnterKey /></Button>
+          <Button size="lg" icon={Check} disabled={Boolean(refusal)} onClick={confirm} loading={confirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}<EnterKey /></Button>
         </div>
       )}
     >
+      {refusal}
       <div ref={content} className={styles.content}>
         {phone ? <>{settle}{items}</> : <>{items}{settle}</>}
       </div>

@@ -527,8 +527,8 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
         loading={isTogglingStatus}
         title={targetActive ? disableLabel : enableLabel}
         message={en
-          ? <>{targetActive ? 'Disable' : 'Enable'} <bdi>{statusTarget?.name}</bdi>? This affects customer access to its products.</>
-          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
+          ? <>{targetActive ? 'Disable' : 'Enable'} <bdi>{statusTarget?.name}</bdi>? This affects customer access to its products.{targetActive && ' The branch cannot sell, start a stock transfer, record expenses or propose products until you enable it again.'}</>
+          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.{targetActive && ' لن يتمكّن الفرع من البيع أو بدء نقل بضاعته أو تسجيل المصاريف أو اقتراح المنتجات حتى تعيد تفعيله.'}</>}
         confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تفعيل')}
         danger={targetActive}
       />

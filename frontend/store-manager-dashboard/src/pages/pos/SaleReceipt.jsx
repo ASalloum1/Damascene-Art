@@ -32,7 +32,7 @@ export default function SaleReceipt({ sale, cash, onCash, onNewSale, onReturn, k
         </h2>
         <CashChange total={Number(sale.total)} cash={cash} setCash={onCash} english={english} />
         <div className={styles.actions} ref={next}>
-          <Button size="lg" fullWidth icon={Plus} onClick={onNewSale}>{english ? 'New sale' : 'بيع جديد'}<EnterKey /></Button>
+          <Button size="lg" fullWidth icon={Plus} disabled={!onNewSale} onClick={onNewSale}>{english ? 'New sale' : 'بيع جديد'}<EnterKey /></Button>
           <Button variant="outline" size="lg" fullWidth icon={Printer} onClick={() => window.print()}>{english ? 'Print receipt' : 'طباعة الفاتورة'}</Button>
           <Button variant="ghost" size="lg" fullWidth icon={Undo2} onClick={onReturn}>{english ? 'Return from this sale' : 'إرجاع من هذا البيع'}</Button>
         </div>

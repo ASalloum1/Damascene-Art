@@ -7,7 +7,7 @@ import styles from './ProductForm.module.css';
 
 export default function ProductEditDialog({
   ui, english, theme, selected, branch = false, includesScene = false,
-  draft, change, errors: refusals, edited, onSubmit, onClose, busy, disabled, metadata, withEnglish = false, categories, children, Tabs,
+  draft, change, errors: refusals, edited, onSubmit, onClose, busy, disabled, refusal, metadata, withEnglish = false, categories, children, Tabs,
 }) {
   const { Button, Modal } = ui;
   const { requestClose } = useUnsavedChanges(edited, onClose, unkeptScene);
@@ -38,6 +38,7 @@ export default function ProductEditDialog({
         </div>
       )}
     >
+      {refusal}
       <ProductForm id="product-image-edit-form" className={`${styles.editForm} ${styles.form}`}
         english={english} Tabs={Tabs} branch={branch} gallery={children}
         edited={edited} check={check} onSubmit={onSubmit}>
