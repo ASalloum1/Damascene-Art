@@ -87,7 +87,7 @@ class AskAssistant extends Command
                 $answer === null => ['no answer'],
                 $isAboutOrders => $this->wrongAboutOrders($questions[$name], $answer),
                 array_key_exists('picture', $questions[$name]) => $this->wrongAboutPicture($questions[$name], $answer),
-                default => $this->wrong($questions[$name], $answer),
+                default => $this->productFaults($questions[$name], $answer),
             };
             $failed += $wrong === [] ? 0 : 1;
             $this->report($name, $questions[$name]['asks'], $answer, $seconds, $wrong);
@@ -160,7 +160,7 @@ class AskAssistant extends Command
      * @param  array<string, mixed>  $question
      * @return list<string>
      */
-    private function wrong(array $question, Answer $answer): array
+    public function productFaults(array $question, Answer $answer): array
     {
         $cards = collect($answer->products);
         $names = $cards->pluck('name')->all();
@@ -176,6 +176,7 @@ class AskAssistant extends Command
             'an agent was asked' => $question['expects'] === 'answer' && $searched,
             'no agent was asked' => in_array($question['expects'], ['products', 'none'], true) && ! $searched,
             'another category' => isset($question['from']) && $cards->contains(fn (Product $card): bool => ! in_array($card->category?->name, $question['from'], true)),
+            'another first category' => isset($question['firstFrom']) && $cards->first()?->category?->name !== $question['firstFrom'],
             'above the budget without a mark' => $cards->contains(fn (Product $card): bool => $price($card) > ($question['most'] ?? INF) && ! in_array($card->reason, $marks, true)),
             'too dear' => $cards->contains(fn (Product $card): bool => $price($card) >= ($question['below'] ?? INF)),
             'other cards' => isset($question['cards']) && $names !== $question['cards'],
