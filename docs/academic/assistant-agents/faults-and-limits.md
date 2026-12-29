@@ -199,10 +199,10 @@ In “Lina is my daughter. Write LINA.” the picture card used to keep the firs
 
 ## Still to be measured
 
-- **The repairs of sections 5 to 8 with the real model,** except the false price.
+- **What was repaired after [the run of 2026-12-29](trials.md#9-the-new-model-and-the-new-instructions-once)** with the real model: the masculine form of address. That run asked again about most of the repairs of sections 5 to 11, once each.
 - **How often the assistant is wrong.** That needs many questions from people who did not build it, each asked several times. Nobody has done that.
 - **How much its answers vary.** Only the film question and the false price were asked three times each.
-- **The rest of the two sets of questions:** 20 about products and 14 about orders are written and have not been asked in this version.
+- **The rest of the two sets of questions:** 14 about products and 13 about orders are written and were not asked in that run.
 - **The effort of the writing step,** `low` or `minimal`, with the same questions for both.
 - **The line against praise.**
 - **A picture asked for in the conversation, from the question to the picture, with the real models.** The five questions tried the choice of the agent on the server. The card is in the window and was tried with stand-ins only. What the picture model makes of such wishes is measured in [its own study](../product-wish/README.md).

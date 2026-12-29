@@ -15,7 +15,7 @@ State on 2026-12-28: all four agents are built and answer in the window. The [la
 
 The owner found the assistant’s choices too limited. After reviewing the options and their prices, the owner chose `gemini-helium` for all agents and plain answers. Every step now uses `low` thinking by default, including the first product search and the choice of orders. [Google’s standard rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-helium) were USD 1.50 per million input tokens and USD 7.50 per million output tokens, including thinking.
 
-Every earlier trial used `gemini-3.5-flash`. No comparison run was made and nothing has yet been measured with Helium.
+Every earlier trial used `gemini-3.5-flash`. No comparison run was made. [One run with Helium](trials.md#9-the-new-model-and-the-new-instructions-once) asked 47 questions: 45 came out as expected, with a median of 4.6 s, for at most $0.654.
 
 ## Reading the results
 

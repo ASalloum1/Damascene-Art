@@ -104,7 +104,7 @@ One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__in
 
 ## Consequences
 
-- A question about a product takes two model calls more than before, 3 to 11 seconds in all in the last run with a median of 6.4, and costs up to $0.025 at the model's list price of December 2026. A question about the store costs what it did.
+- A question about a product takes two model calls more than before, 3 to 11 seconds in all in the last run with a median of 6.4, and costs up to $0.025 at the model's list price of December 2026. With `gemini-helium` the median is 7.3 seconds, the slowest took 11.2, and the dearest cost $0.026 ([the run](../docs/academic/assistant-agents/trials.md#9-the-new-model-and-the-new-instructions-once)). A question about the store costs what it did.
 - The checks prefer to remove a true sentence rather than let a wrong one stand. A fixed sentence then replaces it, and the log says that this happened, never the text.
 - The tests play a model that invents a price, an id, a product, a promise and an address (`tests/Feature/Assistant`, `tests/Unit/AssistantAnswerCheckTest.php`). `php artisan assistant:questions` asks the real models and costs money: run it after a change to a prompt, a tool or the model.
 - A chat request holds a PHP worker for as long as the models take. The local server has four ([ADR 0029](0029-one-command-dev-launcher.md)); a production server needs enough for the questions that are answered at the same time.

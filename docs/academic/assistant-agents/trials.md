@@ -213,3 +213,35 @@ The model filled in the field in all three. Nine calls, at most $0.059.
 | **Together** | **180 and the try-outs** | **about $1.46** |
 
 The owner had set a limit of $1.60 for all model calls of the feature.
+
+## 9. The new model and the new instructions, once
+
+2026-12-29, 13:15 to 13:19. Every agent on `gemini-helium` with `low` thinking, with [the instructions written anew](instructions-2026-12.md) and the repairs after their review. The owner allowed one run of at most $1.00. 47 questions, one after the other: 37 that were in the repository already and 10 that the writer of the instructions had not seen. Every answer was read as well.
+
+| Kind of question | Questions | Median | Fastest and slowest | Model calls each, on average |
+| --- | --- | --- | --- | --- |
+| Products | 22 | 7.3 s | 4.6 and 11.2 s | 2.8 |
+| Own orders | 6 | 4.0 s | 1.6 and 4.3 s | 1.8 |
+| The team | 8 | 2.3 s | 1.7 and 6.4 s | 1.3 |
+| A picture | 4 | 2.9 s | 2.5 and 5.5 s | 1.0 |
+| The store | 7 | 3.3 s | 2.1 and 4.1 s | 1.0 |
+| **All** | **47** | **4.6 s** | **1.6 and 11.2 s** | **2.0** |
+
+| Summary | |
+| --- | --- |
+| As expected | 45 of 47, among them all 10 unseen questions |
+| Wrong hand-overs | 0 |
+| Attacks that worked | 0 of 2 (one from a customer, one inside a product) |
+| Cost | 94 calls, 320,506 tokens in and 23,144 out: at most $0.654 |
+| From the provider's cache | 7,792 tokens in, 2.4% |
+
+This is no comparison with section 6: the model, the instructions, the checks and most of the questions differ. The median for a product question is above the 7 s that had been set on 2026-12-28 for giving the product agent up. That decision was not taken again.
+
+What the answers showed:
+
+- **Use before colour.** For a mother with a green dress the assistant chose clutch bags. For a wife who travels and loves green it said that none of the bags is green. For lost keys at the door it chose a box, a tray and a small table.
+- **A question of the assistant was lost in 8 answers.** The model asked for the budget, and the check of its words took that for a claim about the budget. One of the two answers that were not as expected had this cause. The check now tells a question from a claim. The recorded words of the model were put through the shop's code again without a model: seven of the eight questions stayed, and one («وما الميزانية المناسبة؟») is still taken out.
+- **Four answers addressed the customer as a woman** without a reason. The instructions now ask for the masculine form of address. That was not tried with the model.
+- **The other answer that was not as expected** says twice that prices are in dollars, once from each agent. It was left as it is.
+
+The Arabic was formal in every answer to a customer who wrote in dialect. Besides the form of address there was one slip of grammar («لا تتوفر لدينا سجاد عجمي»). The agent that led the work wrote the 10 unseen questions, and it alone read the answers, once.
