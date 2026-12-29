@@ -13,7 +13,7 @@ def rules(agents: list[Agent]) -> str:
 
 
 def references(agents: list[Agent], history: list[dict], page_product: str | None = None) -> str:
-    """Only names and prior choices, apart from the shop's authorised amounts."""
+    """Names and prior choices for the current user turn. Each value stays on one JSON line."""
     lines = []
     shown = [turn["products_shown"] for turn in history if turn.get("products_shown")]
     if shown:
