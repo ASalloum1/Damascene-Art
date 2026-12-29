@@ -36,7 +36,7 @@ final class ProductFinder
         $within = $products->where('budget', 'within');
         $nearest = $within->count() < ProductAgent::MOST_SHOWN && $wish->relative === null ? $this->nearest($products, $wish)->take(self::NEAREST) : collect();
 
-        return $this->ordered($within, $wish->order, $byName)->concat($nearest)->take(self::MOST)->values()->all();
+        return $this->ordered($within, $wish, $byName)->concat($nearest)->take(self::MOST)->values()->all();
     }
 
     /**
@@ -103,12 +103,13 @@ final class ProductFinder
      * @param  Collection<int, FoundProduct>  $products
      * @return Collection<int, FoundProduct>
      */
-    private function ordered(Collection $products, string $order, bool $byName): Collection
+    private function ordered(Collection $products, ProductWish $wish, bool $byName): Collection
     {
         return match (true) {
-            $order === 'cheapest' => $products->sortBy(fn (FoundProduct $product): float => $product->price ?? INF),
-            $order === 'dearest' => $products->sortByDesc(fn (FoundProduct $product): float => $product->price ?? 0),
+            $wish->order === 'cheapest' => $products->sortBy(fn (FoundProduct $product): float => $product->price ?? INF),
+            $wish->order === 'dearest' => $products->sortByDesc(fn (FoundProduct $product): float => $product->price ?? 0),
             $byName => $products,
+            $wish->byUse => $products->sortBy($wish->rankForUse(...)),
             default => $this->fromEveryCategory($products),
         };
     }

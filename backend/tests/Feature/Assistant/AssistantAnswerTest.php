@@ -91,6 +91,36 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame([1, 2, 4], array_column($this->asked[1]['searches'][0]['found'], 'id'));
     }
 
+    public function test_a_colour_orders_the_bags_and_puts_no_mirror_before_them(): void
+    {
+        $bags = Category::query()->create(['name' => 'حقائب', 'name_en' => 'Bags', 'is_active' => true])->id;
+        $mirrors = Category::query()->create(['name' => 'مرايا', 'name_en' => 'Mirrors', 'is_active' => true])->id;
+        $this->product(5, 'حقيبة صغيرة', 60, ['category_id' => $bags]);
+        $this->product(6, 'حقيبة كبيرة', 90, ['category_id' => $bags, 'details' => 'مزينة بأوراق خضراء']);
+        $this->product(7, 'مرآة يد', 30, ['category_id' => $mirrors, 'details' => 'بمقبض أخضر']);
+        $search = $this->search(['use' => 'carry with a dress', 'words' => '', 'category_ids' => [$bags, $mirrors]]);
+        $this->steps = [$search, $this->show('المرآة هي الأنسب.', [[7, 'مقبض أخضر'], [6, 'أوراق خضراء'], [5, '']])];
+
+        $answer = $this->ask('شي يلبق مع فستان أخضر')->assertOk();
+        $this->assertSame([6, 5, 7], array_column($answer->json('products'), 'id'));
+        $answer->assertJsonPath('products.0.reason', 'أوراق خضراء')->assertJsonMissing(['response' => 'المرآة هي الأنسب.']);
+        // The model may still look once more, and a product of another category stands after those that serve the use.
+        $this->assertFalse($this->asked[1]['must_finish']);
+        $this->steps = [$search, $this->show('هذه مناسبة.', [[1, ''], [7, 'مقبض أخضر'], [5, '']])];
+        $this->assertSame([5, 7, 1], array_column($this->ask('شي يلبق مع فستان أخضر', page: 1)->assertOk()->json('products'), 'id'));
+    }
+
+    public function test_a_use_without_a_category_of_the_shop_gives_the_mixed_choice(): void
+    {
+        $this->steps = [
+            $this->search(['use' => 'hang on the wall', 'category_ids' => [999], 'words' => '']),
+            $this->show('هذا مناسب.', [[4, ''], [1, '']]),
+        ];
+
+        $this->assertSame([4, 1], array_column($this->ask('شي أخضر علّقه عالحيط')->assertOk()->json('products'), 'id'));
+        $this->assertNotSame([], $this->asked[1]['searches'][0]['found']);
+    }
+
     public function test_the_model_gets_product_data_only(): void
     {
         $this->steps = [$this->search(['words' => 'مثمّن']), $this->show('هذا هو.', [[1, 'نقش هندسي']])];

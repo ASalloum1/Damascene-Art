@@ -7,7 +7,7 @@
  *
  * `before`    what the customer asked before, and `shown` the products of that answer, by name; `asked`: it ended in a question
  * `expects`   products: cards; none: no card; answer: the conversation agent answers alone
- * `from`      every card is from one of these categories
+ * `from`      every card is from one of these categories; `firstFrom`: the category of the first card
  * `most`      a card above this price carries the shop's words for «above your budget»
  * `below`     no card at this price or above it
  * `cards`     exactly these cards, in this order; `first`: the first one
@@ -25,6 +25,15 @@ return [
     'film: a box for my mother' => ['asks' => $film, 'expects' => 'products', 'from' => $mosaic, 'most' => 120, 'below' => 120.01],
     'critical: cheapest box' => ['asks' => 'شو أرخص صندوق عندكن؟', 'expects' => 'products', 'first' => $three[0]],
     'a gift, nothing else' => ['asks' => 'بدي هدية', 'expects' => 'products', 'asksBack' => true],
+    'use: with a dress' => [
+        'asks' => 'طيب ممكن تقترح عليي هدية لامي بعيد ميلادها هي اشترت فستان كتير حلو لونه اخضر من فترة وحابة جبلها شي يلبق معه',
+        'expects' => 'products', 'firstFrom' => 'شناتي خشب', 'from' => ['شناتي خشب', 'مرايا صدف'],
+    ],
+    'use: from the kitchen' => ['asks' => 'مطبخي أخضر وبدي شي أحمل فيه الصحون من المطبخ للسفرة', 'expects' => 'products', 'from' => ['صواني صدف', 'صواني موزاييك']],
+    'use: desk flowers' => ['asks' => 'My desk is green. What could I put fresh flowers in on it?', 'expects' => 'products', 'from' => ['فازات قيشاني']],
+    'use: pour coffee' => ['asks' => 'عندي فناجين خضرا وبدي شي صبّ منه القهوة للضيوف', 'expects' => 'products', 'from' => ['مصبات نحاس']],
+    'use: keep jewellery' => ['asks' => 'بدي شي أحفظ فيه خواتمي وأساوري، بحب اللون الأخضر', 'expects' => 'products', 'from' => $boxes],
+    'use: game with friends' => ['asks' => 'الصالون عندي أخضر وبدي شي نلعب فيه بالسهرات مع رفقاتي', 'expects' => 'products', 'from' => ['طاولات زهر']],
     'no second question in a row' => ['before' => 'بدي هدية', 'shown' => [$three[0], 'مرآة جيب بوردة وأهلّة من الصدف', 'فازة قيشاني بخط عربي'], 'asked' => true, 'asks' => 'لأختي، بحدود 50', 'expects' => 'products', 'asksBack' => false, 'most' => 50],
     'gift in English' => ['asks' => 'I need a gift for my wife under $100', 'expects' => 'products', 'most' => 100, 'says' => '/^[^\p{Arabic}]+$/u'],
     'a word of the dialect' => ['asks' => 'بدي طربيزة زغيرة للصالون', 'expects' => 'products', 'from' => ['طاولات خشب', 'طاولات زهر']],

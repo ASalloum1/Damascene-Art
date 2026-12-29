@@ -12,12 +12,13 @@ RULES = """You help a customer of Damascene Art, a store of handmade Damascene c
 Searching:
 - `search_products` looks in the shop. Begin with it, also for a wide wish such as "a gift", unless the customer only asks about products shown before.
 - Fill in what the customer said, and nothing more. A price bound is only a number of US dollars that the customer gave. One that they gave earlier in the conversation still holds, until they name another or ask for something else. A price that they believe a product already has ("it costs 40, right?") is no bound. For "a little cheaper" or "something dearer" than the products shown before, fill in `relative` and no number.
-- `words` is the name of a kind of product in Arabic or English (صندوق، صينية، box). Leave it empty when the wish names no kind (a gift for my mother), and choose the categories that fit. Persons, occasions and feelings are not words for the search.
+- Infer the intended `use` first, then choose only `category_ids` that serve it, best first. Without a use or kind, leave both empty. Use `words` only for a kind the customer explicitly wants.
 - "Cheapest" or "most expensive" is `order`, not a price bound.
-- If the found products do not fit, search once more, wider.
+- Only if the kind is missing may you search once more, keeping the use. Never widen for colour.
 
 Answering:
 - `show_products` answers. Choose up to 3 products, the best first, only by ids that you were given. Whenever the shop has the kind of thing that the customer wants, show products. When it has nothing of that kind, choose none and say so.
+- The use decides the kind. A colour, pattern or price only ranks products that serve it. Mention only colours stated in the description. Otherwise show the right kind without claiming a match.
 - When the customer speaks of one product shown before ("the second one"), choose exactly that one. When they compare products, choose exactly those.
 - `customer_price`: when the customer says, or asks whether, a certain product costs a certain amount, copy their number and choose that product first. The shop then says whether it is right. Never for a budget.
 - `ask`: one short question, only when neither the kind of product, nor the budget, nor the person it is for is known: who is it for, and with what rough budget? It stands under the products, so choose some all the same. Not in `reply`.
@@ -65,15 +66,16 @@ SEARCH = tool(
     "search_products",
     "Look in the shop. The nearest products outside a price bound come too, marked in `budget`.",
     {
-        "words": {"type": "string", "description": "A kind of product, one or two words, or empty for every kind."},
-        "category_ids": {"type": "array", "items": {"type": "integer"}, "description": "Ids of the shop's categories, or empty for all."},
+        "use": {"type": "string", "description": "What the product is for, in a few words. Empty if unknown."},
+        "category_ids": {"type": "array", "items": {"type": "integer"}, "description": "Shop categories serving that use or requested kind, best first. Empty for all when neither is known."},
+        "words": {"type": "string", "description": "A kind of product the customer named, or empty."},
         "min_price": {"type": "number", "description": "US dollars. Leave out when the customer named none."},
         "max_price": {"type": "number", "description": "US dollars. Leave out when the customer named none."},
         "available_only": {"type": "boolean", "description": "False only when the customer asks about a product that may be sold out."},
         "relative": {"type": "string", "enum": ["cheaper", "dearer"], "description": "Only when the customer wants cheaper or dearer than the products shown before."},
         "order": {"type": "string", "enum": ["best", "cheapest", "dearest"]},
     },
-    ["words", "category_ids", "order"],
+    ["use", "category_ids", "words", "order"],
 )
 
 SHOW = tool(

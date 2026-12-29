@@ -15,6 +15,7 @@ final readonly class ProductWish
     /**
      * @param  list<int>  $categoryIds
      * @param  'cheaper'|'dearer'|null  $relative  the bound is the price of what was shown last, and nothing beyond it will do
+     * @param  bool  $byUse  the customer said what it is for and no kind: the categories stand in the order in which they serve that
      */
     private function __construct(
         public string $words,
@@ -24,6 +25,7 @@ final readonly class ProductWish
         public bool $availableOnly,
         public string $order,
         public ?string $relative = null,
+        public bool $byUse = false,
     ) {}
 
     /**
@@ -34,8 +36,10 @@ final readonly class ProductWish
      */
     public static function fromModel(array $wish, array $shopCategories, array $shownLast = [], ?self $earlier = null): self
     {
-        $words = $wish['words'] ?? '';
-        $categories = array_filter((array) ($wish['category_ids'] ?? []), is_numeric(...));
+        $words = is_string($wish['words'] ?? null) ? trim(mb_substr(mb_scrub($wish['words']), 0, self::LONGEST_WORDS)) : '';
+        $use = $wish['use'] ?? null;
+        // In the model's order: the ones that serve the use best come first.
+        $categories = array_values(array_unique(array_intersect(array_map(intval(...), array_filter((array) ($wish['category_ids'] ?? []), is_numeric(...))), $shopCategories)));
         $prices = array_filter(array_column($shownLast, 'price'));
         $relative = $earlier?->relative ?? (in_array($wish['relative'] ?? null, ['cheaper', 'dearer'], true) && $prices !== [] ? $wish['relative'] : null);
         $bounded = $earlier?->hasPrice() ?? false;
@@ -50,8 +54,8 @@ final readonly class ProductWish
         }
 
         return new self(
-            is_string($words) ? trim(mb_substr(mb_scrub($words), 0, self::LONGEST_WORDS)) : '',
-            array_values(array_intersect($shopCategories, array_map(intval(...), $categories))),
+            $words,
+            $categories,
             match (true) {
                 $bounded => $earlier->minPrice,
                 $relative === 'dearer' => max($prices) + 0.01,
@@ -65,7 +69,16 @@ final readonly class ProductWish
             ($wish['available_only'] ?? true) !== false,
             $order,
             $relative,
+            $words === '' && $categories !== [] && ($earlier?->byUse || (is_string($use) && trim($use) !== '')),
         );
+    }
+
+    /** @return array{bool, int} what is within the budget first, then by how well its category serves the use */
+    public function rankForUse(FoundProduct $product): array
+    {
+        $place = array_search($product->categoryId, $this->categoryIds, true);
+
+        return [$product->budget !== 'within', $place === false ? count($this->categoryIds) : $place];
     }
 
     public function hasPrice(): bool
@@ -93,7 +106,7 @@ final readonly class ProductWish
     /** @param  'cheapest'|'dearest'  $order */
     public function atAnyPrice(string $order): self
     {
-        return new self($this->words, $this->categoryIds, null, null, $this->availableOnly, $order);
+        return new self($this->words, $this->categoryIds, null, null, $this->availableOnly, $order, byUse: $this->byUse);
     }
 
     private static function price(mixed $price): ?float
