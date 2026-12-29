@@ -91,7 +91,7 @@ test('a customer who has to type the password once sees which account it is for 
   await app.open(RETURN);
   await expect(screen.getByRole('main').getByLabel('Password')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'A light phone page in English shows a large dark heading, then a short paragraph in which the email address rana.haddad@mail.example.com stands out in bold and is not cut off. Below it are one field labelled Password, one dark filled button "Sign in", and two underlined links. These words read easily and nothing overlaps them.',
+    'A light phone page in English shows a large dark heading, then a short paragraph in which the email address rana.haddad@mail.example.com stands out in bold and is not cut off. Below it are the label Password, a solid black block with which the screenshot always covers the field, one dark filled button "Sign in", and two underlined links. All the words outside that block read easily and nothing overlaps them.',
     { vision: 'only', timeout: 120_000 },
   );
 });
