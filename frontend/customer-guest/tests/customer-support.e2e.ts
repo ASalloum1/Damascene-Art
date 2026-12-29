@@ -413,6 +413,25 @@ test('failed support requests show Arabic or English copy, never the server text
   await expect(screen.getByText('Unable to send support message')).toHaveCount(0);
 });
 
+// #125: on a phone the form stood in another place once the conversations had come, and took away the photo field that was in use.
+test('on a phone the form of a new message comes once, in its place, so a photo chosen at once stays', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const list = Promise.withResolvers<void>();
+  const said = { id: 1, conversation_id: 92431, sender_role: 'customer', body: 'Earlier', attachments: [], created_at: '2026-12-12T10:00:00Z' };
+  await browser.route(/\/api\/customers\/support-conversations$/, async (route) => {
+    await list.promise;
+    await route.fulfill({ json: { data: { conversations: [{ id: 92431, subject: 'Earlier', status: 'open', unread_count: 0, last_message_at: said.created_at, linked_record: null, last_message: said }], total_unread_count: 0 } } });
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/contact?new');
+  try {
+    await expect(main(screen).getByText('جارٍ تحميل المحادثات')).toHaveCount(1, { timeout: 10_000 });
+    await expect(main(screen).getByLabel('الموضوع')).toHaveCount(0);
+  } finally { list.resolve(); }
+  await main(screen).getByLabel('ملف الصورة').setInputFiles(fixtureImagePath);
+  await expect(main(screen).getByRole('button', 'إزالة الصورة')).toBeVisible();
+  await expect(main(screen).getByRole('button', 'العودة إلى المحادثات')).toBeVisible();
+});
+
 // #179: a message shown before the language is switched used to stay in the old language.
 test('the messages of the contact page follow a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
   let asked = 0;

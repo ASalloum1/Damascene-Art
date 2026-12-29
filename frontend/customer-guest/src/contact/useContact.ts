@@ -117,7 +117,7 @@ export function useSupport(user: User) {
     /**
      * `conversations`: nothing is open. `conversation`: `open` is. `new`: a new message, also for a customer who has none
      * yet. `unknown`: the address names a conversation that is not among theirs. `loading` and `failed` are about the
-     * conversations; a new message can be written meanwhile.
+     * conversations; without them a new message can still be written.
      */
     showing,
     /** The last active first. Null while they are on their way, or when they did not arrive. */

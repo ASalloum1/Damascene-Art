@@ -64,8 +64,11 @@ function Mine({ user }: { user: User }) {
   const support = useSupport(user), { showing, conversations, close, problem, why, writing, open } = support;
   // With room for both, the conversations stay beside what is open, and nothing moves when another one is opened. On a phone they take turns.
   const beside = useMedia('(min-width: 901px)'), inside = Boolean(open) || showing === 'new';
-  if (showing === 'new' && !close) return ( // the first message of a customer stands under the numbers
-    <><ListenToAll {...support.listening} /><Hall product={writing.product}><Writing key={writing.key} writing={writing} heading={support.place('new')} first /></Hall><OtherWays /></>
+  const coming = <div className="tk-coming" role="status"><span className="sr">{words.loadingList}</span><i /><i /><i /></div>;
+  // The first message of a customer stands under the numbers, and any other one beside the conversations or on a page of its own. The form
+  // waits until it is known which: in another place it would be a new one, and a photo that is being chosen would be lost.
+  if (showing === 'new' && !close) return (
+    <><ListenToAll {...support.listening} /><Hall product={writing.product}>{conversations ? <Writing key={writing.key} writing={writing} heading={support.place('new')} first /> : coming}</Hall><OtherWays /></>
   );
   const leave = close && !beside && <button type="button" className="link tk-back" onClick={close}>{words.back}</button>;
   const desk = (
@@ -78,7 +81,7 @@ function Mine({ user }: { user: User }) {
           </header>
           {showing === 'unknown' && <div className="tk-say" role="alert"><p><strong>{words.unknown}</strong></p>{close && <button type="button" className="outline" onClick={close}>{words.allConversations}</button>}</div>}
           {problem && <div className="tk-say" role="alert"><p><strong>{problem}</strong></p><p>{why}</p><button type="button" className="outline" onClick={support.retry}>{words.retry}</button></div>}
-          {showing === 'loading' && <div className="tk-coming" role="status"><span className="sr">{words.loadingList}</span><i /><i /><i /></div>}
+          {showing === 'loading' && coming}
           {conversations && conversations.length > 0 && <Conversations support={support} all={conversations} />}
         </section>
       )}
