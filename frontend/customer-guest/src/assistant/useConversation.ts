@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
-import { askAgain, beginDraft, canAskAgain, clear, MOST, resend, send, setDraft, setPicture, stop, useChat, type Message } from './chat';
+import { answerText, askAgain, beginDraft, canAskAgain, clear, MOST, resend, send, setDraft, setPicture, stop, useChat, type Message } from './chat';
 import { closeAssistant, OPENER, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
@@ -52,7 +52,7 @@ export function useConversation({ covers }: { covers: boolean }) {
 
   const signedIn = useSession().state === 'in', comes = () => { atEnd.current = true; thread.current?.focus(); };
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
-    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person, picture: one.picture,
+    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: answerText(one), writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person, picture: one.picture,
     draw: (fields) => setPicture(one.id, fields),
     again: one.role === 'user' && messages[i + 1]?.error ? () => { comes(); resend(one.id); } : undefined,
     askNow: one === last && canAskAgain(one) && signedIn && !busy ? () => { comes(); askAgain(one.id); } : undefined,

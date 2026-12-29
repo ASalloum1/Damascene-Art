@@ -54,25 +54,28 @@ class AssistantUnavailableTest extends TestCase
             ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE, 'error_code' => $expected]);
     }
 
-    #[TestWith(['orders'])]
-    #[TestWith(['person'])]
-    public function test_a_refused_order_choice_keeps_the_rows_or_the_message_to_the_team(string $agent): void
+    #[TestWith(['orders', 'shipped', 'Where are my orders?'])]
+    #[TestWith(['person', 'completed', 'Something arrived broken'])]
+    public function test_a_refused_order_choice_keeps_the_rows_and_the_message_to_the_team(string $agent, string $status, string $message): void
     {
         [$user, $customer] = $this->createCustomer();
         $this->signInPortal($user);
-        $order = Cart::query()->create(['customer_id' => $customer->id, 'status' => 'shipped', 'placed_at' => now()]);
-        ProductCart::query()->create(['cart_id' => $order->id, 'count' => 1, 'product_snapshot' => ['name' => 'Box']]);
+        $orders = collect(['Box', 'Tray'])->map(function (string $name, int $days) use ($customer, $status): int {
+            $order = Cart::query()->create(['customer_id' => $customer->id, 'status' => $status, 'placed_at' => now()->subDays($days + 3), Cart::STAGE_DATE_COLUMNS[$status] => now()->subDays($days)]);
+            ProductCart::query()->create(['cart_id' => $order->id, 'count' => 1, 'product_snapshot' => ['name' => $name]]);
+
+            return $order->id;
+        })->all();
         Http::fakeSequence()
             ->push(['handover' => ['agent' => $agent, 'details' => ['topic' => 'damaged']]])
             ->push(self::REFUSED, 429);
-        $message = $agent === 'person' ? 'My box arrived broken' : 'Where is my order?';
         $answer = $this->postJson('/api/customers/chat', ['message' => $message, 'session_id' => 's'])->assertOk();
         Http::assertSentCount(2);
         $this->assertDoesNotMatchRegularExpression('/google|billing|provider|credit|quota|sk-leak/i', $answer->getContent());
         if ($agent === 'orders') {
-            $answer->assertJsonPath('orders.*.id', [$order->id]);
+            $answer->assertJsonPath('orders.*.id', $orders);
         } else {
-            $answer->assertJsonPath('person.message', $message)->assertJsonPath('person.order_id', null);
+            $answer->assertJsonPath('person.message', $message)->assertJsonPath('person.order_id', null)->assertJsonPath('person.choice.rows.*.order_id', $orders);
         }
     }
 

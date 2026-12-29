@@ -46,6 +46,10 @@ final class Assistant
             return null;
         }
 
+        if (in_array('person', $offered, true) && ($reply = $this->person->reply($question, $said['language']))) {
+            return $reply;
+        }
+
         $answer = $said['handover'] === null ? null : $this->fromAgent($said['handover'], $question, $said['language']);
         $facts = array_diff(OwnerFacts::asked($question), $answer->settled ?? []);
         $ours = array_map(fn (string $fact): string => Sentences::say($fact, $said['language']), $facts);

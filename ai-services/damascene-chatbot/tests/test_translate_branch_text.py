@@ -28,7 +28,8 @@ def test_translates_one_field_under_its_own_rule(make_client, field, source, rep
     assert system["role"] == "system"
     assert field in system["content"] and rule in system["content"]
     assert user == {"role": "user", "content": source}
-    assert llm.calls[0]["temperature"] == 0.0
+    assert llm.calls[0]["reasoning_effort"] == "low"
+    assert "temperature" not in llm.calls[0] and "top_p" not in llm.calls[0]
 
 
 def test_requires_the_shared_key_and_keeps_provider_secrets_private(make_client, caplog):

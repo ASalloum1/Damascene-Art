@@ -58,14 +58,16 @@ function productStep({ message, searches = [] }) {
 }
 
 /** The orders agent (app/agents/orders.py): which rows are meant, and what about them. */
-function ordersStep({ message }) {
+function ordersStep({ message, choosing }) {
   const [, rows = '', about = 'other'] = ordersOf(message) ?? [];
+  if (choosing) return { tool: 'answer_orders', arguments: { rows: rows.split(',').filter(Boolean).map(Number), kind: message.includes('الشمعة') ? 'الشمعة' : '' } };
   return { tool: 'answer_orders', arguments: { rows: rows.split(',').filter(Boolean).map(Number), about } };
 }
 const STEPS = { '/agents/products': productStep, '/agents/orders': ordersStep };
 
 /** Which agent answers instead of the conversation, and what it is told besides. */
 function handoverOf(message) {
+  if (message === 'تذكرت انو من فترة اشتريت من عندكم صندوق ووصلني مكسور شو فينا نعمل بهل خصوص') return { agent: 'person', details: { topic: 'damaged' } };
   const topic = personOf(message)?.[1];
   if (topic) return { agent: 'person', details: { topic, message: 'هذا ما كتبه النموذج، وأرجو إلغاء الطلب.' } };
   const [, kind, product, text] = pictureOf(message) ?? [];

@@ -35,8 +35,6 @@ class Agent:
     request: type[StepRequest] = StepRequest
     messages: Callable[[Any], list[dict]] | None = None
     tools: Callable[[Any], list[dict]] | None = None
-    # The thinking effort of a step, or None for the usual one.
-    effort: Callable[[Any], str | None] = lambda _request: None
     # What the conversation agent has to say with the hand-over, as properties of its tool.
     details: dict = field(default_factory=dict)
 

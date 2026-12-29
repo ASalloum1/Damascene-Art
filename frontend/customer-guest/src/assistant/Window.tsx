@@ -63,7 +63,7 @@ function One({ one, words, busy, offline }: { one: Said; words: Words; busy: boo
       <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
       {one.picture ? <PictureCard id={one.id} picture={one.picture} change={one.draw} among={one.products?.map(({ id }) => id)} signIn={<SignIn words={words} className="pc-do" />} /> : one.products && <Products shown={one.products} />}
       {one.picture?.made && <div className="as-answer"><Answer>{words.changeIt}</Answer></div>}
-      {one.person ? <Letter letter={one.person} words={words} /> : one.orders?.length ? <Orders ids={one.orders} className="as-products" /> : null}
+      {one.person ? <Letter id={one.id} letter={one.person} words={words} /> : one.orders?.length ? <Orders ids={one.orders} className="as-products" /> : null}
       {one.signIn && !one.person && !one.picture && isGuest && <SignIn words={words} className="as-sign-in" />}
       {one.askNow && <><p className="as-signed-in">{words.signedIn}</p><button type="button" className="solid as-sign-in" onClick={one.askNow} disabled={offline}>{words.askNow}</button></>}
       {one.also && <div className="as-answer"><Answer>{one.also}</Answer></div>}

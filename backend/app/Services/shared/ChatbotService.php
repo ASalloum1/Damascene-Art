@@ -28,7 +28,8 @@ class ChatbotService
 
     private const LONGEST_STEP = 8.0;
 
-    private const UNAVAILABLE = ['llm_not_configured', 'provider_auth', 'provider_rate_limited', 'provider_error'];
+    /** Codes of a refusal that comes again: no credit, a refused key, no key. */
+    public const UNAVAILABLE = ['llm_not_configured', 'provider_auth', 'provider_rate_limited', 'provider_error'];
 
     private const TEMPORARY = ['provider_unavailable', 'provider_timeout', 'provider_empty', 'retrieval_unavailable', 'tool_call_unusable'];
 

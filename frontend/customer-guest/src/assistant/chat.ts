@@ -8,16 +8,23 @@ import { ApiError } from '../lib/answer';
 import { customerSession, isSignedIn, onCustomerSession } from '../lib/customer';
 import { put } from '../lib/load';
 import { calm } from '../lib/near';
+import type { Order } from '../orders/orders';
 import type { Picture } from '../picture/types';
 
 export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 /** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
 export type Shown = { id: number; reason: string };
 /** A message to the store's team that is ready to be sent. Nothing sends it but the customer. */
-export type Prepared = { subject: string; message: string; order: number | null; product?: number };
+export type ChoiceRow = {
+  order_id: number; line_id: number | null; subject: string;
+  preview?: Pick<Order, 'order_number' | 'status' | 'delivered_at'> & { name: string; image: string | null };
+};
+type Choice = { topic: string; ready: string; rows: ChoiceRow[] };
+/** An absent selection asks the question. Null is the customer's explicit "None of these". */
+export type Prepared = { subject: string; message: string; order: number | null; product?: number; line?: number; choice?: Choice; selected?: number | null };
 type Answer = {
   response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
-  orders?: { id: number }[] | null; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null; product_id: number | null } | null;
+  orders?: { id: number }[] | null; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null; product_id: number | null; line_id?: number; choice?: Choice } | null;
   picture?: (Omit<Picture, 'product' | 'made'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
 };
 /**
@@ -51,7 +58,18 @@ const write = (key: string, value: string) => { try { localStorage.setItem(key, 
 
 /** A saved message may predate product photos. Only an id can go into the contact address. */
 const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
+const validChoice = ({ choice, selected, order, product, line }: Prepared) => {
+  if (choice === undefined) return selected === undefined;
+  const products = ['damaged', 'wrong', 'missing'].includes(choice?.topic);
+  return order === null && product === undefined && line === undefined && typeof choice?.ready === 'string'
+    && (products || ['late', 'cancel', 'change', 'refund'].includes(choice.topic))
+    && Array.isArray(choice.rows) && choice.rows.length >= 2 && choice.rows.length <= 5
+    && choice.rows.every((row) => validId(row?.order_id) && (products ? row.line_id !== null && validId(row.line_id) : row.line_id === null) && typeof row.subject === 'string' && row.preview === undefined)
+    && new Set(choice.rows.map((row) => row.line_id ?? row.order_id)).size === choice.rows.length
+    && (selected == null || (Number.isInteger(selected) && selected >= 0 && selected < choice.rows.length));
+};
 const validLetter = (letter: Prepared) => typeof letter?.subject === 'string' && typeof letter.message === 'string'
+  && validChoice(letter) && (letter.line === undefined || (letter.order !== null && validId(letter.line)))
   && (letter.order === null || validId(letter.order)) && (letter.product === undefined || (letter.order === null && validId(letter.product)));
 
 function transcript(stored: string | null): Message[] {
@@ -92,7 +110,8 @@ function keep() {
   clearTimeout(keeping);
   keeping = 0;
   // An answer is kept whole, also while it is still being written out.
-  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.whole && one.id === current.id ? { ...one, ...current.whole } : one)));
+  // The initial preview is for this answer only. Reopening reads the rows from the customer's own orders.
+  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.whole && one.id === current.id ? { ...one, ...current.whole } : one)), (key, value) => key === 'preview' ? undefined : value);
   if (now === kept) return;
   kept = now;
   write(TRANSCRIPT, now);
@@ -182,7 +201,25 @@ const productOf = (path: string) => Number(/^\/products\/(\d+)\/*$/.exec(path)?.
 
 /** A question that got no answer stays out as well: the assistant would answer it now. */
 const historyFor = (messages: Message[], customer: number | undefined) =>
-  messagesFor(messages, customer).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined, made: undefined } }));
+  messagesFor(messages, customer).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map((one) => {
+    const { role, products, also, asked, weak, picture, person } = one;
+    const { choice, selected } = person ?? {};
+    const content = answerText(one);
+    const orders = choice && selected !== undefined ? (selected === null ? [] : [choice.rows[selected].order_id]) : one.orders;
+    const line = selected != null ? choice?.rows[selected].line_id : person?.line;
+    return {
+      role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, line_id: line ?? undefined, weak,
+      picture: picture && { ...picture, ready: undefined, made: undefined },
+      choice: choice && selected === undefined ? { topic: choice.topic, rows: choice.rows.map(({ order_id, line_id }) => ({ order_id, line_id })) } : undefined,
+    };
+  });
+
+export const answerText = ({ content, person }: Message) => person?.choice && person.selected !== undefined ? person.choice.ready : content;
+
+export function chooseRow(id: string, selected: number | null | undefined) {
+  const person = state.messages.find((one) => one.id === id)?.person;
+  if (person?.choice && (selected == null || person.choice.rows[selected])) edit(id, { person: { ...person, selected } });
+}
 
 async function ask(words: string) {
   stop();
@@ -210,7 +247,7 @@ async function ask(words: string) {
     if (orders) extras.orders = orders.map(({ id }) => id);
     if (sign_in) extras.signIn = true;
     if (weak) extras.weak = true;
-    if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id, product: person.product_id ?? undefined };
+    if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id, product: person.product_id ?? undefined, line: person.line_id, choice: person.choice };
     writeOut(mine, response ?? '', extras);
   } catch (error) {
     if (current !== mine) return; // stopped by the customer

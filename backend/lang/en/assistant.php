@@ -80,6 +80,8 @@ return [
     ],
     // Handing over to the store's team. The window puts the store's own lines in place of {phone} and {whatsapp}.
     'person' => [
+        'product' => 'Which product do you mean?',
+        'order' => 'Which order do you mean?',
         'ready' => 'I wrote a message to the team for you. Read it, then send it.',
         'ready_with_photo' => 'I wrote a message to the team for you. Read it, add a photo, then send it.',
         'guest' => 'I wrote a message to the team for you. Sending it needs you to sign in. You can also call us on {phone}, or message us on WhatsApp at {whatsapp}.',

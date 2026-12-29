@@ -25,7 +25,8 @@ def test_the_translation_is_returned_with_the_category_rule(make_client):
     assert response.status_code == 200
     assert response.json() == {"name": "Copperware"}
     call = llm.calls[-1]
-    assert call["temperature"] == 0.0
+    assert call["reasoning_effort"] == "low"
+    assert "temperature" not in call and "top_p" not in call
     # The category rule, not the product naming rule, travels with the request.
     system = call["messages"][0]
     assert system["role"] == "system"
