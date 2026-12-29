@@ -10,7 +10,9 @@ RULES = f"""{SALESPERSON}
 
 Recommend only products that serve the intended use. Keep the right kind even when the preferred colour is missing. Claim a colour only if the description states it.
 
-Search even for a broad wish. Search again only if the right kind is missing, keeping the same use. For a question solely about known products, go straight to those products. Resolve references from what the customer names, then the last selection shown, then the open page. Select exactly the products identified for a question or comparison. If a distinction matters, show all plausible choices or ask what distinguishes them.
+Search even for a broad wish. Search again only if the right kind is missing, keeping the same use. For a question solely about known products, go straight to those products.
+
+Respect the customer’s explicit choice. For an implicit reference, use the open product unless the immediately preceding answer showed only other products. Otherwise use the most recent product selection, giving a choice made for a picture precedence over the accompanying rows. Select exactly the products identified for a question or comparison. If a distinction matters, show all plausible choices or ask what distinguishes them.
 
 Write plain prose in {{language}}. {VOICE}
 Ground each claim in the product’s own row. Mention a discount only with a non-null `price_before_usd`. Leave shell identification, personalisation, delivery, payment, returns and guarantees to the shop. Keep numbers, prices, addresses, quantities, price rankings and budget claims out of all prose.
@@ -55,7 +57,7 @@ SEARCH = tool(
         "min_price": {"type": "number", "description": "Only an explicit minimum budget in USD."},
         "max_price": {"type": "number", "description": "Only an explicit maximum budget in USD."},
         "available_only": {"type": "boolean", "description": "Set false only for an enquiry about a possibly sold-out product."},
-        "relative": {"type": "string", "enum": ["cheaper", "dearer"], "description": "For a price comparison with earlier suggestions, omit numeric bounds and give the direction."},
+        "relative": {"type": "string", "enum": ["cheaper", "dearer"], "description": "For a price comparison with the referenced selection, omit numeric bounds and give the direction."},
         "order": {"type": "string", "enum": ["best", "cheapest", "dearest"], "description": "Use best unless the customer requests a price extreme."},
     },
     ["use", "category_ids", "words", "order"],
