@@ -2,8 +2,7 @@ import re
 
 import pytest
 
-from app.agents.products import RULES
-from app.prompts import POLICIES, get_system_prompt
+from app.prompts import LANGUAGES, POLICIES, SALESPERSON, TRUST, VOICE, get_system_prompt
 
 
 def test_a_complaint_never_uses_the_default_newest_order_rule():
@@ -16,14 +15,18 @@ def test_a_complaint_never_uses_the_default_newest_order_rule():
     assert "the newest order" not in prompt
 
 
-def test_product_choices_keep_the_use_even_without_a_colour_match():
-    searching, answering = RULES.split("Answering:")
-    assert searching.index("`use`") < searching.index("`category_ids`")
-    assert "best first" in searching and "leave both empty" in searching
-    assert "The use decides the kind" in answering
-    assert "colour, pattern or price only ranks products that serve it" in answering
-    assert "without claiming a match" in answering
-    assert "only colours stated in the description" in answering
+@pytest.mark.parametrize("language", ["ar", "en"])
+def test_products_share_the_sales_role_and_voice_but_only_see_product_data(language):
+    from app.agents.products import ProductStepRequest, messages
+    from tests.test_agents import STEP
+
+    system, data = messages(ProductStepRequest(**{**STEP, "language": language}))
+    assert system["role"] == "system" and data["role"] == "user"
+    for shared in (SALESPERSON, TRUST, VOICE, LANGUAGES[language]):
+        assert system["content"].count(shared) == 1
+        assert get_system_prompt(language).count(shared) == 1
+    assert POLICIES[language] not in system["content"]
+    assert STEP["message"] in data["content"]
 
 
 def test_prompts_understand_syrian_dialect_not_gulf():
