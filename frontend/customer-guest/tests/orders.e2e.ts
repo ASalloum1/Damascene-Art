@@ -191,6 +191,44 @@ test('the amounts of a shipped order with a courier price are easy to tell apart
   );
 });
 
+// Owner, 29 Dec 2026: what the customer pays in all is the large amount of the receipt, and its name is large too.
+test('the large amount of a receipt is what the customer pays in all', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const order = (id: number, courier: number | null) => ({
+    id, order_number: `ORD-LARGE-${id}`, status: 'shipped', items_count: 1, products_count: 1,
+    subtotal: 1298, discount: 0, shipping_cost: 0, wrapping_cost: 0, total_price: 1298,
+    payment_method: 'cash_on_delivery', placed_at: '2026-12-12T12:00:00Z', shipped_at: '2026-12-14T12:00:00Z',
+    shipping: { pay_courier_separately: true, agreed_shipping_price: courier, country: 'SY', city: 'Damascus', address: 'Al-Hamidiyah Street 12' },
+    product_carts: [{ id: 31, product: { name: 'Damascus Lantern' }, count: 1, sum_price: 1298 }],
+    tracking_steps: [{ key: 'new', date: '2026-12-12T12:00:00Z' }, { key: 'processing', date: '2026-12-13T12:00:00Z' }, { key: 'shipped', date: '2026-12-14T12:00:00Z' }, { key: 'completed', date: null }],
+  });
+  await browser.route('**/api/customers/orders/73', (route) => route.fulfill({ json: { data: { order: order(73, 12.5) } } }));
+  await browser.route('**/api/customers/orders/74', (route) => route.fulfill({ json: { data: { order: order(74, null) } } }));
+  /** The names and amounts of the receipt whose letters are larger than those of its other rows, and what does not fit. */
+  const read = () => browser.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('main dl > div')).filter((row) => row.querySelector('.money'));
+    const size = (node: Element | null) => parseFloat(getComputedStyle(node!).fontSize);
+    const least = Math.min(...rows.map((row) => size(row.querySelector('dd'))));
+    return {
+      large: rows.filter((row) => size(row.querySelector('dd')) > least * 1.5 || rows.length === 1).map((row) => row.innerText.replace(/\s+/g, ' ').trim()),
+      nameToAmount: rows.map((row) => size(row.querySelector('dt')) / size(row.querySelector('dd'))).reduce((a, b) => Math.min(a, b)),
+      outside: rows.filter((row) => { const box = row.getBoundingClientRect(); return Array.from(row.children).some((part) => { const own = part.getBoundingClientRect(); return own.left < box.left - 1 || own.right > box.right + 1 || part.scrollWidth > part.clientWidth + 1; }); }).length,
+    };
+  });
+  for (const width of [1440, 390]) for (const language of ['ar', 'en'] as const) {
+    const arabic = language === 'ar', at = `${width}, ${language}`;
+    await browser.setViewport({ width, height: 900 });
+    for (const [id, name, amount] of [[73, arabic ? 'المبلغ الكلي' : 'Grand total', '$1,310.50'], [74, arabic ? 'الإجمالي' : 'Total', '$1,298']] as const) {
+      await app.open(`/orders/${id}?lang=${language}`);
+      await expect(main.getByRole('region', arabic ? 'إيصال الطلب' : 'Receipt')).toContainText(`ORD-LARGE-${id}`, { timeout: 10_000 });
+      const seen = await read();
+      expect.soft(seen.large, at).toEqual([`${name} ${amount}`]);
+      expect.soft(seen.nameToAmount, at).toBeGreaterThan(0.7);
+      expect.soft(seen.outside, at).toBe(0);
+    }
+  }
+});
+
 test('a refused return request shows Arabic copy, never the server English, and keeps the choices', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route('**/api/customers/orders/*/return-requests', (route) => route.fulfill({
     status: 409,

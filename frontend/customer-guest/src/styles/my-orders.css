@@ -47,8 +47,8 @@
 .mo-paper dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 .mo-paper dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 18px; }
 .mo-paper dd { font-weight: 650; }
-.mo-total dt { font: 700 1.625rem/1.4 var(--display); }
-.mo-total dd { font-size: clamp(2.5rem, 4vw, 3.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.mo-total dt { font: 700 clamp(2rem, 3vw, 2.75rem)/1.4 var(--display); }
+.mo-total dd { font-size: clamp(2.5rem, 4vw, 3.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; margin-inline-start: auto; }
 .mo-all-says { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: start; gap: clamp(28px, 3vw, 48px) 40px; padding: clamp(28px, 3vw, 48px) var(--gutter) 0; }
 .mo-says { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
 .mo-says:first-child { grid-column: 1 / -1; }
