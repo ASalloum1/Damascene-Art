@@ -882,7 +882,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('local');
         Queue::fake();
         // The scene service draws the draft; the chatbot settings let a new Arabic card queue its translation.
-        config(['services.scene.url' => 'http://scene.internal:18003',
+        config(['services.scene.url' => 'http://scene.internal:18003', 'services.scene.api_key' => 'test-scene-key',
             'services.chatbot.url' => 'http://chatbot.internal:18001', 'services.chatbot.api_key' => 'test-only-key']);
         Http::preventStrayRequests();
         Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);

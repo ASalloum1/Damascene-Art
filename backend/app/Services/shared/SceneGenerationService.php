@@ -126,6 +126,16 @@ class SceneGenerationService
         return $clean;
     }
 
+    private function customerRequest(): ?PendingRequest
+    {
+        $request = $this->request((int) config('services.scene.timeout'));
+        if ($request === null) {
+            $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
+        }
+
+        return $request;
+    }
+
     /**
      * Send the customer's photo and prompt to the service, store the returned
      * image on the public disk and record it.
@@ -137,7 +147,7 @@ class SceneGenerationService
         string $sourceType,
         ?int $sourceProductId,
     ): ?CustomerSceneEdit {
-        $request = $this->request((int) config('services.scene.timeout'));
+        $request = $this->customerRequest();
 
         if ($request === null) {
             return null;
@@ -166,7 +176,7 @@ class SceneGenerationService
      */
     public function wishProduct(Customer $customer, int $productId, string $wish, string $text, string $hand, string $craft): ?CustomerSceneEdit
     {
-        $request = $this->request((int) config('services.scene.timeout'));
+        $request = $this->customerRequest();
         $photo = $request === null ? null : $this->mainPhotoOf(Product::query()->with('productImages')->findOrFail($productId));
 
         if ($photo === null) {
@@ -192,7 +202,7 @@ class SceneGenerationService
      */
     public function placeProduct(Customer $customer, int $productId, UploadedFile $place, string $wish): ?CustomerSceneEdit
     {
-        $request = $this->request((int) config('services.scene.timeout'));
+        $request = $this->customerRequest();
 
         if ($request === null) {
             return null;
@@ -285,7 +295,8 @@ class SceneGenerationService
         }
 
         if ($response->failed()) {
-            if ($detail === self::NOTHING_BILLED) {
+            // The service checks its API key and validates the input before calling the model.
+            if (in_array($response->status(), [401, 422], true) || $detail === self::NOTHING_BILLED) {
                 $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
             }
             // Status only: the upstream body can echo the model's error text.
@@ -515,10 +526,16 @@ class SceneGenerationService
             return null;
         }
 
-        // The service rejects every call except /health without the key.
+        $key = (string) config('services.scene.api_key');
+        if (trim($key) === '') {
+            Log::warning('SceneGenerationService::request has no scene service key configured (SCENE_SERVICE_API_KEY).');
+
+            return null;
+        }
+
         return Http::baseUrl($url)
             ->acceptJson()
-            ->withHeaders(['X-API-Key' => (string) config('services.scene.api_key')])
+            ->withHeaders(['X-API-Key' => $key])
             ->connectTimeout(min(5, $timeout))
             ->timeout($timeout);
     }

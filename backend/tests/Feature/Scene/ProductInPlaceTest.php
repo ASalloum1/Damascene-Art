@@ -317,11 +317,32 @@ class ProductInPlaceTest extends TestCase
         $this->ask()->assertTooManyRequests()->assertJsonPath('error_code', 'rate_limited')->assertJsonMissingPath('allowance');
     }
 
+    public function test_an_unconfigured_service_spends_no_picture_and_gets_no_photo(): void
+    {
+        $this->serviceDraws();
+        config(['services.scene.customer_edit_per_day' => 1, 'services.scene.url' => '']);
+        $this->ask()->assertServiceUnavailable();
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 1);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_missing_service_key_spends_no_picture_and_sends_no_photo(): void
+    {
+        $this->serviceDraws();
+        config(['services.scene.customer_edit_per_day' => 1, 'services.scene.api_key' => '']);
+        $this->ask()->assertServiceUnavailable();
+        Http::assertNothingSent();
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 1);
+    }
+
     public function test_any_other_refusal_of_the_service_is_no_fault_of_the_customer(): void
     {
-        Http::fake([self::SERVICE => Http::response(['detail' => 'prompt too long'], 422)]);
+        Http::fakeSequence(self::SERVICE)->push([], 401)->push(['detail' => 'prompt too long'], 422);
 
+        $this->ask()->assertServiceUnavailable();
         $this->ask()->assertServiceUnavailable()->assertJsonPath('message', SceneController::UNAVAILABLE_MESSAGE);
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 100);
     }
 
     public function test_the_photo_of_the_place_is_neither_kept_nor_logged(): void
