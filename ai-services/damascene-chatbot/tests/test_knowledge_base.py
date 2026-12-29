@@ -41,6 +41,12 @@ def test_the_store_is_called_damascene_art_in_arabic_too():
     assert named == []
 
 
+def test_cigar_storage_needs_a_custom_request_and_the_teams_confirmation():
+    entry = next(item for item in KB if item["id"] == "CST-106")
+    assert "طلب خاص" in entry["answer_ar"] and "يؤكد الفريق إمكان تنفيذه" in entry["answer_ar"]
+    assert "custom request" in entry["answer_en"] and "team confirms whether it can be made" in entry["answer_en"]
+
+
 def test_custom_writing_on_brass_leaves_the_method_to_the_team():
     for entry in KB:
         if entry["id"] in {"ORD-185", "ORD-243"}:
