@@ -81,6 +81,8 @@ test('the page says honestly how long a picture takes', () => {
 
 test('why a picture was not made follows the language, and the server text is never shown', () => {
   const said = 'خدمة توليد المشاهد غير متاحة حالياً.', failed = (status, code) => new ApiError(status, code, said, { message: said });
+  assert.equal(sceneError(failed(503, 'scene.down'), 'en'), 'The service is unavailable right now. Please try again later.');
+  assert.equal(sceneError(failed(503, 'scene.down'), 'ar'), 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.');
   assert.equal(sceneError(failed(503, 'scene.unavailable'), 'ar'), 'لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.');
   assert.equal(sceneError(failed(503, 'scene.unavailable'), 'en'), 'We cannot make pictures right now. Try again shortly.');
   assert.match(sceneError(failed(429, 'rate_limited'), 'en'), /^Too many/);
