@@ -13,7 +13,7 @@ from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel, Field, model_validator
 
 from app.agents import AGENTS
-from app.agents.base import Agent, StepResponse
+from app.agents.base import Agent, StepResponse, as_data
 from app.agents.handover import PREFIX, hand_over_tools, references, rules
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
@@ -174,10 +174,11 @@ def create_app(warmup: bool = True) -> FastAPI:
             raise RetrievalUnavailableError() from None
 
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
-        messages = llm.build_messages(request.message, contexts, history, language, rules(agents))
-        amounts = store_amounts(messages[0]["content"])
+        current = request.message
         if agents and (shown := references(agents, history, request.page_product)):
-            messages[0]["content"] += f"\n\n{shown}"
+            current = f"Reference data:\n{shown}\n\nCurrent message:\n{as_data(request.message)}"
+        messages = llm.build_messages(current, contexts, history, language, rules(agents))
+        amounts = store_amounts(messages[0]["content"])
         # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         if reply.usage:

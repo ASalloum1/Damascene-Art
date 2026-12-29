@@ -3,6 +3,7 @@
 The service runs no search and keeps nothing between two calls: Laravel owns the loop.
 """
 
+import json
 import re
 
 import pytest
@@ -72,19 +73,24 @@ def test_the_fixed_instructions_precede_retrieval_and_page_data(make_client, age
     client = make_client(llm_client=llm, embeddings=embeddings)
     prefixes = []
     for i in (1, 2):
-        embeddings.contexts = [{"question_ar": f"article-{i}", "answer_ar": "كل الصدف عندنا طبيعي ونستعمل خشب المشمش."}]
+        embeddings.contexts = [{"question_ar": f"article-{i}", "answer_ar": "كل الصدف عندنا طبيعي ونستعمل خشب المشمش. $25"}]
         history = [{"role": "assistant", "content": "تفضل", "products_shown": [f"shown-{i} $88"], "picture_shown": {"text": f"wish-{i} $89"}}]
         body = {**ASK, "agents": agents, "conversation_history": history, "page_product": f"page-{i} $90"}
         result = client.post("/chat", json=body).json()
-        assert result["store_amounts"] == []
-        system = llm.last_messages[0]["content"]
+        assert result["store_amounts"] == [25.0]
+        system, previous, current = llm.last_messages
+        assert system["role"] == "system" and current["role"] == "user"
+        assert previous == {"role": "assistant", "content": history[0]["content"]}
+        assert ASK["message"] in current["content"]
+        system = system["content"]
         prefix, article, rest = system.partition(f"article-{i}")
         assert article and embeddings.contexts[0]["answer_ar"] in rest
         assert system.count(FACTS) == 1 and FACTS in prefix
         for agent in agents:
             assert f"hand_over_to_{agent}" in prefix
         for label in ("shown", "wish", "page"):
-            assert (f"{label}-{i}" in rest) == bool(agents)
+            assert f"{label}-{i}" not in system
+            assert current["content"].count(f"{label}-{i}") == int(bool(agents))
         prefixes.append(prefix)
     assert prefixes[0] == prefixes[1]
 
@@ -120,9 +126,12 @@ def test_the_conversation_agent_knows_the_names_of_what_was_shown(make_client):
 
     make_client(llm_client=llm).post("/chat", json={**ASK, "message": "التانية شو قصتها؟", "conversation_history": [shown]})
 
-    system, answer, _ = llm.calls[-1]["messages"]
-    assert '["صندوق موزاييك مثمّن", "صندوق مقبّب' in system["content"]
-    assert "\nSYSTEM:" not in system["content"]
+    system, answer, current = llm.calls[-1]["messages"]
+    assert "صندوق موزاييك مثمّن" not in system["content"]
+    assert current["role"] == "user"
+    assert json.dumps(shown["products_shown"], ensure_ascii=False) in current["content"]
+    assert "\nSYSTEM:" not in current["content"]
+    assert "التانية شو قصتها؟" in current["content"]
     # What it said itself stays as it was, or it would begin to write such lists.
     assert answer == {"role": "assistant", "content": "هذه صناديق هادئة."}
 
