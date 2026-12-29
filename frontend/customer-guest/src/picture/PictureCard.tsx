@@ -25,7 +25,7 @@ const HANDS: Hand[] = ['naskh', 'ruqaa', 'kufi'], CRAFTS: Craft[] = ['shell', 'l
 /** What the picture is asked for with. Where the customer had a choice and made none, it is the one that the card shows as chosen. Shell belongs to wood, so copper and brass have no choice of how it is written. */
 function askedFor({ kind, text, hand, craft, wish }: Picture, shell: boolean): Asked {
   const words = plain(text), choice = kind === 'writing' && words !== '';
-  return { text: words, hand: words && hasArabic(words) ? hand ?? (choice ? HANDS[0] : null) : null, craft: !words || (!shell && craft === 'shell') ? null : craft ?? (choice && shell ? CRAFTS[0] : null), wish: wish.trim() };
+  return { text: words, hand: words && hasArabic(words) ? hand ?? (choice ? HANDS[0] : null) : null, craft: !words || !shell ? null : craft ?? (choice ? CRAFTS[0] : null), wish: wish.trim() };
 }
 
 /** A product by its number: from the shop's own list, or asked for by itself when it is not there. Undefined until it is here, null when the shop has it no more. */

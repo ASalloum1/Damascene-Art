@@ -76,6 +76,7 @@ def test_the_owners_facts_come_after_the_stores_texts_and_before_the_specialists
     assert system.index("Facts from the store's owner") < system.index("## Specialists")
     assert 'never "only natural"' in system
     assert "It cannot be put on painted tile" in system
+    assert "Never say how writing is put on copper or brass" in system
     # Also when every agent is turned off.
     assert llm.calls[1]["messages"][0]["content"].endswith("the store's team tells which.")
 

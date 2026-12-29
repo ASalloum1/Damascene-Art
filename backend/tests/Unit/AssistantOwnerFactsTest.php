@@ -46,6 +46,14 @@ class AssistantOwnerFactsTest extends TestCase
             ['بقدر نظف نقش القيشاني بالماء؟', []],
             ['فيني أكتب اسم بنتي عليها؟', ['tile'], self::VASE],
             ['فيني أكتب اسم بنتي عليها؟', [], 'صينية نحاس'],
+            ['هل تكتبون الاسم بالليزر على النحاس؟', ['metal']],
+            ['How is lettering done on copper?', ['metal']],
+            ['Can I put my name on brass?', []],
+            ['How do I clean an engraved brass coffee set?', []],
+            ['How do I clean brass lettering?', []],
+            ['كيف أنظف الكتابة على النحاس؟', []],
+            ['كيف تتم الكتابة على النحاس؟', ['metal']],
+            ['How do you write my name on it?', ['metal'], 'صينية نحاس'],
             ['فيني أكتب اسم بنتي على صندوق خشب؟', [], self::VASE],
             // These are in the shop, with their words already on them.
             ['في فنجان قيشاني عليه كتابة عربية؟', []],
@@ -167,6 +175,13 @@ class AssistantOwnerFactsTest extends TestCase
             ['في متجرنا فازات قيشاني عليها كتابة عربية.', true],
             ['فنجان من القيشاني عليه اسم مكتوب بالخط العربي.', true],
             ['يمكننا كتابة اسمك على صندوق خشب.', true],
+            ['We engrave your name on brass by hand.', false],
+            ['نكتب الاسم على النحاس بالليزر.', false],
+            ['The engraved brass coffee set has six cups.', true],
+            ['Gently pass a soft cloth over engraved brass lettering without scrubbing the grooves.', true],
+            ['Damascus has a long history of brass engraving.', true],
+            ['Names can go on copper and brass.', true],
+            ['We engrave names on wood by laser.', true],
             ['نكتب الاسم الذي تريده.', false, $tile],
             ['صندوقنا من خشب المشمش.', false],
             ['نستخدم خشب السنديان والبلوط.', false],
@@ -242,7 +257,13 @@ class AssistantOwnerFactsTest extends TestCase
 
     private function product(string $name, ?string $details = null): FoundProduct
     {
-        return new FoundProduct(1, $name, null, 95.0, null, true, $details, null, 1, 'منتجات', lettering: $name === self::VASE ? Lettering::NONE : Lettering::ANY);
+        $lettering = match ($name) {
+            self::VASE => Lettering::NONE,
+            'صينية نحاس' => Lettering::NO_SHELL,
+            default => Lettering::ANY,
+        };
+
+        return new FoundProduct(1, $name, null, 95.0, null, true, $details, null, 1, 'منتجات', lettering: $lettering);
     }
 
     /**

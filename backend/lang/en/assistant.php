@@ -28,6 +28,7 @@ return [
     'branch' => 'I cannot tell which branch has the product. You can ask the branch itself: the branches are on [the branches page](:branches).',
     'wood' => 'We make our products of beech, rosewood, lemon, walnut and olive wood, and each product has its own. The store’s team can tell you which wood this one is made of from the [Contact us](:contact) page.',
     'shell' => 'Our shop has products with natural shell and products with artificial shell. The store’s team can tell you which one the product you like has from the [Contact us](:contact) page.',
+    'metal' => 'Writing can go on copper and brass. The store’s team can tell you how it is done from the [Contact us](:contact) page.',
     'tile' => 'Painted tile cannot be engraved, so no name, writing or logo can go on it. It can go on wood, in mother-of-pearl or by laser, and on copper and brass.',
     'currency' => 'Prices in the shop are in US dollars. What is your budget in dollars?',
     // To a customer who names a price that they believe. The figure is the shop's.

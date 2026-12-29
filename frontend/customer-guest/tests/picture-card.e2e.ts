@@ -128,6 +128,15 @@ test('on copper a name is never offered in shell, and on painted tile not at all
   expect(await browser.evaluate(() => JSON.parse(sessionStorage.getItem('asked')!))).toEqual({ source_type: 'catalog', source_product_id: String(tray), text: 'محمد وسارة', hand: 'naskh' });
 });
 
+test('a laser choice made before choosing copper stays out of the picture and its caption', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await openCards(app, browser, ['Copper Tray'], ([id]) => [{ id: 'later', picture: { ...writing, craft: 'laser' }, among: [id] }]);
+  const card = cardAt(screen);
+  await card.getByRole('button', /Copper Tray/).tap();
+  await Promise.all([browser.waitForResponse(MAKE), show(card).tap()]);
+  await expect.poll(async () => (await kept(browser))[0].picture.made?.asked.craft).toBe(null);
+  await expect(card.getByText(/حفر ليزر/)).toHaveCount(0);
+});
+
 test('a saved picture waits for the product before it can ask for shell', { session: 'customer' }, async ({ app, browser, screen }) => {
   const lookup = Promise.withResolvers<void>();
   await browser.route('**/api/customers/search', async (route) => { await lookup.promise; await route.continue(); });

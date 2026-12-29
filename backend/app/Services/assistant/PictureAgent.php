@@ -129,8 +129,8 @@ final class PictureAgent implements Agent
         $now = array_diff(SearchText::fold(implode(' ', $before === null ? $words : [$question->message])), SearchText::fold(implode(' ', [$details['product'] ?? '', $shown?->name, $shown?->english_name])));
         $hand = self::named($details['hand'] ?? '', PictureCard::HANDS, $now) ?? $before['hand'] ?? null;
         $craft = self::named($details['craft'] ?? '', PictureCard::CRAFTS, $now) ?? $before['craft'] ?? null;
-        // The card has no shell to choose there, so the sentence above it may not speak of it.
-        $craft = $craft === 'shell' && $shown !== null && Lettering::on($shown) === Lettering::NO_SHELL ? null : $craft;
+        // Only the team says how writing is put on copper or brass.
+        $craft = $shown !== null && Lettering::on($shown) === Lettering::NO_SHELL ? null : $craft;
         $wish = self::wish($details['wish'] ?? '', $kind, $text, $question, $before['wish'] ?? '');
         $kind = $kind === 'change' && ($text !== '' || ($before['kind'] ?? null) === 'writing') ? 'writing' : $kind;
 

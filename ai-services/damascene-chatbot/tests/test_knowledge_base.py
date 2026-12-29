@@ -41,6 +41,13 @@ def test_the_store_is_called_damascene_art_in_arabic_too():
     assert named == []
 
 
+def test_custom_writing_on_brass_leaves_the_method_to_the_team():
+    for entry in KB:
+        if entry["id"] in {"ORD-185", "ORD-243"}:
+            assert "engraved" not in entry["answer_en"] and "engraving" not in entry["answer_en"]
+            assert "النقش" not in entry["answer_ar"]
+
+
 def test_3d_models_are_named_only_to_a_customer_who_asks_for_them():
     """The owner's decision of 2026-12-28 (#402): the store usually has none, and tries to get them for whoever contacts it."""
     models = re.compile(r"3D|(?:نماذج|تصاميم) ثلاثية|three-dimensional (?:model|render|design)")

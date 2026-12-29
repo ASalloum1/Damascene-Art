@@ -512,6 +512,14 @@ class AssistantAnswerTest extends TestCase
         $this->ask('كيف تصنعون الصناديق؟')->assertJsonPath('response', 'نطعّم الخشب بصدف. ونصنعه يدوياً.');
     }
 
+    public function test_the_team_explains_how_names_go_on_metal(): void
+    {
+        $this->said = ['response' => 'نستخدم الليزر.', 'language' => 'ar', 'handover' => null];
+        $this->ask('كيف تكتبون الاسم على النحاس؟')->assertJsonPath('response', 'يمكن وضع الكتابة على النحاس الأحمر والأصفر، ويخبرك فريق المتجر بطريقة تنفيذها من صفحة [تواصل معنا](https://shop.test/contact).');
+        $this->said = ['response' => 'We engrave it by hand.', 'language' => 'en', 'handover' => null];
+        $this->ask('How do you write names on brass?')->assertJsonPath('response', 'Writing can go on copper and brass. The store’s team can tell you how it is done from the [Contact us](https://shop.test/contact) page.');
+    }
+
     public function test_tile_and_wood_are_answered_by_the_shop_in_an_ordinary_answer_too(): void
     {
         $say = fn (string $fact): string => trans("assistant.$fact", ['contact' => 'https://shop.test/contact'], 'ar');

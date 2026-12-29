@@ -3,6 +3,7 @@
 namespace App\Services\assistant;
 
 use App\Services\search\SearchText;
+use App\Support\Lettering;
 
 /**
  * What the store's owner settled about the products (2026-12-28), and a model believes otherwise (#199): some products
@@ -51,6 +52,9 @@ final class OwnerFacts
     private const WHICH_SHELL = '/\b(?:اي|انو|(?:شو|ايش|ما|ما هو|ما هي) (?:نوع|انواع))(?: من)? \p{L}{0,3}(?:صدف|اصداف|لولو)\p{L}*|\b\p{L}{0,3}(?:صدف|لولو)\p{L}* (?:شو|ايش|ما) نوع\p{L}*|\b(?:what|which)(?: (?:kind|type|sort)s?(?: of)?)? (?:shells?|pearl|nacre|mother)\b/u';
 
     private const TILE = '/قيشان|خزف|سيراميك|بورسل|^(?:tiles?|ceramics?|porcelain|faience)$/u';
+
+    /** A method for lettering, as distinct from the description of an engraved coffee set. */
+    private const METHOD = '/\b(?:(?:كيف|شلون) (?:[بتني]*كتب|[تي]تم|[بتني]*نفذ|كتابه)\p{L}*|طريقه|ليزر|يدوي\p{L}*|بيد|[نت](?:حفر|نقش|طبع)\p{L}*|how (?:do you|is|are|will)|method|laser|by hand|hand engrav\w*|we (?:use|engrav\w*|etch\w*|print\w*))\b/u';
 
     /**
      * To put words on a product. «عليها كتابة عربية» and «منقوش» only describe one that has them already, and
@@ -104,7 +108,7 @@ final class OwnerFacts
     /**
      * Which of them the customer asks about, in the order in which they are answered.
      *
-     * @return list<'shell'|'tile'|'wood'>
+     * @return list<'shell'|'tile'|'metal'|'wood'>
      */
     public static function asked(Question $question): array
     {
@@ -120,6 +124,7 @@ final class OwnerFacts
                 || preg_match('/\b(?:'.self::SHELL_WORD.')(?: \S+){0,6} \p{L}?(?:'.self::KIND.')\b|(?:^(?:هل )?|\b(?=[a-z]))(?:'.self::KIND.')(?: \S+)? (?:'.self::SHELL_WORD.')\b/u', self::withoutSomethingElse($text)) === 1
                 || (preg_match('/\b(?:'.self::KIND.') (?:ولا|او|ام|or) (?:'.self::KIND.')/u', self::withoutSomethingElse($text)) === 1 && ! self::has(self::TILE, $words)),
             'tile' => $isAboutTile && self::putsWordsOn($text),
+            'metal' => self::metalLettering($text, $inView?->lettering === Lettering::NO_SHELL && preg_match(self::THIS_ONE, $text) === 1),
             'wood' => preg_match(self::ABOUT_WOOD, $text) !== 1 && (preg_match(self::WHICH_WOOD, $text) === 1
                 || preg_match('/\b(?:'.self::IS_IT.'(?: \S+){0,2} |(?:'.self::names().') (?:ولا|او|ام|or) )(?:'.self::ALWAYS_A_WOOD.'|(?<=\bخشب |خشبه |خشبها |خشبو )(?:'.self::names().')|(?:'.self::names().') wood)\b/u', $text) === 1),
         ]));
@@ -131,7 +136,7 @@ final class OwnerFacts
      * @param  list<string>  $words  of the sentence
      * @param  list<string>  $asked  what the customer asked about: then «كل موادنا طبيعية» speaks of the shell
      * @param  list<string>|null  $woodsInTexts  the woods that the texts of the products shown name; null in an answer that shows none
-     * @return 'shell'|'tile'|'wood'|null
+     * @return 'shell'|'tile'|'metal'|'wood'|null
      */
     public static function spokenOf(array $words, array $asked = [], ?array $woodsInTexts = null): ?string
     {
@@ -140,6 +145,7 @@ final class OwnerFacts
         return match (true) {
             in_array('shell', $asked, true) ? self::namesTheKind($text) : self::saysTheKind($text) => 'shell',
             self::putsWordsOn($text) && (in_array('tile', $asked, true) || (self::has(self::TILE, $words) && ! self::deniesWriting($text))) => 'tile',
+            in_array('metal', $asked, true) ? preg_match(self::METHOD, $text) === 1 : self::metalLettering($text) => 'metal',
             array_diff(self::woods(in_array('wood', $asked, true) ? $words : self::withoutDeniedWoods($text)), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== [] => 'wood',
             default => null,
         };
@@ -198,6 +204,14 @@ final class OwnerFacts
         return self::namesBothKinds($text)
             ? self::namesTheKind((string) preg_replace(self::BOTH_KINDS, ' ', $text))
             : preg_match(self::SAYS_THE_KIND, $text) === 1;
+    }
+
+    private static function metalLettering(string $text, bool $inView = false): bool
+    {
+        return ($inView || preg_match('/نحاس|\b(?:copper|brass)\b/u', $text) === 1)
+            && preg_match('/خشب|\bwood\w*\b/u', $text) !== 1
+            && preg_match('/\b(?:[وبل]?اسم\p{L}*|[بتني]*كتب\p{L}*|كتاب[هت]\p{L}*|شعار\p{L}*|names?|writing|lettering|logos?|text|write)\b/u', $text) === 1
+            && preg_match(self::METHOD, $text) === 1;
     }
 
     private static function deniesWriting(string $text): bool

@@ -10690,9 +10690,9 @@
     "id": "ORD-185",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب حفر عبارة مخصصة على النحاسيات من خلال ملاحظات الطلب؟",
-    "answer_ar": "النقش على النحاس فن دقيق يتطلب ترتيباً مسبقاً، لذا لا نكتفي بملاحظات الطلب. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع وصف العبارة المطلوبة، وسيتواصل فريقنا معكم لمناقشة الخط والمساحة المتاحة، والاتفاق على السعر والمدة.",
+    "answer_ar": "الكتابة على النحاس تتطلب ترتيباً مسبقاً، لذا لا نكتفي بملاحظات الطلب. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع وصف العبارة المطلوبة، وسيتواصل فريقنا معكم لمناقشة الخط والمساحة المتاحة، والاتفاق على السعر والمدة.",
     "question_en": "Can I request a custom engraving on brassware through the order notes?",
-    "answer_en": "Brass engraving is a delicate art requiring prior arrangement, so the order notes are not enough. You can submit a request from the custom-order page describing the wording you want, and our team will follow up to discuss the calligraphy and available space, and agree the price and timeline with you.",
+    "answer_en": "Lettering on brass requires prior arrangement, so the order notes are not enough. You can submit a request from the custom-order page describing the wording you want, and our team will follow up to discuss the calligraphy and available space, and agree the price and timeline with you.",
     "tags": [
       "orders",
       "checkout"
@@ -11409,7 +11409,7 @@
     "question_ar": "هل يمكنني إرجاع قطعة نحاسية طلبت حفر اسمي عليها؟",
     "answer_ar": "القطعة المخصصة باسمكم تصبح إرثاً عائلياً يخصكم وحدكم. وتُتفق شروط كل طلب خاص، ومنها الإرجاع، مع فريقنا عند الاتفاق على الطلب، لذا يسعد فريقنا إفادتكم بما ينطبق على قطعتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I return a brass piece that was custom engraved with my name?",
-    "answer_en": "A piece engraved with your name becomes a family heirloom that belongs to you alone. The terms of each custom order, returns included, are agreed with our team when the order is arranged, so our team will gladly tell you what applies to your piece through the Contact us page.",
+    "answer_en": "A piece personalised with your name becomes a family heirloom that belongs to you alone. The terms of each custom order, returns included, are agreed with our team when the order is arranged, so our team will gladly tell you what applies to your piece through the Contact us page.",
     "tags": [
       "cancellation",
       "orders"
