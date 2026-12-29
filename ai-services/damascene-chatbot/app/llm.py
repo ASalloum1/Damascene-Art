@@ -99,7 +99,7 @@ class LLMService:
     def _get_client(self):
         if self._client is None:
             if not self.api_key:
-                raise LLMNotConfiguredError()
+                raise self._logged(LLMNotConfiguredError(), None, "_get_client")
             # The client's own connections close after 5 idle seconds, sooner than anybody writes the next question,
             # and a new one takes half a second.
             connections = openai.DefaultHttpxClient(limits=httpx.Limits(keepalive_expiry=120))
@@ -246,6 +246,8 @@ class LLMService:
         except openai.APIConnectionError as exc:
             raise self._logged(ProviderUnavailableError(), exc, caller)
         except openai.APIStatusError as exc:
+            if exc.status_code == 408:
+                raise self._logged(ProviderTimeoutError(), exc, caller)
             error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
             raise self._logged(error, exc, caller)
 
@@ -269,8 +271,8 @@ class LLMService:
             caller,
             error.code,
             self.model,
-            type(cause).__name__ if cause else None,
-            getattr(cause, "status_code", None),
+            type(cause or error).__name__,
+            getattr(cause, "status_code", error.status_code),
         )
         return error
 

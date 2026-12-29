@@ -87,17 +87,21 @@ X-API-Key: <required when auth is on>
 | 401 | `{"detail": "Invalid or missing API key"}` | Auth is on; header is wrong/missing. |
 | 422 | `{"detail": [...]}` (Pydantic shape) | Body schema invalid (message empty/too long, missing session_id, etc.). |
 | 429 | `{"detail": {"code": "provider_rate_limited", "message": "..."}}` | The LLM provider is rate limiting or out of quota. |
-| 502 | `{"detail": {"code": "provider_auth" \| "provider_error" \| "provider_empty" \| "tool_call_unusable", "message": "..."}}` | The provider rejected the key (401/403), refused the request (other 4xx), returned an empty answer, or an agent's model chose no usable tool. |
+| 502 | `{"detail": {"code": "provider_auth" \| "provider_error" \| "provider_empty" \| "tool_call_unusable", "message": "..."}}` | The provider rejected the key (401/403), refused the request (remaining 4xx except 408 and 429), returned an empty answer, or an agent's model chose no usable tool. |
 | 503 | `{"detail": {"code": "llm_not_configured" \| "provider_unavailable" \| "retrieval_unavailable", "message": "..."}}` | No `LLM_API_KEY`, the provider is down (5xx or unreachable), or the vector store failed. |
-| 504 | `{"detail": {"code": "provider_timeout", "message": "..."}}` | The provider did not answer in time: the limits for an answer to a customer are in `app/llm.py`, the one for translations is `LLM_TIMEOUT`. |
+| 504 | `{"detail": {"code": "provider_timeout", "message": "..."}}` | The provider returned 408 or did not answer in time. See `app/llm.py` for customer requests and `LLM_TIMEOUT` for translations. |
 | 500 | `{"detail": "Internal Server Error"}` | Unexpected exception. Check chatbot service logs. |
 
 A failure is never a 200 with an apology text. The `message` is generic: the
 provider's own error text, the key and the provider URL never reach the
-response body. Laravel answers the customer with 503 for every failure of
-`/chat` (see `backend/app/Services/shared/ChatbotService.php`), and with a
-sentence that leads to the shop when only an agent's step failed; its own
-`429` is the per-IP chat limit, not the provider's quota.
+response body. On both `/chat` and `/agents/*`, the code determines whether
+another attempt can help. For `llm_not_configured`, `provider_auth`,
+`provider_rate_limited` and `provider_error`, Laravel returns 503 with
+`error_code: assistant_unavailable` at once. All other codes, including unknown
+ones, mean a temporary failure (`503` with `error_code: assistant_retry` on
+`/chat`, the usual fallback sentence for an agent). A useful answer from
+the shop's own records or an offer of a person still goes through in either
+case. Only the shop's own per-IP limit returns 429 to the customer.
 
 **Session language.** The reply language belongs to the conversation: a
 message of fewer than 3 words ("1", "OK", "شكراً") keeps the language of the
