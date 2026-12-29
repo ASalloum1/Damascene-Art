@@ -5,6 +5,7 @@ import { Ask } from '../assistant/Ask';
 import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
+import { useMedia } from '../lib/media';
 import { Drop } from './Drop';
 import { CartLink, Find, Logo, MenuAccount, MenuHelp, MenuKinds, MenuSheet, Name, Settings, useLinks, useMenu } from './parts';
 import { useReadingOn, useScrolled } from './scroll';
@@ -39,14 +40,15 @@ function Words() {
 }
 
 /**
- * One row over the double line. Three words at its start, the seal and the name exactly in the middle of
- * the page, the tools at its end. On a phone the menu takes the place of the words, the seal and the name stand beside it
- * and the assistant before the tools, and the row goes away while one reads on and comes back as soon as one scrolls up.
+ * The menu replaces the words on smaller screens. When the tools have their frame, the jasmine
+ * belongs beside the menu so the name can stay in the middle. Tab follows the same order.
  */
 export function RowHeader() {
   const { t } = useLang();
   const links = useLinks();
   const { dialog, open, close } = useMenu();
+  const byMenu = useMedia('(min-width: 48em)');
+  const assistant = <Ask at="header" />;
   const stuck = useScrolled(12), [away, comeBack] = useReadingOn(200);
   // The menu shows them at once.
   useLoad('categories', shop.categories);
@@ -55,10 +57,13 @@ export function RowHeader() {
       {/* The focus comes back to a button here when the assistant or the menu closes, so the row is there then. */}
       <header className="hr" data-stuck={stuck || undefined} data-away={away || undefined} onFocus={comeBack}>
         <div className="hr-row">
-          <div className="hr-start"><button className="icon hr-menu" onClick={open} aria-haspopup="dialog" aria-label={t('القائمة', 'Menu')}><Menu aria-hidden /></button><Words /></div>
+          <div className="hr-start">
+            <button className="icon hr-menu" onClick={open} aria-haspopup="dialog" aria-label={t('القائمة', 'Menu')}><Menu aria-hidden /></button>
+            <Words />
+            {byMenu && assistant}
+          </div>
           <House />
-          <Ask at="header" />
-          <Tools />
+          <div className="hr-end">{!byMenu && assistant}<Tools /></div>
         </div>
       </header>
       <MenuSheet dialog={dialog}>
