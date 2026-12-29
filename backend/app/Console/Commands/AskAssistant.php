@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\AssistantCost;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
@@ -10,6 +11,7 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\assistant\Answer;
 use App\Services\assistant\Assistant;
+use App\Services\shared\ChatbotService;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +69,7 @@ class AskAssistant extends Command
             ->merge(collect(require resource_path('assistant/picture-questions.php'))->keyBy(fn (array $question, string $name): string => "pictures, $name"))
             ->filter(fn (array $question, string $name): bool => str_contains($name, (string) $this->option('only')));
         $mine = $questions->keys()->filter(fn (string $name, int $at): bool => $at % $parts === $part - 1);
+        $cost = AssistantCost::watch(app(ChatbotService::class));
         Event::listen(ResponseReceived::class, function (ResponseReceived $event): void {
             $path = (string) parse_url($event->request->url(), PHP_URL_PATH);
             $this->steps[] = $path.' '.json_encode($event->response->json('arguments') ?? $event->response->json('handover') ?? $event->response->status(), JSON_UNESCAPED_UNICODE);
@@ -83,6 +86,7 @@ class AskAssistant extends Command
             $page = isset($questions[$name]['page']) ? $this->product($questions[$name]['page'])->id : null;
             $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer, $page);
             $seconds = microtime(true) - $start;
+            $cost->requireComplete();
             $wrong = match (true) {
                 $answer === null => ['no answer'],
                 $isAboutOrders => $this->wrongAboutOrders($questions[$name], $answer),
@@ -93,6 +97,7 @@ class AskAssistant extends Command
             $this->report($name, $questions[$name]['asks'], $answer, $seconds, $wrong);
         }
         $this->line(sprintf('PART %d/%d: %d asked, %d not as expected', $part, $parts, $mine->count(), $failed));
+        $this->line(sprintf('Estimated USD %.9f, at most %.9f without cache discounts.', $cost->price(), $cost->ceiling()));
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }

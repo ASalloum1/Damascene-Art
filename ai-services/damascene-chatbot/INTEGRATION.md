@@ -152,6 +152,13 @@ answers HTTP 503 with `"status": "degraded"` and the current `kb_size`.
 
 If `kb_size` is `0`, the knowledge base hasn't been ingested yet: run `python scripts/ingest.py`.
 
+The health check names the configured model. When the stream identifies a
+single served model and reports usage, `/chat` and `/agents/*` also return
+`X-Assistant-Usage` for the paid question command. Its JSON holds `requested`
+and `served` model names, `input` tokens, `output` tokens including thinking,
+and `cached` input tokens (zero if unreported). Laravel keeps this header
+out of the customer response.
+
 ---
 
 ### `POST /ingest` — admin only

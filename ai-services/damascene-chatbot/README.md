@@ -190,6 +190,14 @@ questions of `backend/resources/assistant/` (this costs money), run
 `php artisan assistant:questions` against a database such as
 [the demo shop](../../docs/demo-shop.md).
 
+The command checks the configured model through `/health` before asking.
+Each answer or step carries an internal `X-Assistant-Usage` header with the
+requested and served models and token counts. A missing count or an unpriced
+model stops the run before the next call. The estimate discounts only reported
+cache hits. The ceiling prices every input token at the full rate. Both cover
+calls already made. [Helium’s implicit cache](https://ai.google.dev/gemini-api/docs/whats-new-gemini-helium)
+starts at 4,096 prompt tokens, with no guarantee of a hit.
+
 ## Project Structure
 
 ```

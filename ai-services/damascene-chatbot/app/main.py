@@ -1,10 +1,11 @@
+import json
 import logging
 import secrets
 import unicodedata
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -159,6 +160,7 @@ def create_app(warmup: bool = True) -> FastAPI:
     @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(require_api_key)])
     async def chat(
         request: ChatRequest,
+        response: Response,
         embeddings: EmbeddingService = Depends(get_embedding_service),
         llm: LLMService = Depends(get_llm_service),
     ):
@@ -180,6 +182,8 @@ def create_app(warmup: bool = True) -> FastAPI:
             messages[0]["content"] += f"\n\n{rules(agents, history, request.page_product)}"
         # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
+        if reply.usage:
+            response.headers["X-Assistant-Usage"] = json.dumps(reply.usage)
         handover = None
         if reply.tool:
             said, name = reply.arguments or {}, reply.tool.removeprefix(PREFIX)
@@ -192,12 +196,14 @@ def create_app(warmup: bool = True) -> FastAPI:
 
     def add_agent(agent: Agent):
         @app.post(f"/agents/{agent.name}", response_model=StepResponse, dependencies=[Depends(require_api_key)], name=f"agent_{agent.name}")
-        def step(request: agent.request, llm: LLMService = Depends(get_llm_service)):
+        def step(request: agent.request, response: Response, llm: LLMService = Depends(get_llm_service)):
             """One step of an agent: the tool that its model chose. Laravel carries it out and asks again (ADR 0067).
 
             A plain `def`, so FastAPI runs the blocking model call in its thread pool.
             """
             choice = llm.choose(agent.messages(request), agent.tools(request))
+            if choice.usage:
+                response.headers["X-Assistant-Usage"] = json.dumps(choice.usage)
             return StepResponse(tool=choice.tool, arguments=choice.arguments)
 
     for agent in AGENTS.values():

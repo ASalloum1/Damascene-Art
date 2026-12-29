@@ -73,6 +73,7 @@ class Reply:
     tool: str | None = None
     # None when the model's JSON is not an object.
     arguments: dict[str, Any] | None = field(default_factory=dict)
+    usage: dict[str, str | int] | None = None
 
 
 class LLMService:
@@ -221,9 +222,10 @@ class LLMService:
             )
             usage = None
             # The provider may serve a model under another name than the one asked for, at another price.
-            served = self.model
+            models = set()
             for chunk in stream:
-                served = getattr(chunk, "model", None) or served
+                if model := getattr(chunk, "model", None):
+                    models.add(model)
                 usage = getattr(chunk, "usage", None) or usage
                 if not chunk.choices:
                     continue
@@ -252,10 +254,19 @@ class LLMService:
             error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
             raise self._logged(error, exc, caller)
 
+        counts = None
         if usage is not None:
             # What a question costs: counts only, never the words. Thinking counts as output.
-            logger.info("LLMService.%s used %d + %d tokens in %.1f s (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, time.monotonic() - start, served)
-        return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {})
+            served = next(iter(models)) if len(models) == 1 else None
+            output = usage.total_tokens - usage.prompt_tokens
+            logger.info("LLMService.%s used %d + %d tokens in %.1f s (model=%s)", caller, usage.prompt_tokens, output, time.monotonic() - start, served or "unknown")
+            if served:
+                details = getattr(usage, "prompt_tokens_details", None)
+                counts = {
+                    "requested": self.model, "served": served, "input": usage.prompt_tokens, "output": output,
+                    "cached": getattr(details, "cached_tokens", None) or 0,
+                }
+        return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {}, counts)
 
     @staticmethod
     def _object(text: str) -> dict[str, Any] | None:
