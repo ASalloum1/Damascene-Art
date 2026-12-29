@@ -25,9 +25,6 @@ final class ProductFinder
     /** @return list<FoundProduct> the ones within the bounds first */
     public function find(ProductWish $wish): array
     {
-        if ($wish->byUse && $wish->categoryIds === []) {
-            return [];
-        }
         $named = $wish->words === '' ? collect() : $this->named($wish);
         $byName = $named->isNotEmpty();
         // Words that name nothing here («أمي») are left out: the rest of the wish still holds.

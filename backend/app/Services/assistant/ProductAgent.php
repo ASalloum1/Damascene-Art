@@ -53,7 +53,7 @@ final class ProductAgent implements Agent
         ];
 
         while (true) {
-            $mustFinish = count($data['searches']) === self::MOST_SEARCHES || ($wish?->byUse && $found !== []);
+            $mustFinish = count($data['searches']) === self::MOST_SEARCHES;
             $step = $this->chatbot->step('products', $question, $language, $data, $mustFinish);
             if ($step !== null && $step['tool'] === 'show_products') {
                 return $this->shown($step['arguments'], $known, $wish, $found, $question, $language);
@@ -188,28 +188,13 @@ final class ProductAgent implements Agent
      */
     private function chosen(Collection $picked, Collection $known, ?ProductWish $wish, array $found, bool $asksBack): Collection
     {
-        if ($wish?->byUse) {
-            // Neither a previous answer nor an open page can replace what serves this use.
-            $known = collect($found)->keyBy('id');
-            if ($known->isEmpty()) {
-                return $known;
-            }
-        }
         $picks = $picked->intersectByKeys($known)->map(fn (string $reason, int $id): FoundProduct => $known[$id])->take(self::MOST_SHOWN);
         if ($wish !== null && $wish->order !== 'best' && $picks->isNotEmpty() && $found !== []) {
             return collect($found)->take($picks->count())->keyBy('id');
         }
-        if ($wish?->byUse && $picks->isNotEmpty()) {
-            // Keep the model's order within a category, and the shop's budget and category order between them.
-            $picks = $picks->sortBy($wish->rankForUse(...));
-            if ($wish->rankForUse($found[0]) < $wish->rankForUse($picks->first())) {
-                $picks->prepend($found[0], $found[0]->id);
-            }
-
-            return $picks->take(self::MOST_SHOWN);
-        }
         if ($picks->isNotEmpty()) {
-            return $picks;
+            // Within a category the model's order stands.
+            return $wish?->byUse ? $picks->sortBy($wish->rankForUse(...)) : $picks;
         }
         $shelf = match (true) {
             $asksBack && $found === [] => $this->finder->find(ProductWish::fromModel([], [])),

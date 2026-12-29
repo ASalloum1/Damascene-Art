@@ -91,7 +91,7 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame([1, 2, 4], array_column($this->asked[1]['searches'][0]['found'], 'id'));
     }
 
-    public function test_a_colour_can_order_the_bags_but_cannot_put_a_mirror_or_an_earlier_product_first(): void
+    public function test_a_colour_orders_the_bags_and_puts_no_mirror_before_them(): void
     {
         $bags = Category::query()->create(['name' => 'حقائب', 'name_en' => 'Bags', 'is_active' => true])->id;
         $mirrors = Category::query()->create(['name' => 'مرايا', 'name_en' => 'Mirrors', 'is_active' => true])->id;
@@ -104,31 +104,21 @@ class AssistantAnswerTest extends TestCase
         $answer = $this->ask('شي يلبق مع فستان أخضر')->assertOk();
         $this->assertSame([6, 5, 7], array_column($answer->json('products'), 'id'));
         $answer->assertJsonPath('products.0.reason', 'أوراق خضراء')->assertJsonMissing(['response' => 'المرآة هي الأنسب.']);
-        $this->assertCount(2, $this->asked);
-        $this->assertTrue($this->asked[1]['must_finish'], 'A colour must not trigger another search once the use has matches.');
-
-        $this->steps = [$search, $this->show('المرآة هي الأنسب.', [[7, 'مقبض أخضر'], [1, '']])];
-        $answer = $this->ask('شي يلبق مع فستان أخضر', page: 1)->assertOk();
-        $this->assertContains($answer->json('products.0.id'), [5, 6]);
-        $this->assertNotContains(1, array_column($answer->json('products'), 'id'));
+        // The model may still look once more, and a product of another category stands after those that serve the use.
+        $this->assertFalse($this->asked[1]['must_finish']);
+        $this->steps = [$search, $this->show('هذه مناسبة.', [[1, ''], [7, 'مقبض أخضر'], [5, '']])];
+        $this->assertSame([5, 7, 1], array_column($this->ask('شي يلبق مع فستان أخضر', page: 1)->assertOk()->json('products'), 'id'));
     }
 
-    public function test_a_use_without_a_valid_category_never_falls_back_to_unrelated_products(): void
+    public function test_a_use_without_a_category_of_the_shop_gives_the_mixed_choice(): void
     {
         $this->steps = [
             $this->search(['use' => 'hang on the wall', 'category_ids' => [999], 'words' => '']),
-            $this->show('لا يوجد ما يناسب ذلك.', [], ['ask' => 'هل تريد شيئاً آخر؟']),
+            $this->show('هذا مناسب.', [[4, ''], [1, '']]),
         ];
 
-        $this->ask('شي أخضر علّقه عالحيط')->assertOk()->assertJsonPath('products', []);
-        $this->assertSame([], $this->asked[1]['searches'][0]['found']);
-
-        $this->steps = [
-            $this->search(['use' => 'hang on the wall', 'category_ids' => [], 'words' => '']),
-            $this->search(['use' => '', 'category_ids' => [], 'words' => '']),
-            $this->show('هذا مناسب.', [[1, '']]),
-        ];
-        $this->ask('شي أخضر علّقه عالحيط')->assertOk()->assertJsonPath('products', []);
+        $this->assertSame([4, 1], array_column($this->ask('شي أخضر علّقه عالحيط')->assertOk()->json('products'), 'id'));
+        $this->assertNotSame([], $this->asked[1]['searches'][0]['found']);
     }
 
     public function test_the_model_gets_product_data_only(): void
