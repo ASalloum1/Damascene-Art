@@ -48,6 +48,8 @@ class AssistantOwnerFactsTest extends TestCase
             ['فيني أكتب اسم بنتي عليها؟', [], 'صينية نحاس'],
             ['هل تكتبون الاسم بالليزر على النحاس؟', ['metal']],
             ['How is lettering done on copper?', ['metal']],
+            ['Do you laser names on wood and brass?', ['metal']],
+            ['هل تكتبون الاسم بالليزر على الخشب والنحاس؟', ['metal']],
             ['Can I put my name on brass?', []],
             ['How do I clean an engraved brass coffee set?', []],
             ['How do I clean brass lettering?', []],
@@ -84,6 +86,34 @@ class AssistantOwnerFactsTest extends TestCase
     public function test_what_a_customer_asks_about(string $message, array $facts, ?string $page = null): void
     {
         $this->assertSame($facts, OwnerFacts::asked($this->question($message, $page)));
+    }
+
+    #[DataProvider('followUps')]
+    public function test_a_short_follow_up_can_refer_to_the_material_just_discussed(string $asked, string $answer, string $next, array $facts): void
+    {
+        $question = new Question($next, 's', [
+            ['role' => 'user', 'content' => $asked],
+            ['role' => 'assistant', 'content' => $answer],
+        ], CarbonImmutable::now());
+
+        $this->assertSame($facts, OwnerFacts::asked($question));
+    }
+
+    public static function followUps(): array
+    {
+        return [
+            ['فيه صدف؟', 'نعم.', 'طبيعي؟', ['shell']],
+            ['What is the inlay?', 'Mother-of-pearl.', 'Is it genuine?', ['shell']],
+            ['فيه صدف؟', 'نعم.', 'هل الجلد طبيعي؟', []],
+            ['What is the inlay?', 'Mother-of-pearl.', 'Is natural light safe?', []],
+            ['What is it?', 'A leather bag.', 'Is it genuine?', []],
+            ['Can I order painted tiles?', 'Yes.', 'Can I engrave it?', ['tile']],
+            ['Can I order painted tiles?', 'Yes.', 'Can I engrave this wood?', []],
+            ['هل تكتبون الاسم على النحاس؟', 'نعم.', 'بالليزر؟', ['metal']],
+            ['Do you write names on copper?', 'Yes.', 'By laser?', ['metal']],
+            ['Do you sell brass trays?', 'Yes.', 'By laser?', []],
+            ['هل هذا خشب؟', 'نعم.', 'شو نوعه؟', ['wood']],
+        ];
     }
 
     /** @return array<string, array{string, bool|string, 2?: string}> what a model says in an ordinary answer, whether it stays or what is left of it, and what was asked */
@@ -176,6 +206,15 @@ class AssistantOwnerFactsTest extends TestCase
             ['فنجان من القيشاني عليه اسم مكتوب بالخط العربي.', true],
             ['يمكننا كتابة اسمك على صندوق خشب.', true],
             ['We engrave your name on brass by hand.', false],
+            ['We use a laser for names on brass and wood.', false],
+            ['We use a laser for names on wood and copper.', false],
+            ['نكتب الاسم بالليزر على الخشب والنحاس.', false],
+            ['نكتب الاسم على النحاس والخشب بالليزر.', false],
+            ['Names can go on wood by laser or on copper and brass.', true],
+            ['We offer laser lettering on wood and writing on brass.', true],
+            ['We offer laser lettering on wood and on brass.', false],
+            ['Names can go on wood by laser and on brass by hand.', false],
+            ['نكتب على الخشب بالصدف أو الليزر وعلى النحاس.', true],
             ['نكتب الاسم على النحاس بالليزر.', false],
             ['The engraved brass coffee set has six cups.', true],
             ['Gently pass a soft cloth over engraved brass lettering without scrubbing the grooves.', true],
@@ -248,6 +287,15 @@ class AssistantOwnerFactsTest extends TestCase
         foreach (['خشب زيتون بنقش هندسي', 'من خشب الجوز والزان.', 'An olive wood box.'] as $said) {
             $this->assertSame('', $check->keep($said));
         }
+    }
+
+    public function test_a_description_cannot_add_a_wood_to_the_owners_list(): void
+    {
+        $check = AnswerCheck::aboutProducts([$this->product('Box', 'Oak wood and walnut.')], ['Show me a box.']);
+
+        $this->assertSame('', $check->keep('An oak box.'));
+        $this->assertSame('', $check->keep('صندوق من خشب البلوط.'));
+        $this->assertSame('A walnut box.', $check->keep('A walnut box.'));
     }
 
     private function question(string $message, ?string $page = null): Question

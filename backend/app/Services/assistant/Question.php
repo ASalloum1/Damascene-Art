@@ -55,6 +55,28 @@ final readonly class Question
         return array_last($answers)['weak'] ?? false;
     }
 
+    /**
+     * Follow the cards in this answer, even when the same products or orders appeared in another order before.
+     * Only the shop's current records decide which ids from the browser count.
+     *
+     * @template T
+     *
+     * @param  list<int>  $ids
+     * @param  array<int, T>  $known
+     * @return list<T>
+     */
+    public static function inDisplayOrder(array $ids, array $known): array
+    {
+        $shown = [];
+        foreach (array_unique($ids) as $id) {
+            if (isset($known[$id])) {
+                $shown[] = $known[$id];
+            }
+        }
+
+        return $shown;
+    }
+
     /** @return list<FoundProduct> the products of the last answer that showed any */
     public function shownLast(): array
     {
@@ -130,16 +152,14 @@ final readonly class Question
      */
     private function known(array $ids): array
     {
-        $shown = array_column($this->shownBefore, null, 'id');
-
-        return array_values(array_filter(array_map(fn (int $id): ?FoundProduct => $shown[$id] ?? null, $ids)));
+        return self::inDisplayOrder($ids, array_column($this->shownBefore, null, 'id'));
     }
 
     /**
      * @param  array<string, mixed>  $turn
-     * @return list<int>
+     * @return list<int> the product on the card of a picture, which the customer chose, or else the rows
      */
-    private static function meantIn(array $turn): array
+    public static function meantIn(array $turn): array
     {
         return isset($turn['picture']['product']) ? [$turn['picture']['product']] : self::productsOf($turn);
     }

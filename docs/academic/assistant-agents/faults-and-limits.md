@@ -114,7 +114,7 @@ The third review, again by a model of the other provider and with a fresh start,
 | 9 | «في موظف؟» and "Can I speak to your team?" were not recognised when the model missed them | They are |
 | 10 | A guest offered both a picture and a message to the team saw two buttons leading to the same sign-in page | The answer now shows one sign-in link. It stays with the message until the picture card offers its own |
 
-The last check found eight of these repairs complete and four with a gap, which were then closed. Nobody has reviewed the code since:
+The last check found eight of these repairs complete and four with a gap, which were then closed. A later review is described below.
 
 | | What was still possible | What changed |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ The other patterns of this section are of the same kind. Each review, and the la
 
 After the first review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A search over the 2046 entries of the knowledge base with patterns found at least 42 that call the shell natural (one says "we exclusively use natural river and sea shells") and 11 that name a wood which the store does not use. Reading every candidate by hand found more: 53 entries claim something of the store's shell that is not true of all products, 28 call shell natural in passing, and 17 name such a wood. No recorded answer repeated them, but no question had asked about it either. An answer can agree with its source and still be untrue, and a check against the source does not notice.
 
-The facts stand after the store's texts in the instructions. Code checks claims about shell, wood and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model.
+The facts stand after the store's texts in the instructions. Code checks claims about shell, wood and names on tile. When a customer asks, the shop supplies its own sentence and removes the model's claim. If a provider refusal prevents an answer, the customer sees only the notice that the service is unavailable. When nobody asked, only a wrong claim goes. All of this is tested without the model.
 
 The entries were corrected on the same day, in the work on the customer site: 915 of the 2046 changed, for these facts and for others. The rules then turned out to be made for the wrong texts. A sentence that was right now, «في منتجاتنا صدف طبيعي وآخر صناعي», lost its «طبيعي» and read as if the shop had shell and an artificial one, and «لا يمكن نقش القيشاني» was taken for an offer to write on tile. **A check that is fitted to the faults of a source has to be measured again when the source changes.** What says a fact as the owner settled it now stays, unless the customer asked about it. The first version of that repair excused the whole sentence, and ten wrong claims beside a right half passed («لا يمكن حفر القيشاني، ونكتب الاسم عليه بالريشة»). A second reader asked for such sentences, and no test had them. Now only the right part is set aside, and the rest is judged as before.
 
@@ -182,6 +182,20 @@ On 2026-12-29 the owner asked for a birthday gift to go with a green dress. The 
 The question named no kind of product. With no categories chosen, the search offered a mix from across the shop. The model could then favour a colour in a description over what the gift was for. Even when it chose categories, the search lost their order.
 
 The model now states the use before choosing categories. Code keeps their order in the search and on the cards, and the model can use colour to choose within a category. The check for this question requires a bag first and allows a hand or pocket mirror after it. Stand-ins verified the ordering and the check. Whether the real model chooses the right categories or describes the colours accurately remains unmeasured.
+
+## 11. What the customer meant
+
+A later review found that the assistant could deny a correct price of $95 by quoting a different box at $60. Sorting by price had put the cheaper box first. Code now follows the model's first pick through sorting and gives no verdict if that product loses its place among the cards. Tests with stand-ins reproduced both cases before the repair.
+
+The same review found that “the second one” could mean a different order or product. The assistant had followed the order of the records or of a later answer. It now reads each answer's cards in their original order, keeping only the orders of this customer and the products still visible to them.
+
+A customer who had just asked about shell could follow up with “Is it genuine?” and get an unsupported yes. The check now considers the last exchange for short questions. It also checks a claim about lettering on brass or copper even when the sentence mentions wood. The knowledge base helped distinguish a method offered for wood alone from one promised for both.
+
+A product description that named oak once counted as proof for an answer and the words under a card. Now a wood must occur both in the product text and in the owner's list of five. When the description names only oak, the shop gives its own answer about wood.
+
+The conversation agent could promise delivery tomorrow or give a made-up local phone number. Both agents could disclose an invented stock count in words. The checks now recognise these forms in both languages. The first broader count check also removed the shop's advice about combining products in one cart within available stock. Tests against the knowledge base caught this in both languages, and the check was narrowed. A price, a dimension or the number of cups in a set can still stand beside availability. Different wording can still fool these patterns.
+
+In “Lina is my daughter. Write LINA.” the picture card used to keep the first spelling even when the model picked the second. It now prefers the exact match within the latest message that contains the name. Removing the inscription from a wish leaves a second occurrence alone. A new wish must come from this message, though the card can keep earlier choices. The tests in this section used stand-ins and made no pictures.
 
 ## Still to be measured
 

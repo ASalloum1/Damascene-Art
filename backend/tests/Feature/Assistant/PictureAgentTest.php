@@ -184,6 +184,8 @@ class PictureAgentTest extends TestCase
             'letter for letter' => ['اكتبوا رؤى وآية على الصينية', 'رؤى وآية', 'رؤى وآية'],
             'whose last letter shares a byte with a quotation mark' => ['اكتبوا «ليث» على الصينية', 'ليث', 'ليث'],
             'in the case of the customer' => ['write sarah on a tray', 'Sarah', 'sarah'],
+            'exact case later in the message' => ['Lina is my daughter. Write LINA.', 'LINA', 'LINA'],
+            'a single digit' => ['Write 0 on the tray.', '0', '0'],
             'after a letter that only links' => ['بدي صينية لليان عليها اسمها', 'ليان', 'ليان'],
             'without its first letter, which only looks like a link' => ['اكتبوا ليان على الصينية', 'يان', ''],
             'without the first letter of another name' => ['اكتبوا وسيم على الصينية', 'سيم', ''],
@@ -195,6 +197,15 @@ class PictureAgentTest extends TestCase
             'too long for a product' => [str_repeat('كل عام وأنت بخير ', 6).'على الصينية', trim(str_repeat('كل عام وأنت بخير ', 6)), ''],
             'only signs' => ['اكتبوا !!! على الصينية', '!!!', ''],
         ];
+    }
+
+    public function test_the_current_spelling_wins_even_over_an_exact_match_earlier(): void
+    {
+        $this->says = ['product' => self::NAME, 'text' => 'Lina'];
+        $this->ask('Write LINA.', [
+            ['role' => 'user', 'content' => 'Lina is my daughter.'],
+            ['role' => 'assistant', 'content' => 'What shall we write?'],
+        ])->assertJsonPath('picture.text', 'LINA');
     }
 
     public function test_a_name_that_was_said_earlier_still_counts(): void
@@ -252,6 +263,46 @@ class PictureAgentTest extends TestCase
             'with «في» for their «بـ»' => ['بدي الصينية نقشها بالوسط أكبر', 'نقشها في الوسط أكبر', 'نقشها في الوسط أكبر'],
             'left out' => ['بدي الصينية خشبها أسود', '', 'بدي الصينية خشبها أسود'],
         ];
+    }
+
+    public function test_a_new_wish_must_come_from_the_current_message(): void
+    {
+        $this->says = ['kind' => 'change', 'wish' => 'gold trim'];
+        $history = $this->after([...self::CARD, 'wish' => 'blue flowers']);
+        $history[0]['content'] = 'Do you sell trays with gold trim?';
+
+        $this->ask('Make the letters larger.', $history)
+            ->assertJsonPath('picture.text', self::CARD['text'])
+            ->assertJsonPath('picture.wish', "blue flowers\nMake the letters larger");
+    }
+
+    #[DataProvider('repeatedWords')]
+    public function test_only_the_inscription_leaves_the_wish(string $message, string $wish, string $left): void
+    {
+        $this->says = ['product' => self::NAME, 'text' => 'Rose', 'wish' => $wish];
+        $this->ask($message)->assertJsonPath('picture.text', 'Rose')->assertJsonPath('picture.wish', $left);
+    }
+
+    public static function repeatedWords(): array
+    {
+        return [
+            ['Write Rose and add a rose pattern', 'Write Rose and add a rose pattern', 'Write and add a rose pattern'],
+            ['Write Rose and add a Rose pattern', 'Write Rose and add a Rose pattern', 'Write and add a Rose pattern'],
+            ['Write Rose and add a Rose pattern', 'add a Rose pattern', 'add a Rose pattern'],
+            ['Use a Rose pattern and write Rose', 'Use a Rose pattern and write Rose', 'Use a Rose pattern and write'],
+            ['Write Rose on Rosewood', 'Rose on Rosewood', 'on Rosewood'],
+            ['Write “Rose” in gold', 'Rose in gold', 'in gold'],
+        ];
+    }
+
+    public function test_a_name_carried_forward_does_not_consume_a_new_wish(): void
+    {
+        $this->says = ['kind' => 'change', 'wish' => 'add a Rose pattern'];
+        $this->ask('add a Rose pattern', $this->after([...self::CARD, 'text' => 'Rose']))
+            ->assertJsonPath('picture.text', 'Rose')->assertJsonPath('picture.wish', 'add a Rose pattern');
+        $this->says['text'] = 'Rose';
+        $this->ask('add a Rose pattern', $this->after([...self::CARD, 'text' => 'Rose']))
+            ->assertJsonPath('picture.text', 'Rose')->assertJsonPath('picture.wish', 'add a Rose pattern');
     }
 
     public function test_the_name_is_not_said_a_second_time_in_the_wish(): void

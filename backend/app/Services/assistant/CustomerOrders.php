@@ -135,10 +135,10 @@ final class CustomerOrders
      */
     private static function withRows(array $history, Collection $orders): array
     {
-        $rows = $orders->pluck('id')->flip();
+        $rows = $orders->mapWithKeys(fn (Cart $order, int $place): array => [$order->id => $place + 1])->all();
 
         return array_map(function (array $turn) use ($rows): array {
-            $shown = $rows->only($turn['orders'] ?? [])->map(fn (int $place): int => $place + 1)->values()->all();
+            $shown = Question::inDisplayOrder($turn['orders'] ?? [], $rows);
 
             return [...Arr::only($turn, ['role', 'content']), ...($shown === [] ? [] : ['orders_shown' => $shown])];
         }, $history);

@@ -117,7 +117,7 @@ final class ProductAgent implements Agent
         $woodsAsked = OwnerFacts::woodsIn($question->message);
         // The text of each product names its wood. To «خشب بلوط؟» about a walnut box no model may say yes.
         $namesItsWood = $chosen->isNotEmpty() && $chosen->every(function (FoundProduct $product) use ($woodsAsked): bool {
-            $woods = OwnerFacts::woodsIn("$product->name\n$product->details\n$product->detailsEn");
+            $woods = OwnerFacts::supportedWoods(OwnerFacts::woodsIn("$product->name\n$product->englishName\n$product->details\n$product->detailsEn"));
 
             return $woods !== [] && array_diff($woodsAsked, $woods) === [];
         });
@@ -134,7 +134,7 @@ final class ProductAgent implements Agent
         });
 
         $reply = is_string($said['reply'] ?? null) ? trim($said['reply']) : '';
-        $verdict = self::verdict($said['customer_price'] ?? null, $chosen, $wish, $question, $language);
+        $verdict = self::verdict($said['customer_price'] ?? null, $said['picks'][0]['id'] ?? null, $chosen, $wish, $question, $language);
         $sentence = match (true) {
             $unknown !== [] => implode("\n\n", array_filter([$verdict, ...array_map(fn (string $fact): string => Sentences::say($fact, $language), $unknown)], filled(...))),
             $verdict !== '' => $verdict,
@@ -160,11 +160,12 @@ final class ProductAgent implements Agent
      *
      * @param  Collection<int, FoundProduct>  $chosen
      */
-    private static function verdict(mixed $believed, Collection $chosen, ?ProductWish $wish, Question $question, string $language): string
+    private static function verdict(mixed $believed, mixed $firstPick, Collection $chosen, ?ProductWish $wish, Question $question, string $language): string
     {
-        $product = $chosen->first();
         $prices = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== null || (! $amount['counted'] && ($amount['price'] || (is_numeric($believed) && $amount['value'] === (float) $believed))));
         $isTheirs = is_numeric($believed) && array_any($prices, fn (array $amount): bool => $amount['money'] !== 'other' && $amount['value'] === (float) $believed);
+        // Sorting by price or use can move the subject of the question or leave it out altogether.
+        $product = $isTheirs ? (is_numeric($firstPick) ? $chosen->get((int) $firstPick) : null) : $chosen->first();
         if ($product === null || $prices === [] || (! $isTheirs && ($chosen->count() > 1 || $wish?->hasPrice()))) {
             return '';
         }

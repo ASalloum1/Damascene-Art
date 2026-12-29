@@ -22,6 +22,9 @@ final readonly class AnswerCheck
     /** Nine digits or more, however they are parted. */
     private const PHONE = '~\d(?:[ .()/\-]{0,2}\d){8,}~u';
 
+    /** A local number needs a contact word beside it. Dates and order numbers can have as many digits. */
+    private const CONTACT = '\b(?:call|phone|dial|tel|whatsapp|contact|اتصل\p{L}*|تواصل\p{L}*|واتساب|هاتف\p{L}*|جوال\p{L}*|رقمنا)\b';
+
     /** Spelled numbers up to this one are ordinary words: «واحدة من أجمل», "one of the two". */
     private const ORDINARY = 10;
 
@@ -39,6 +42,13 @@ final readonly class AnswerCheck
 
     /** What this costs is no price of a product. */
     private const DELIVERY = '/^[وفبل]{0,2}(?:توصيل.*|شحن.*|deliver.*|ship|shipping|shipped)$/u';
+
+    /** Delivery policy can be explained, but the shop sets no day of arrival. */
+    private const ARRIVAL = '\b(?:deliver\w*|arriv\w*|[وف]?(?:توصيل\p{L}*|تسليم\p{L}*|وصول\p{L}*|س?[يت]صل\p{L}*|س?نوصل\p{L}*))\b';
+
+    private const COMMITMENT = '\b(?:guarantee\w*|promise\w*|[وس]?نضمن\p{L}*|ضمان|مضمون\p{L}*|نعدكم)\b';
+
+    private const DAY = '\b(?:today|tomorrow|(?:on|by) [a-z]+day|غدا?|بكر[اه]|يوم (?:احد|اثنين|ثلاثا|اربعا|خميس|جمعه|سبت))\b';
 
     /** A question for a cost: a bare number that answers it is money. «مرحبا بكم» asks for none. */
     private const ASKS_THE_COST = '/^و?بكم\b|\b(?:قديش|اديش|بقديش|كم \p{L}{0,2}(?:توصيل|شحن|كلف|تكلف|اجر|سعر|ثمن|رسوم)\p{L}*|[وبفل]?(?:سعر|اسعار|ثمن|اجره|اجور|رسوم)\p{L}*|\p{L}{0,2}كلف\p{L}*|how much|prices?|costs?|fees?|charges?)\b/u';
@@ -75,7 +85,7 @@ final readonly class AnswerCheck
 
     private const LAST_ONE = '/\b(?:اخر|last|final) (?:قطع|منتج|حب|واحد|one|piece)/u';
 
-    private const AVAILABLE = '/^(?:متوفر.*|متاح.*|موجود.*|[يت]توفر|available|stock)$/u';
+    private const AVAILABLE = '/^(?:[وف]?(?:متوفر.*|متاح.*|موجود.*|[يت]توفر)|available|stock)$/u';
 
     private const NOT = '/^و?(?:غير|ليس.*|لم|لا|not|isnt|longer)$/u';
 
@@ -179,17 +189,18 @@ final readonly class AnswerCheck
 
         return match (true) {
             $this->namesAnUnknownAmount($sentence, $words) => 'amount',
-            $this->givesAnAddress($sentence) => 'address',
+            $this->givesAnAddress($sentence, $words) => 'address',
             $fact !== null => $fact,
             $this->asked !== [] && preg_match(self::NO, implode(' ', $words)) === 1 => 'no',
             preg_match(self::ANSWERS_NO, $sentence) === 1 && $this->isAskedAboutASize() => 'no',
             self::saysYes($words) && ($this->asked !== [] || $this->isAskedAboutASize() || $this->isAskedAboutANumber()) => 'yes',
+            $this->tellsTheStock($sentence, $words) => 'stock',
+            ! $this->aboutProducts && self::promisesDelivery($words) => 'promise',
             ! $this->aboutProducts => null,
             self::has(self::PROMISE, $words) => 'promise',
             ! $this->discounts && self::has(self::DISCOUNT, $words) => 'discount',
             self::has(self::CHEAP, $words), self::has(self::COST, $words) && self::has(self::RANK, $words) => 'rank',
             self::speaksOfBudget($words) && (! $this->withinBudget || self::has(self::ABOVE, $words)) => 'budget',
-            $this->tellsTheStock($sentence, $words) => 'stock',
             ! $this->quotesOnlyNames($sentence) => 'name',
             default => null,
         };
@@ -254,16 +265,38 @@ final readonly class AnswerCheck
         return preg_match(self::YES, implode(' ', $words)) === 1;
     }
 
-    /** One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site. */
-    private function givesAnAddress(string $sentence): bool
+    /**
+     * One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site.
+     *
+     * @param  list<string>  $words
+     */
+    private function givesAnAddress(string $sentence, array $words): bool
     {
-        $digits = fn (string $text): string => (string) preg_replace('/\D+/', '', implode('', SearchText::fold($text)));
         preg_match_all(self::PHONE, $sentence, $phones);
+        if (preg_match('/'.self::CONTACT.'/u', implode(' ', $words))) {
+            $numbers = Amounts::withDigits($words);
+            preg_match_all('/'.self::CONTACT.'(?:(?: \p{L}+){0,3} (?:at|on|علي))?(?: (?:us|number|is|بنا|معنا|رقم|هو)){0,2} (\d(?: ?\d){5,})\b/u', $numbers, $local);
+            $phones[0] = [...$phones[0], ...$local[1]];
+        }
         preg_match_all(self::ADDRESS, $sentence, $addresses);
 
-        return array_any($phones[0], fn (string $phone): bool => array_all($this->said, fn (string $words): bool => ! str_contains($digits($words), $digits($phone))))
+        return array_any($phones[0], fn (string $phone): bool => ! $this->repeatsPhone($phone))
             || array_any($addresses[0], fn (string $address): bool => $this->aboutProducts || (! $this->isOurs($address) && preg_match(self::NO_ADDRESS, $address) === 0
                 && array_all($this->said, fn (string $words): bool => str_contains($address, '/') || mb_stripos($words, $address) === false)));
+    }
+
+    /** A local number is not the customer's just because their number ends with it. */
+    private function repeatsPhone(string $phone): bool
+    {
+        $digits = implode('', SearchText::fold($phone));
+        foreach ($this->said as $message) {
+            preg_match_all('/\b\d(?: ?\d){5,}\b/u', Amounts::withDigits(SearchText::fold($message)), $numbers);
+            if (in_array($digits, str_replace(' ', '', $numbers[0]), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isOurs(string $address): bool
@@ -272,13 +305,65 @@ final readonly class AnswerCheck
     }
 
     /** @param  list<string>  $words */
+    private static function promisesDelivery(array $words): bool
+    {
+        $text = implode(' ', $words);
+        if (! preg_match('/'.self::ARRIVAL.'/u', $text)) {
+            return false;
+        }
+
+        // A refusal to guarantee one day says nothing about a promise after “but”.
+        foreach (preg_split('/\b(?:but|و?لكن)\b/u', $text) as $part) {
+            if (preg_match('/\b(?:cannot|cant|not|no|لا|لن|غير) (?:\w+ )?(?:'.self::COMMITMENT.'|'.self::ARRIVAL.')/u', $part)) {
+                continue;
+            }
+            if (preg_match('/'.self::COMMITMENT.'/u', $part)) {
+                return true;
+            }
+            // “If it arrives tomorrow” and “request delivery tomorrow” set no date.
+            $assertion = preg_replace('/\b(?:(?:if|whether|اذا)(?: (?!will\b)\w+){0,2}|request) '.self::ARRIVAL.'/u', '', $part);
+            if (preg_match('/'.self::ARRIVAL.'.*'.self::DAY.'/u', $assertion)) {
+                return true;
+            }
+            if (preg_match('/\b(?:will|س[يت]صل\p{L}*|سنوصل\p{L}*)\b/u', $part)
+                && preg_match('/\b\d+ (?:days?|يوم\p{L}*|ايام)\b/u', Amounts::withDigits(explode(' ', $part)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param  list<string>  $words */
     private function tellsTheStock(string $sentence, array $words): bool
     {
-        if (preg_match(self::LAST_ONE, implode(' ', $words)) === 1 || (self::has(self::LEFT, $words) && Amounts::in($sentence) !== [])) {
+        $available = self::has(self::AVAILABLE, $words);
+        if ($this->soldOut && $available && (! self::has(self::NOT, $words) || self::has(self::STILL, $words))) {
+            return true;
+        }
+        $text = implode(' ', $words);
+        $left = self::has(self::LEFT, $words);
+        if ($this->aboutProducts && preg_match(self::LAST_ONE, $text)) {
+            return true;
+        }
+        if (! $left && ! $available && ! preg_match('/\b(?:لدينا|عندنا|we have)\b/u', $text)) {
+            return false;
+        }
+        if (! array_any(Amounts::in($sentence), fn (array $amount): bool => $amount['money'] === null && ! $amount['measured']
+            && ! $amount['period'] && (! $amount['price'] || $amount['counted']))) {
+            return false;
+        }
+        if ($this->aboutProducts && $left) {
             return true;
         }
 
-        return $this->soldOut && self::has(self::AVAILABLE, $words) && (! self::has(self::NOT, $words) || self::has(self::STILL, $words));
+        // A count next to availability, not a feature like “a set of six cups” or “available in two sizes”.
+        $numbered = Amounts::withDigits($words);
+
+        return preg_match('/\b(?:[وف]?(?:متوفر|متاح|موجود|[يت]توفر|بقي|تبقي)\p{L}*|available)(?: (?:لدينا|عندنا|منه|منها|only))? \d+'
+            .'|\b(?:لدينا|عندنا|we have) \d+ (?:قطع\p{L}*|حبات|pieces?|units?)\b'
+            .'|(?<!whether )(?<!of )(?<!من )\b\d+(?! (?:shipping|sizes?|options?|payment|خيار\p{L}*)\b)(?: (?!within\b|ضمن\b)\p{L}+){0,2}'
+            .'(?:(?: are| is)? (?:available|left|remaining|متوفر\p{L}*|متاح\p{L}*|باقي\p{L}*)|(?: \p{L}+)? (?:in stock|في مخزون))\b/u', $numbered) === 1;
     }
 
     private function quotesOnlyNames(string $sentence): bool
