@@ -76,7 +76,7 @@ SHOW = tool(
                 "type": "object",
                 "properties": {
                     "id": {"type": "integer", "description": "The supplied product id."},
-                    "reason": {"type": "string", "description": "A distinguishing detail from its description in up to 6 words, without repeating the name."},
+                    "reason": {"type": "string", "description": "Connect a distinguishing detail from the description to the effect the customer wants, including the look or feeling when relevant. Use up to 6 words without repeating the name."},
                 },
                 "required": ["id", "reason"],
             },
