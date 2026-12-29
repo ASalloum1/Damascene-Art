@@ -7,7 +7,7 @@ import { lines } from './support/note-box.ts';
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it skips live-model tests.
 // The lines and the height of the note are measured in checkout.e2e.ts: the model miscounts lines here.
-test('the note and the way of paying at the checkout on an Arabic phone', { tags: ['live-model'], session: 'customer', timeout: 240_000 }, async ({ app, agent, browser, screen }) => {
+test('the checkout reads clearly on an Arabic phone', { tags: ['live-model'], session: 'customer', timeout: 240_000 }, async ({ app, agent, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');

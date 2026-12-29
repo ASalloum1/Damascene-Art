@@ -39,7 +39,7 @@ test('the Google button reads easily after the register form on a dark English p
   );
 });
 
-test('the sign-up form shows where Arabic names, an email, a phone and a shown password start', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
+test('what is typed into the sign-up form stands where it belongs', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 1000 });
   await app.open('/register');
   const main = screen.getByRole('main');
