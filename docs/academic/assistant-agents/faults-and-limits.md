@@ -114,7 +114,7 @@ The third review, again by a model of the other provider and with a fresh start,
 | 9 | «في موظف؟» and "Can I speak to your team?" were not recognised when the model missed them | They are |
 | 10 | A guest offered both a picture and a message to the team saw two buttons leading to the same sign-in page | The answer now shows one sign-in link. It stays with the message until the picture card offers its own |
 
-The last check found eight of these repairs complete and four with a gap, which were then closed. Nobody has reviewed the code since:
+The last check found eight of these repairs complete and four with a gap, which were then closed. A later review is described below.
 
 | | What was still possible | What changed |
 | --- | --- | --- |
@@ -182,6 +182,10 @@ On 2026-12-29 the owner asked for a birthday gift to go with a green dress. The 
 The question named no kind of product. With no categories chosen, the search offered a mix from across the shop. The model could then favour a colour in a description over what the gift was for. Even when it chose categories, the search lost their order.
 
 The model now states the use before choosing categories. Code keeps their order in the search and on the cards, and the model can use colour to choose within a category. The check for this question requires a bag first and allows a hand or pocket mirror after it. Stand-ins verified the ordering and the check. Whether the real model chooses the right categories or describes the colours accurately remains unmeasured.
+
+## 11. What the customer meant
+
+A later review found that the assistant could deny a correct price of $95 by quoting a different box at $60. Sorting by price had put the cheaper box first. Code now follows the model's first pick through sorting and gives no verdict if that product loses its place among the cards. Tests with stand-ins reproduced both cases before the repair.
 
 ## Still to be measured
 

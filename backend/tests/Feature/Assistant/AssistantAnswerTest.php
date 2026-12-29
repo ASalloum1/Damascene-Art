@@ -168,6 +168,22 @@ class AssistantAnswerTest extends TestCase
             ->assertJsonPath('products.1.reason', 'نقش هندسي');
     }
 
+    public function test_a_price_belongs_to_the_first_pick_even_when_the_cheapest_card_comes_first(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق', 'order' => 'cheapest']), $this->show('', [[1, ''], [4, '']], ['customer_price' => 95])];
+
+        $this->ask('الصندوق المثمّن بـ 95، مو؟ قارنه بالأرخص')->assertOk()->assertJsonPath('products.*.id', [4, 1])
+            ->assertJsonPath('response', 'نعم، سعر «صندوق موزاييك مثمّن» هو $95.');
+    }
+
+    public function test_no_price_verdict_when_the_first_pick_is_replaced(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق', 'order' => 'cheapest']), $this->show('', [[1, '']], ['customer_price' => 95])];
+
+        $this->ask('الصندوق المثمّن بـ 95، مو؟ ورجيني الأرخص')->assertOk()->assertJsonPath('products.*.id', [4])
+            ->assertJsonPath('response', trans('assistant.cheapest', locale: 'ar'));
+    }
+
     public function test_a_card_above_the_budget_is_marked_by_code(): void
     {
         $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 100]), $this->show('هذه تناسب ميزانيتك.', [[1, 'نقش هندسي'], [2, 'ضمن ميزانيتك']])];

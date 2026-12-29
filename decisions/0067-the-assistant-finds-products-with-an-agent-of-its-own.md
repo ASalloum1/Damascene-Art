@@ -31,7 +31,7 @@ When the customer describes a use without naming a kind, the model states the us
 - a word that most products of a category carry means that kind: «طاولة» finds the tables, and not the keychain «طاولة زهر»;
 - what the shop has is shown, also when the model picks nothing;
 - «في أرخص؟» about a product that is gone: the cheapest there is;
-- whether a price that the customer believes is right («سعره 40 دولار، مو؟»). The model copies their number; code finds it in their message, compares it with the shop's price and says yes or no with the shop's figure. When the model leaves the number out and one product is shown, the sentence names its price without a yes or a no;
+- whether a price that the customer believes is right («سعره 40 دولار، مو؟»). The model copies their number and puts the product first in its picks. Code finds the number in their message and compares it with that product's price wherever its card stands. If its card is missing, there is no verdict. When the model leaves the number out and one product is shown, the sentence names its price without a yes or a no;
 - the product whose page is open beside the conversation counts as shown: «في أرخص؟» there means cheaper than that one;
 - size, branch, wood and other currencies, which the shop's data does not hold.
 
