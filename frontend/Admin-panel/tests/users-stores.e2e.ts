@@ -2929,6 +2929,9 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
   const coords = dialog.getByLabel('خط العرض، خط الطول');
   const marker = dialog.getByRole('button', 'Map marker');
   const map = dialog.getByRole('region', 'خريطة الفروع');
+  const directory = screen.getByRole('region', 'الفروع على الخريطة');
+  const sign = directory.getByRole('button', name, { exact: true });
+  const branch = screen.getByRole('main').getByRole('article', name);
   async function editLocation() {
     await app.open('/stores');
     await pressInRowMenu(screen, card, 'تعديل البيانات');
@@ -2943,9 +2946,12 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
     await browser.goto(directoryUrl);
     const { branches } = await (await response).json();
     expect(branches.some(branch => branch.id === storeId)).toBe(located);
-    const directory = screen.getByRole('region', 'الفروع');
     await expect(directory).toBeVisible({ timeout: 15_000 });
-    await expect(directory.getByRole('button', name, { exact: false })).toHaveCount(located ? 1 : 0);
+    // The map region is already visible while the branches are loading.
+    await expect(browser.locator('.vs-map')).toHaveAttribute('data-state', 'ready', { timeout: 15_000 });
+    await expect(screen.getByRole('main').getByRole('article')).toHaveCount(branches.length);
+    await expect(sign).toHaveCount(located ? 1 : 0);
+    await expect(branch).toHaveCount(located ? 1 : 0);
   }
 
   await editLocation();
@@ -2983,8 +2989,9 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
   await expect(coords).toHaveValue('33.5116, 36.3041');
   await expect(marker).toBeVisible({ timeout: 15_000 });
   await saveAndCheckLocation(true);
-  await screen.getByRole('region', 'الفروع').getByRole('button', name, { exact: false }).tap();
-  await expect(screen.getByRole('link', 'الاتجاهات')).toHaveAttribute('href',
+  await sign.tap();
+  await expect(branch).toHaveAttribute('data-chosen', 'true');
+  await expect(branch.getByRole('link', `دلّني على الطريق ${name}`)).toHaveAttribute('href',
     'https://www.google.com/maps/dir/?api=1&destination=33.5116%2C36.3041');
 });
 

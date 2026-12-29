@@ -6,6 +6,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { toLatinDigits } from '../../shared/toLatinDigits.mjs';
 import { close, load } from './load.mjs';
+import { escaped } from './support/regexp.mjs';
 
 after(close);
 const { STORE_CONTACT } = await load('lib/contact.ts');
@@ -16,7 +17,6 @@ const repo = path.resolve(import.meta.dirname, '../../..'), HOME = 'frontend/cus
 const CODE = ['frontend/customer-guest', 'frontend/shared', 'ai-services/damascene-chatbot'];
 const TEXT = /\.(css|html|jsx?|json|md|mjs|py|svg|tsx?|txt|webmanifest|xml|ya?ml)$/;
 
-const escaped = (words) => words.replace(/[.+*?^${}()|[\]\\]/g, '\\$&');
 /** The digits with whatever may stand between them, and without the +963 that is 0 inside the country. */
 const digits = (text) => text.replace(/\D/g, '').replace(/^963/, '').split('').join(String.raw`[\s().-]*`);
 const copies = [

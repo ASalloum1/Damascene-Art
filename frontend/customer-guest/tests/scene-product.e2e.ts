@@ -5,6 +5,7 @@ import { customerRequest, emptyCart } from './support/customer-api.ts';
 import { budgetField, describeLine, next, pickProduct, productButton, stepHeading, wishField } from './support/customOrderForm.ts';
 import { cartLink } from './support/header.ts';
 import { focusedText } from './support/orders.ts';
+import { escaped } from './support/regexp.mjs';
 import { addPlacePhoto, chooseProduct, LAST_ONES, madePicture, makeButton, orderLink, pictured, picturePaths, prepareScene, shownPath, SHOWN_PRODUCT, whereField } from './support/scene.ts';
 
 // What stands beside a finished picture of the page «المنتج في غرفتك» (src/in-room/Answer.tsx): its own product, which can be
@@ -186,10 +187,10 @@ test('a picture of the product as the customer wishes it stays the photo of the 
   const wish = new URL((await wished.getAttribute('src'))!, app.baseUrl).pathname;
 
   // The page loads again, so both files have to come from the server, and that of the room comes first.
-  await browser.route(new RegExp(`${RegExp.escape(room)}(\\?|$)`), (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="77" height="60"/>' }));
-  await browser.route(new RegExp(`${RegExp.escape(wish)}(\\?|$)`), async (route) => { await new Promise((resolve) => { setTimeout(resolve, 1000); }); await route.continue(); });
+  await browser.route(new RegExp(`${escaped(room)}(\\?|$)`), (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="77" height="60"/>' }));
+  await browser.route(new RegExp(`${escaped(wish)}(\\?|$)`), async (route) => { await new Promise((resolve) => { setTimeout(resolve, 1000); }); await route.continue(); });
   await app.open('/scene-editor');
-  const asked = browser.waitForResponse(new RegExp(RegExp.escape(room)));
+  const asked = browser.waitForResponse(new RegExp(escaped(room)));
   await orderLink(screen).tap();
   await asked;
   await expect(wishField(main, 1)).toHaveValue('أكبر قليلاً');

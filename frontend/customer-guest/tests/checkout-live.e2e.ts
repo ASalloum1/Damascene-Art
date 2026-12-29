@@ -7,7 +7,7 @@ import { lines } from './support/note-box.ts';
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it skips live-model tests.
 // The lines and the height of the note are measured in checkout.e2e.ts: the model miscounts lines here.
-test('the note and the way of paying at the checkout on an Arabic phone', { tags: ['live-model'], session: 'customer', timeout: 240_000 }, async ({ app, agent, browser, screen }) => {
+test('the checkout reads clearly on an Arabic phone', { tags: ['live-model'], session: 'customer', timeout: 240_000 }, async ({ app, agent, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
@@ -30,8 +30,9 @@ test('the note and the way of paying at the checkout on an Arabic phone', { tags
     await expect(confirmButton(screen)).toBeVisible();
     await expect(main.getByText(/^الدفع عند الاستلام: لا تدفع شيئاً الآن\./)).toBeVisible();
     await browser.evaluate(() => { document.querySelector('main .bill-total')!.scrollIntoView({ block: 'center', behavior: 'instant' }); return null; });
+    // The words of the payment paragraph are read by the locator above; the model judges the look only.
     await agent.assert(
-      'Above the filled button تأكيد الطلب, the bill ends with a row that starts with the word المجموع and an amount in dollars. Under that row a paragraph starts with the bold words الدفع عند الاستلام and goes on with لا تدفع شيئاً الآن, clearly legible against what lies behind it. The row, the paragraphs and the button do not overlap, and no word is cut off.',
+      'Above the filled button تأكيد الطلب, the bill ends with a row that shows the word المجموع and an amount in dollars, and between that row and the button stand two short Arabic paragraphs. The words of the row, of both paragraphs and of the button are clearly legible against what lies behind them. The row, the paragraphs and the button do not overlap, and no word is cut off.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {

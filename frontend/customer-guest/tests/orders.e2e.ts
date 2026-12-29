@@ -40,8 +40,11 @@ test('a past order says in one line that it was delivered and on which day', { s
 // Owner, 28 Dec 2026: the real shop has customers with four orders on their way, and products with long names.
 test('four orders on their way keep the words of their stage whole, and a long product name is not cut off on a phone', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route('**/api/customers/orders', async (route) => {
-    const response = await route.fetch(), body = await response.json(), [one] = body.data.orders;
-    await route.fulfill({ status: 200, json: { ...body, data: { ...body.data, orders: [one, ...['new', 'processing', 'shipped', 'processing'].map((status, at) => ({ ...one, id: 9000 + at, status }))] } } });
+    const response = await route.fetch(), body = await response.json();
+    const past = body.data.orders.find((order: { status: string }) => order.status === 'completed');
+    if (!past) throw new Error('Expected a seeded delivered order.');
+    const current = ['new', 'processing', 'shipped', 'processing'].map((status, at) => ({ ...past, id: 9000 + at, status }));
+    await route.fulfill({ status: 200, json: { ...body, data: { ...body.data, orders: [past, ...current] } } });
   });
   // Her custom requests would stand beside them, in rows of three.
   await browser.route(/\/api\/customers\/special-orders(\?|$)/, async (route) => { const response = await route.fetch(), body = await response.json(); await route.fulfill({ status: 200, json: { ...body, data: { ...body.data, special_orders: [] } } }); });

@@ -3,6 +3,7 @@ import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 import { goTo } from './support/header.ts';
+import { escaped } from './support/regexp.mjs';
 import { addPlacePhoto, expectSceneInOrder, LAST_ONES, madePicture, makeButton, orderLink, picturePaths, prepareScene, shownPath, whereField } from './support/scene.ts';
 
 // «الصور التي صنعتها» (#231): the page «المنتج في غرفتك» shows the customer's last 3 pictures, read from
@@ -174,7 +175,7 @@ test('an earlier picture chosen after a reload continues to a custom order and i
   });
   // Both pictures are the stand-in's, so the one the order takes is known by its address.
   const taken: string[] = [];
-  await browser.route(new RegExp(`(${RegExp.escape(older.path)}|${RegExp.escape(newer.path)})(\\?|$)`), async (route) => {
+  await browser.route(new RegExp(`(${escaped(older.path)}|${escaped(newer.path)})(\\?|$)`), async (route) => {
     taken.push(new URL(route.request.url).pathname);
     await route.continue();
   });
