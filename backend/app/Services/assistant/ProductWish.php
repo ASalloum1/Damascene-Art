@@ -24,6 +24,7 @@ final readonly class ProductWish
         public bool $availableOnly,
         public string $order,
         public ?string $relative = null,
+        public bool $byUse = false,
     ) {}
 
     /**
@@ -34,7 +35,8 @@ final readonly class ProductWish
      */
     public static function fromModel(array $wish, array $shopCategories, array $shownLast = [], ?self $earlier = null): self
     {
-        $words = $wish['words'] ?? '';
+        $words = is_string($wish['words'] ?? null) ? trim(mb_substr(mb_scrub($wish['words']), 0, self::LONGEST_WORDS)) : '';
+        $use = $wish['use'] ?? null;
         $categories = array_filter((array) ($wish['category_ids'] ?? []), is_numeric(...));
         $prices = array_filter(array_column($shownLast, 'price'));
         $relative = $earlier?->relative ?? (in_array($wish['relative'] ?? null, ['cheaper', 'dearer'], true) && $prices !== [] ? $wish['relative'] : null);
@@ -50,8 +52,8 @@ final readonly class ProductWish
         }
 
         return new self(
-            is_string($words) ? trim(mb_substr(mb_scrub($words), 0, self::LONGEST_WORDS)) : '',
-            array_values(array_intersect($shopCategories, array_map(intval(...), $categories))),
+            $words,
+            array_values(array_unique(array_intersect(array_map(intval(...), $categories), $shopCategories))),
             match (true) {
                 $bounded => $earlier->minPrice,
                 $relative === 'dearer' => max($prices) + 0.01,
@@ -65,7 +67,14 @@ final readonly class ProductWish
             ($wish['available_only'] ?? true) !== false,
             $order,
             $relative,
+            $words === '' && ($earlier?->byUse || (is_string($use) && trim($use) !== '')),
         );
+    }
+
+    /** @return array{bool, int} In budget first, then the order of the categories that serve this use. */
+    public function rankForUse(FoundProduct $product): array
+    {
+        return [$product->budget !== 'within', array_search($product->categoryId, $this->categoryIds, true)];
     }
 
     public function hasPrice(): bool
@@ -93,7 +102,7 @@ final readonly class ProductWish
     /** @param  'cheapest'|'dearest'  $order */
     public function atAnyPrice(string $order): self
     {
-        return new self($this->words, $this->categoryIds, null, null, $this->availableOnly, $order);
+        return new self($this->words, $this->categoryIds, null, null, $this->availableOnly, $order, byUse: $this->byUse);
     }
 
     private static function price(mixed $price): ?float

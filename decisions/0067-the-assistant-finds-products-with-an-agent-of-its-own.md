@@ -15,7 +15,9 @@ A model that knows the products can also be wrong about them. A price that is on
 
 **Two roles, and a hand-over for one answer.** Every message goes to the *conversation agent*, which has the store's texts as before. When the customer wants a product, it calls a tool that hands the question to the *product agent*. That one answers this message; the next message starts at the conversation agent again. A second question in the same message («وكيف برجّعها؟») is answered by the conversation agent and stands under the products.
 
-**The product agent has two tools and nothing else.** `search_products` fills in a wish (words, categories, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.
+**The product agent has two tools and nothing else.** `search_products` fills in a wish (use, categories, words, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.
+
+When the customer describes a use without naming a kind, the model states the use first and ranks the shop's categories by how well they serve it. Code keeps that order in the search and on the cards, so a colour or pattern can guide the choice within a category while the customer's price limits and explicit price order still hold.
 
 **Laravel runs the loop; the Python service keeps nothing.** `POST /chat` returns an answer or a hand-over, and `POST /agents/products` returns the tool that the model chose. Laravel carries it out with the shop's own query (`CustomerPortalService::searchProducts`), so a hidden product stays hidden, and calls again. Nothing about products is copied into the service or its index.
 

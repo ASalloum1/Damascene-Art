@@ -63,6 +63,18 @@ class ProductFinderTest extends TestCase
         $this->assertSame([4, 5, 6], $this->sorted(['category_ids' => [$this->categories['trays'], $this->categories['copper']]]));
     }
 
+    public function test_a_use_groups_products_by_the_customers_best_fit_before_the_limit(): void
+    {
+        $trays = $this->categories['trays'];
+        $boxes = $this->categories['boxes'];
+        $wish = ['use' => 'carry things to the table', 'words' => '', 'category_ids' => [999, $trays, $boxes, $trays]];
+
+        $this->assertSame([$trays, $trays, $boxes, $boxes, $boxes], array_column($this->find($wish), 'categoryId'));
+        $this->assertSame([5, 4, 1, 2, 3], $this->ids([...$wish, 'order' => 'cheapest']));
+        $this->assertSame([[5, 'within'], [4, 'above']], $this->marked([...$wish, 'max_price' => 70]));
+        $this->assertSame([1, 2, 3], $this->sorted([...$wish, 'words' => 'صندوق']));
+    }
+
     public function test_the_order_is_by_the_price_that_the_customer_pays_now(): void
     {
         Product::query()->findOrFail(3)->update(['new_price' => 50]);
