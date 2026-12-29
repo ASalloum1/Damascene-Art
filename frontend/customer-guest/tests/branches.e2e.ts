@@ -266,8 +266,8 @@ test('guests enter from desktop and mobile navigation, the footer and the Contac
 
 test('the branches read as signs on a city map with a card for each below it', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await mockMapHost(browser, { fail: true }); // the picture of the map, which is the same on every run
-  // Tall enough for the title, the whole map and the cards in one picture.
-  await browser.setViewport({ width: 1440, height: 1500 });
+  // Include the bottom of every card, even when a branch lists both a mobile and a landline.
+  await browser.setViewport({ width: 1440, height: 1700 });
   await app.open('/branches');
   await mapState(browser, 'failed');
   await sign(screen, second).tap();
