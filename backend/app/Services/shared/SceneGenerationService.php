@@ -29,11 +29,9 @@ use Throwable;
 /**
  * Proxy to the scene-generation service (ai-services/scene-generation).
  *
- * The service URL and its X-API-Key stay on the server. Every failure (not
- * configured, timeout, connection refused, non-2xx, malformed body) returns
- * null so the controller can answer 503 without exposing the URL, the key or
- * the upstream error body. Generated images are stored on the public disk
- * under STORAGE_DIRECTORY; only their URL reaches the browser.
+ * The service URL, key and error body stay on the server. Access refusals
+ * return scene.down. Other outages return null for the controller's usual
+ * 503. Generated images are stored on the public disk under STORAGE_DIRECTORY.
  *
  * A picture takes up to three minutes. Nobody may call this while a transaction
  * is open: SQLite has one writer (ADR 0054).
@@ -290,6 +288,7 @@ class SceneGenerationService
             return null;
         }
 
+        $this->checkAvailability($response);
         $detail = $response->json('detail');
         if ($response->status() === 422 && is_string($detail) && isset(self::UNREADABLE[$detail])) {
             throw ValidationException::withMessages(self::UNREADABLE[$detail]);
@@ -401,6 +400,7 @@ class SceneGenerationService
             return null;
         }
 
+        $this->checkAvailability($response);
         if ($response->failed()) {
             Log::error('SceneGenerationService::createMarketingDraftImage got an error from the scene service.', [
                 'user_id' => $actor->id,
@@ -526,6 +526,16 @@ class SceneGenerationService
         } finally {
             // The picture has come: a busy database must not cost the person the answer.
             rescue(fn () => $booking->release());
+        }
+    }
+
+    private function checkAvailability(Response $response): void
+    {
+        if ($response->status() === 502 && $response->json('detail') === 'generation unavailable') {
+            throw new HttpResponseException(response()->json([
+                'error_code' => 'scene.down',
+                'message' => 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.',
+            ], 503));
         }
     }
 

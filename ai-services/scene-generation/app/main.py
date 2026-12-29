@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.gemini_client import (
     GeneratedImage,
+    GenerationUnavailable,
     SceneGenerationError,
     fit_within,
     generate_image,
@@ -40,6 +41,7 @@ ALLOWED_MIMES = {"image/jpeg", "image/png", "image/webp"}
 UPSTREAM_ERROR = "upstream model error"
 # Refusals that cost the shop nothing. The customer spends a picture only when Laravel saves it.
 UPSTREAM_REFUSED = "upstream model refused the request"
+GENERATION_UNAVAILABLE = "generation unavailable"
 # Laravel tells the customer that their photo is the trouble by this detail.
 UNREADABLE_PLACE = "unreadable place photo"
 UNREADABLE_PRODUCT = "unreadable product photo"
@@ -88,6 +90,8 @@ def run_generation(
         )
     except SceneGenerationError as exc:
         logger.error("%s: generate_image failed (%s, status=%s)", route, exc.error_class, exc.status)
+        if isinstance(exc, GenerationUnavailable):
+            raise HTTPException(502, GENERATION_UNAVAILABLE) from None
         raise HTTPException(502, UPSTREAM_REFUSED if exc.unbilled else UPSTREAM_ERROR) from None
 
 

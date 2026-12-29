@@ -887,7 +887,7 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
 | `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
-| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. A product in a room took 21 to 34 s in the trial of 2026-12-28; other pictures take less, but once one took over 120 s (2026-12-08). |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`). Laravel sends the customer's deadline in `X-Scene-Deadline` so time spent preparing the photos reduces the time available to the model. A timeout can still lose a paid answer. |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
 | `SCENE_CUSTOMER_EDIT_PER_DAY` | Pictures per customer in 24 hours, counted from the first one (ADR 0026). Each generation reserves one place until it ends. Only a picture saved for the customer counts, including one available later in the recent list after a disconnect. A timeout, an unusable answer or a failed save releases its place even if the shop may be billed. |
 | `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` | Optional, default `30`: reads of `GET /customers/scene/customer-edits` per customer per minute, on a budget of their own. |
@@ -910,9 +910,10 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `422` | `scene.no_words_on_tile` | customer-edit: a name or other words were asked for on a product of painted tile, in `text` or in the words of `prompt`. It cannot be engraved |
 | `409` | `scene.in_progress` | customer-edit: the same picture (same person, wish and photo) is still being drawn. Nothing is asked again, and the press is none of the pictures of the day |
 | `429` | `rate_limited` | A limit is reached; see the `Retry-After` header. When it is the limit of the day, the body also has the `allowance` of `GET /staff/scene/allowance`, whose `resets_at` says when the next picture is possible; without it, the limit of the minute was reached |
-| `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
+| `503` | `scene.down` | Generation refused because service access is unavailable, including account, billing and capacity limits. Returned immediately on customer and staff generation routes. |
+| `503` | `scene.unavailable` | Service not configured, down, timed out, or returned another error, no usable image, or (customer edits) an image over 2 MB. Also returned if the customer picture could not be saved after local retries. |
 
-`503` body (the service URL, key and upstream error are never returned):
+For `scene.down` the API message is «الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.» and the English page says "The service is unavailable right now. Please try again later." The service URL, key and upstream error are never returned. Other service failures keep this response.
 
 ```json
 {
@@ -1069,7 +1070,7 @@ Body: `multipart/form-data`
 
 Success `200` returns the draft id and a signed preview URL that expires after 30 minutes.
 
-`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). A service failure (down, timeout, upstream error or rate limit) answers `503` `scene.unavailable` without upstream details.
+`422` answers `{ message, error_code, errors }` with an Arabic `message`: `error_code` is `scene.image_format_invalid` (missing or non-image file), `scene.image_too_large` (over 10 MB) or `validation_failed` (other fields). Service failures return the same `503` codes and messages as customer generation (`scene.down` or `scene.unavailable`). Both still count against the staff allowance.
 
 Possible errors: `401`, `403`, `422`, `429`, `503`.
 

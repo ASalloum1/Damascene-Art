@@ -36,6 +36,30 @@ class SceneGenerationError(Exception):
         self.unbilled = unbilled
 
 
+class GenerationUnavailable(SceneGenerationError):
+    """Service access was refused. Never pass the provider's explanation on."""
+
+
+def access_refused(exc: Exception, status: int | None) -> bool:
+    if status in (401, 402, 403, 429):
+        return True
+    if status != 400:
+        return False
+    # A bad request can also mean a malformed prompt or a model setting. Only recognise access errors.
+    body = getattr(exc, "details", None)
+    error = body.get("error", body) if isinstance(body, dict) else {}
+    details = error.get("details") if isinstance(error, dict) else None
+    if isinstance(details, list) and any(
+        isinstance(item, dict) and item.get("reason") in {"API_KEY_INVALID", "API_KEY_EXPIRED", "BILLING_DISABLED"}
+        for item in details
+    ):
+        return True
+    message = str(getattr(exc, "message", "")).lower()
+    return "billing" in message or (
+        "api key" in message and any(term in message for term in ("not valid", "invalid", "expired", "revoked"))
+    )
+
+
 @dataclass(frozen=True)
 class GeneratedImage:
     data: bytes
@@ -49,8 +73,10 @@ def get_gemini_client():
     """The shared SDK client, created on first use (a FastAPI dependency)."""
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        # HttpOptions.timeout is in milliseconds; the SDK does not retry unless told to.
-        http_options=types.HttpOptions(timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000),
+        http_options=types.HttpOptions(
+            timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
 
 
@@ -133,7 +159,10 @@ def generate_image(
         )
     except Exception as exc:  # the SDK raises APIError subclasses and transport errors
         status = getattr(exc, "code", None)
-        raise SceneGenerationError(
+        if not isinstance(status, int):
+            status = None
+        failure = GenerationUnavailable if access_refused(exc, status) else SceneGenerationError
+        raise failure(
             f"model call failed ({type(exc).__name__}, status={status})",
             error_class=type(exc).__name__,
             status=status,

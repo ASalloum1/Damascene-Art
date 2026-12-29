@@ -70,7 +70,7 @@ The thinking level is set per path from `.env` and passed to the SDK as `Generat
 
 Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that its model rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` and `gemini-nano-banana-3` accept `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
 
-Each Gemini call ends after `GEMINI_TIMEOUT_SECONDS` (default 170) and answers `502`; Laravel's `SCENE_SERVICE_TIMEOUT` (default 180) stays above it, so Laravel never drops a call that Gemini is still billing. The call runs in a worker thread, so `/health` and a second generation are answered while one waits on Gemini.
+The Gemini transport timeout is `GEMINI_TIMEOUT_SECONDS` (default 170 seconds). Laravel sends `X-Scene-Deadline` on customer requests, a Unix timestamp based on `SCENE_SERVICE_TIMEOUT` (default 180 seconds). Just before asking Gemini, the worker shortens the timeout to fit the time left, reserving five seconds to encode and return the picture. With no time left it skips the call. A timeout or a lost reply can still cost the shop money. Laravel releases the customer's reservation and logs "possibly billed" when the outcome is uncertain. The call runs in a worker thread so `/health` stays responsive.
 
 Every response carries the image's real type in `image_mime` (`image/jpeg`, `image/png` or `image/webp`), read from the bytes, because the model can label JPEG output as PNG. Interim "thought" images are skipped. A customer edit larger than `CUSTOMER_EDIT_MAX_OUTPUT_BYTES` (default 2,000,000 bytes) is re-encoded as JPEG, and downscaled if needed, so it fits the 2 MB output cap (see ADR 0026). The custom-order form it is handed to accepts up to 10 MB.
 
@@ -134,4 +134,14 @@ uv pip install --python .venv/bin/python -r requirements.txt -r requirements-tes
 | POST   | /product-wish  | yes              | A shop product as a customer wishes it, with a name on it or another change |
 | POST   | /marketing     | yes              | Manager / admin themed marketing scene |
 
-Laravel proxies `/themes` as `GET /api/customers/scene/themes`, and `/customer-edit` and `/product-wish` both as `POST /api/customers/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`. Invalid input is `422`; any model failure is `502` with the generic detail `upstream model error` (the provider's text, which can include quota details, is only logged by class and status). When Google answered with an HTTP error or was never reached, it bills nothing, and the detail is `upstream model refused the request`: Laravel then does not count the picture against the customer's daily limit.
+Laravel proxies `/themes` as `GET /api/customers/scene/themes`, and `/customer-edit` and `/product-wish` both as `POST /api/customers/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`. See the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`.
+
+Invalid input returns `422`. Model failures return `502` with one fixed detail. Logs identify the exception class and status without provider text. The SDK makes one attempt.
+
+| Detail | Meaning |
+| --- | --- |
+| `generation unavailable` | Access, credit, billing or capacity refusal. Laravel returns `scene.down` on all generation routes. |
+| `upstream model refused the request` | Other HTTP errors, a blocked prompt without candidates or a call known never to have reached Google. |
+| `upstream model error` | All other failures, including a lost reply, an unusable image and a safety stop after processing. |
+
+[Google's billing rules](https://ai.google.dev/gemini-api/docs/billing#am-i-charged-for-failed-requests) distinguish HTTP errors and blocked prompts from a safety stop that can cost input tokens. See also [Google's error guide](https://ai.google.dev/gemini-api/docs/troubleshooting). In all three cases Laravel releases the customer's place. Only a picture saved for immediate use or later recovery counts. Staff still count attempts.

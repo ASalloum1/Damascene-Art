@@ -232,6 +232,33 @@ def test_missing_api_key_is_401(api):
 
 # ── Upstream failures never leak the key or the provider's text ────
 
+@pytest.mark.parametrize("code, error", [
+    (401, {}), (402, {}), (403, {}), (429, {"status": "RESOURCE_EXHAUSTED"}),
+    (400, {"details": [{"reason": "API_KEY_INVALID"}]}),
+    (400, {"message": "API key not valid. Please pass a valid API key."}),
+    (400, {"message": "The provided API key is invalid."}),
+    (400, {"message": "Your API key has expired."}),
+    (400, {"status": "FAILED_PRECONDITION", "message": "Please enable billing."}),
+])
+@pytest.mark.parametrize("route", ["/customer-edit", "/product-wish", "/marketing"])
+def test_an_outage_has_a_fixed_detail_and_no_retry(api, route, code, error):
+    from google.genai import errors
+
+    client = api.use(errors.ClientError(code, {"error": {"code": code, **error}}))
+    result = api.post(route, files=upload(), data={"prompt": "edit", "theme_id": "polished_marble"})
+    assert (result.status_code, result.json()) == (502, {"detail": "generation unavailable"})
+    assert len(client.calls) == 1
+
+
+@pytest.mark.parametrize("code", [400, 404, 500, 503])
+def test_other_http_errors_still_have_their_own_detail(api, code):
+    from google.genai import errors
+
+    api.use(errors.APIError(code, {"error": {"code": code, "message": "bad model"}}))
+    result = api.post("/customer-edit", files=upload(), data={"prompt": "edit"})
+    assert result.json() == {"detail": "upstream model refused the request"}
+
+
 def test_a_blocked_prompt_is_unbilled_but_a_safety_stop_can_cost_input_tokens(api):
     from types import SimpleNamespace
 
