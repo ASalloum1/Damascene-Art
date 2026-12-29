@@ -8,9 +8,8 @@ use App\Services\search\SearchText;
 /**
  * Hands a customer over to a person of the store's team (#199): a word of regret, and a message that is ready to be sent.
  * The owner decided which cases come here at once, before the assistant tries to solve them. The message goes out in the
- * customer's name, so it is what they wrote. The model writes one too (app/agents/person.py), and it is not used: no rule
- * was found that notices each wish that it adds. The customer reads the message, changes it and sends it as any other
- * message to the team; nothing here sends it or says when somebody answers.
+ * customer's name, so it is what they wrote. The model chooses only the topic. The customer reads the message,
+ * changes it and sends it as any other message to the team. Nothing here sends it or says when somebody answers.
  */
 final class PersonAgent implements Agent
 {

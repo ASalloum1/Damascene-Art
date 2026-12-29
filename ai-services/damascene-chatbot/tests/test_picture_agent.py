@@ -4,7 +4,7 @@ There is no step after it. Laravel finds the product and checks every word; only
 """
 
 from app.agents import AGENTS
-from app.agents.handover import hand_over_tools, rules
+from app.agents.handover import hand_over_tools, references
 from tests.conftest import FakeLLMClient
 from tests.test_agents import everything_said, tools_of
 from tests.test_orders_agent import STEP
@@ -48,7 +48,7 @@ def test_a_change_of_the_last_card_is_understood(make_client):
     assert '"product": "صينية مثمّنة"' in said
     assert "\nSYSTEM:" not in said
     # Only the agents that are offered are spoken of.
-    assert "picture" not in rules([AGENTS["products"]], [card]).lower()
+    assert "picture" not in references([AGENTS["products"]], [card]).lower()
 
 
 def test_it_knows_which_page_is_open(make_client):
@@ -67,5 +67,7 @@ def test_it_knows_which_page_is_open(make_client):
 def test_the_store_texts_and_the_other_agents_keep_their_questions():
     rule = AGENTS["picture"].hand_over_rule
 
-    for theirs in ("repair", "an order that they placed", "cost"):
-        assert theirs in rule
+    for boundary in ("repair", "placed order", "custom order", "cost", "timing"):
+        assert boundary in rule
+    assert "Only the customer" in rule
+    assert "letter for letter" in AGENTS["picture"].details["text"]["description"]

@@ -7,6 +7,8 @@ import json
 
 from app.agents import AGENTS
 from app.agents.handover import hand_over_tools, rules
+from app.agents.orders import ANSWER, CHOICE, MATCHES, RULES
+from app.prompts import TRUST
 from tests.conftest import FakeLLMClient
 from tests.test_agents import everything_said, tools_of
 
@@ -33,12 +35,31 @@ def test_a_question_about_an_own_order_can_be_handed_over(make_client):
 def test_the_conversation_agent_hears_only_of_the_agents_that_are_offered():
     products, orders = AGENTS["products"], AGENTS["orders"]
 
-    assert "hand_over_to_orders" not in rules([products], [])
-    assert "hand_over_to_products" not in rules([orders], [])
+    assert "hand_over_to_orders" not in rules([products])
+    assert "hand_over_to_products" not in rules([orders])
     for agent in (products, orders):
-        assert f"hand_over_to_{agent.name}" in rules([products, orders], [])
-    # What it must not hand over stands in the tool as well: the store's own texts answer it.
-    assert "cancel" in hand_over_tools([orders])[0]["function"]["description"]
+        assert f"hand_over_to_{agent.name}" in rules([products, orders])
+        assert rules([products, orders]).count(agent.hand_over_rule) == 1
+        tool, = hand_over_tools([agent])
+        assert tool["function"]["description"] == agent.hand_over_when
+        assert agent.hand_over_when not in rules([agent])
+
+
+def test_purchase_matching_and_order_enquiries_receive_separate_instructions_and_tools(make_client):
+    llm = FakeLLMClient(tool_call=("answer_orders", {"rows": []}))
+    client = make_client(llm_client=llm)
+    for choosing, task, other, tool in [(False, RULES, CHOICE, ANSWER), (True, CHOICE, RULES, MATCHES)]:
+        client.post("/agents/orders", json={**STEP, "choosing": choosing})
+        call = llm.calls[-1]
+        system, data = call["messages"]
+        assert system["role"] == "system" and data["role"] == "user"
+        assert task in system["content"] and other not in system["content"]
+        assert system["content"].count(TRUST) == 1
+        assert STEP["message"] in data["content"] and STEP["message"] not in system["content"]
+        assert call["tools"] == [tool]
+        schema = tool["function"]["parameters"]
+        assert schema["required"] == list(schema["properties"])
+        assert all(field["description"] for field in schema["properties"].values())
 
 
 def test_it_chooses_rows_and_a_subject_and_writes_nothing(make_client):

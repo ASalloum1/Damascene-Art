@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * When a person of the store's team takes over (#199). The owner decided which cases get the offer at once. The model
- * is played here: it names the topic and prepares the customer's message. Nothing is sent by the assistant.
+ * names the topic. Some replies also include an unsolicited draft to check that only the customer's words are used.
  */
 class PersonAgentTest extends TestCase
 {
