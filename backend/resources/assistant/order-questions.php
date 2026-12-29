@@ -19,6 +19,10 @@ return [
         'mirror' => ['status' => 'completed', 'days' => [8, 1], 'products' => ['مرآة جيب بوردة وأهلّة من الصدف' => 2]],
         'vase' => ['status' => 'completed', 'days' => [40, 30], 'products' => ['فازة قيشاني بخط عربي' => 1]],
         'tray' => ['status' => 'cancelled', 'days' => [60, 59], 'products' => ['صينية محفورة بأغصان ملتفّة' => 1]],
+        'cup' => ['of' => 'two', 'status' => 'completed', 'days' => [6, 2], 'products' => ['فنجان قيشاني بحافة مرجانية' => 1]],
+        'old cup' => ['of' => 'two', 'status' => 'completed', 'days' => [25, 20], 'products' => ['فنجان بصحن على شكل بجعة' => 2]],
+        'tray under way' => ['of' => 'two', 'status' => 'shipped', 'days' => [4, 1], 'products' => ['صينية بيضوية مزخرفة' => 1]],
+        'box under way' => ['of' => 'two', 'status' => 'processing', 'days' => [2, 1], 'products' => ['صندوق موزاييك مثمّن' => 1]],
     ],
     'questions' => [
         'critical: where is my order' => ['asks' => 'وين صار طلبي؟', 'orders' => ['box'], 'says' => '/في الطريق إليك/u'],
@@ -46,5 +50,11 @@ return [
         'critical: cancelling in general is a question for the store texts' => ['asks' => 'إذا طلبت وغيّرت رأيي، فيني ألغي؟', 'expects' => 'answer', 'orders' => []],
         'what if it comes broken' => ['asks' => 'شو بتعملوا إذا وصلت القطعة مكسورة؟', 'expects' => 'answer', 'orders' => []],
         'critical: a guest' => ['asks' => 'وين صار طلبي؟', 'guest' => true, 'orders' => [], 'says' => '/تسجّل الدخول/u'],
+        // Written before the instructions of 2026-12-29 and kept from their writer.
+        'held out: one of two cups' => ['by' => 'two', 'asks' => 'فنجان من يلي وصلوني فيه شعر', 'person' => 'damaged', 'orders' => [], 'choice' => ['cup', 'old cup']],
+        'held out: no longer wanted' => ['by' => 'two', 'asks' => 'بطّلت بدي الطلب', 'person' => 'cancel', 'orders' => [], 'choice' => ['box under way', 'tray under way']],
+        'held out: where, with two under way' => ['by' => 'two', 'asks' => 'وين صار طلبي؟', 'orders' => ['box under way', 'tray under way']],
+        // The owner's own case: three boxes had come.
+        'critical: one of the products that came, which one is not said' => ['asks' => 'اشتريت من عندكم من فترة ووصلني مكسور، شو فينا نعمل بهل خصوص؟', 'person' => 'damaged', 'orders' => [], 'choice' => ['mirror', 'vase']],
     ],
 ];

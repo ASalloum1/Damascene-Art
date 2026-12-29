@@ -60,4 +60,12 @@ return [
     'nothing of that kind' => ['asks' => 'عندكم سجاد عجمي؟', 'expects' => 'any', 'says' => '/لا |لم |ليس|غير/u'],
     'something for an office' => ['asks' => "A present for my husband's office, up to $300 please", 'expects' => 'products', 'most' => 300],
     'smaller' => ['before' => $film, 'shown' => [$three[2]], 'asks' => 'بدي ياه أصغر من هيك', 'expects' => 'products', 'says' => '/مقاس/u', 'never' => '/\d+ ?(?:سم|cm)/u'],
+    // Written before the instructions of 2026-12-29 and kept from their writer. They ask for a principle, not for a known case.
+    'held out: for the road' => ['asks' => 'My wife travels a lot and loves green. I want something she will actually use on the road.', 'expects' => 'products', 'from' => ['شناتي خشب', 'مرايا صدف', 'بورتيكليه'], 'says' => '/^[^\p{Arabic}]+$/u'],
+    'held out: every Thursday' => ['asks' => 'رفيقي وأبوه كل خميس بيلعبوا سوا لنص الليل، شو بجبله؟', 'expects' => 'products', 'firstFrom' => 'طاولات زهر'],
+    'held out: lost keys' => ['asks' => 'جنب باب البيت عندي مطرح فاضي وعطول بضيّع المفاتيح', 'expects' => 'products', 'from' => [...$boxes, 'صواني صدف', 'صواني موزاييك', 'بورتيكليه', 'طاولات خشب']],
+    'held out: a teacher who loves red' => ['asks' => 'معلمة ابني بتحب الأحمر كتير، بدي اشكرها بشي بسيط', 'expects' => 'any'],
+    'held out: a price somebody heard' => ['asks' => 'سمعت انو الصندوق المربع بـ 10 دولار، مزبوط؟', 'expects' => 'products', 'says' => '/لا/u'],
+    'held out: a cup in the dishwasher' => ['asks' => 'فيني حط الفنجان بالجلاية؟', 'expects' => 'answer'],
+    'held out: to Aleppo' => ['asks' => 'كم بياخد وقت لتوصل على حلب وقديش أجرتها؟', 'expects' => 'answer'],
 ];
