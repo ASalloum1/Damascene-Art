@@ -187,6 +187,8 @@ class AssistantAnswerCheckTest extends TestCase
             'We have five boxes available.',
             'We have five wooden boxes available.',
             'لدينا ثلاثة صناديق كبيرة متوفرة.',
+            'لدينا ثلاث علب في المخزون.',
+            'لدينا أربعة منتجات على الأقل في المخزون.',
             'Two trays are available.',
             'We have 2 pieces in stock.',
             'Only two left.',
@@ -205,6 +207,7 @@ class AssistantAnswerCheckTest extends TestCase
         return self::table([
             'اتصل على 1234567.',
             'Call us at 123-4567.',
+            'Call the store at 1234567.',
             'Call 123456.',
             'رقم الهاتف 123456.',
             'واتساب واحد اثنين ثلاثة أربعة خمسة ستة سبعة.',
@@ -217,6 +220,8 @@ class AssistantAnswerCheckTest extends TestCase
             'We will deliver in two days.',
             'نضمن التوصيل غداً.',
             'سيصلك الطلب خلال ثلاثة أيام.',
+            'الطلب سيصل غداً.',
+            'If you order, we will deliver tomorrow.',
             'التوصيل بكرا.',
             'لا نضمن التوصيل اليوم لكن نضمنه غداً.',
             'We cannot guarantee delivery today but we guarantee delivery tomorrow.',
@@ -248,6 +253,26 @@ class AssistantAnswerCheckTest extends TestCase
     {
         $this->assertSame($sentence, $this->aboutProducts()->keep($sentence));
         $this->assertSame($sentence, AnswerCheck::aboutTheStore([], [], [95.0])->keep($sentence));
+    }
+
+    public static function ordinaryAdvice(): array
+    {
+        return self::table([
+            'If your order arrives tomorrow, please check it.',
+            'You may request delivery tomorrow.',
+            'إذا وصل طلبك غداً، افحصه.',
+            'You have two days left.',
+            'تبقى ثلاثة أيام.',
+            'Two payment methods are available.',
+            'لدينا خمسة خيارات متاحة.',
+            'Only the team knows whether five boxes are available.',
+        ]);
+    }
+
+    #[DataProvider('ordinaryAdvice')]
+    public function test_a_deadline_choice_or_condition_is_no_delivery_or_stock_promise(string $sentence): void
+    {
+        $this->assertSame($sentence, $this->aboutTheStore()->keep($sentence));
     }
 
     public function test_contact_and_delivery_advice_stays(): void

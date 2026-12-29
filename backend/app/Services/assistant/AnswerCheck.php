@@ -275,7 +275,7 @@ final readonly class AnswerCheck
         preg_match_all(self::PHONE, $sentence, $phones);
         if (preg_match('/'.self::CONTACT.'/u', implode(' ', $words))) {
             $numbers = Amounts::withDigits($words);
-            preg_match_all('/'.self::CONTACT.'(?: (?:us|at|on|number|is|بنا|معنا|علي|رقم|هو)){0,3} (\d(?: ?\d){5,})\b/u', $numbers, $local);
+            preg_match_all('/'.self::CONTACT.'(?:(?: \p{L}+){0,3} (?:at|on|علي))?(?: (?:us|number|is|بنا|معنا|رقم|هو)){0,2} (\d(?: ?\d){5,})\b/u', $numbers, $local);
             $phones[0] = [...$phones[0], ...$local[1]];
         }
         preg_match_all(self::ADDRESS, $sentence, $addresses);
@@ -317,7 +317,12 @@ final readonly class AnswerCheck
             if (preg_match('/\b(?:cannot|cant|not|no|لا|لن|غير) (?:\w+ )?(?:'.self::COMMITMENT.'|'.self::ARRIVAL.')/u', $part)) {
                 continue;
             }
-            if (preg_match('/'.self::COMMITMENT.'|'.self::ARRIVAL.'.*'.self::DAY.'/u', $part)) {
+            if (preg_match('/'.self::COMMITMENT.'/u', $part)) {
+                return true;
+            }
+            // “If it arrives tomorrow” and “request delivery tomorrow” set no date.
+            $assertion = preg_replace('/\b(?:(?:if|whether|اذا)(?: (?!will\b)\w+){0,2}|request) '.self::ARRIVAL.'/u', '', $part);
+            if (preg_match('/'.self::ARRIVAL.'.*'.self::DAY.'/u', $assertion)) {
                 return true;
             }
             if (preg_match('/\b(?:will|س[يت]صل\p{L}*|سنوصل\p{L}*)\b/u', $part)
@@ -344,7 +349,8 @@ final readonly class AnswerCheck
         if (! $left && ! $available && ! preg_match('/\b(?:لدينا|عندنا|we have)\b/u', $text)) {
             return false;
         }
-        if (! array_any(Amounts::in($sentence), fn (array $amount): bool => $amount['money'] === null && ! $amount['measured'] && (! $amount['price'] || $amount['counted']))) {
+        if (! array_any(Amounts::in($sentence), fn (array $amount): bool => $amount['money'] === null && ! $amount['measured']
+            && ! $amount['period'] && (! $amount['price'] || $amount['counted']))) {
             return false;
         }
         if ($this->aboutProducts && $left) {
@@ -356,7 +362,8 @@ final readonly class AnswerCheck
 
         return preg_match('/\b(?:[وف]?(?:متوفر|متاح|موجود|[يت]توفر|بقي|تبقي)\p{L}*|available)(?: (?:لدينا|عندنا|منه|منها|only))? \d+'
             .'|\b(?:لدينا|عندنا|we have) \d+ (?:قطع\p{L}*|حبات|pieces?|units?)\b'
-            .'|(?<!of )(?<!من )\b\d+(?! (?:shipping|sizes?|options?)\b)(?: (?!within\b|ضمن\b)\p{L}+){0,2}(?: are| is)? (?:available|left|remaining|in stock|متوفر\p{L}*|متاح\p{L}*|باقي\p{L}*)\b/u', $numbered) === 1;
+            .'|(?<!whether )(?<!of )(?<!من )\b\d+(?! (?:shipping|sizes?|options?|payment|خيار\p{L}*)\b)(?: (?!within\b|ضمن\b)\p{L}+){0,2}'
+            .'(?:(?: are| is)? (?:available|left|remaining|متوفر\p{L}*|متاح\p{L}*|باقي\p{L}*)|(?: \p{L}+)? (?:in stock|في مخزون))\b/u', $numbered) === 1;
     }
 
     private function quotesOnlyNames(string $sentence): bool

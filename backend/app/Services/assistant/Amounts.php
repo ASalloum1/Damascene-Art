@@ -22,7 +22,9 @@ final class Amounts
     private const REACH = 3;
 
     /** What is counted or measured, not paid. */
-    private const COUNTED = '/^(?:[%٪]|يوم.*|ايام|ساع.*|دقيق.*|دقائق|دقايق|شهر.*|اشهر|شهور|سن[هوي].*|عام.*|اعوام|اسبوع.*|اسابيع|مر[هات]+|قطع.*|منتج.*|هدي.*|هدايا|خيار.*|طلب.*|صور.*|صندوق.*|صناديق|سم|سنتيمتر.*|مم|متر|كغ|days?|hours?|minutes?|weeks?|months?|years?|times?|pieces?|products?|gifts?|options?|orders?|photos?|boxes|cm|mm|kg)$/u';
+    private const PERIOD = '/^(?:يوم.*|ايام|ساع.*|دقيق.*|دقائق|دقايق|شهر.*|اشهر|شهور|سن[هوي].*|عام.*|اعوام|اسبوع.*|اسابيع|مر[هات]+|days?|hours?|minutes?|weeks?|months?|years?|times?)$/u';
+
+    private const COUNTED = '/^(?:[%٪]|قطع.*|منتج.*|هدي.*|هدايا|خيار.*|طلب.*|صور.*|صندوق.*|صناديق|سم|سنتيمتر.*|مم|متر|كغ|pieces?|products?|gifts?|options?|orders?|photos?|boxes|cm|mm|kg)$/u';
 
     private const UNIT = '/^(?:سم|سنتي.*|مم|ملم|متر|كغ|كيلو.*|cm|mm|kg|inch(?:es)?)$/u';
 
@@ -54,7 +56,7 @@ final class Amounts
      * `price`: a price word stands before it. `for`: «بـ 40». `counted`: it counts, measures or numbers something, and
      * `measured` says that it is a size or a weight.
      *
-     * @return list<array{value: float, money: 'dollar'|'other'|null, spelled: bool, price: bool, for: bool, counted: bool, measured: bool}>
+     * @return list<array{value: float, money: 'dollar'|'other'|null, spelled: bool, price: bool, for: bool, counted: bool, measured: bool, period: bool}>
      */
     public static function in(string $text): array
     {
@@ -71,6 +73,7 @@ final class Amounts
             $signOfTheNext = $after === '$' && ($tokens[$end + 2]['value'] ?? null) !== null;
             $beside = [$signOfTheNext ? '' : $after, $before];
             $isMeasured = preg_match(self::UNIT, $after) === 1 || preg_match(self::MEASURED, $before) === 1;
+            $period = preg_match(self::PERIOD, $after) === 1;
             $amounts[] = [
                 'value' => $value,
                 'money' => match (true) {
@@ -82,9 +85,10 @@ final class Amounts
                 'price' => preg_grep(self::PRICE_WORD, array_column(array_slice($tokens, max(0, $at - self::REACH), min($at, self::REACH)), 'word')) !== [],
                 'for' => $before === 'ب' || $tokens[$at]['for'],
                 // «تُرد تكلفة الشحن مرة واحدة»: a lone «واحدة» counts the word before it.
-                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1 || preg_match(self::NUMBERED, $before) === 1
+                'counted' => $isMeasured || $period || preg_match(self::COUNTED, $after) === 1 || preg_match(self::NUMBERED, $before) === 1
                     || ($value === 1.0 && $tokens[$at]['spelled'] && ! $tokens[$at]['for'] && $before !== 'ب'),
                 'measured' => $isMeasured,
+                'period' => $period,
             ];
             $at = $end;
         }
