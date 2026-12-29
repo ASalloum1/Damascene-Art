@@ -2,22 +2,15 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { close, load } from './load.mjs';
+import { assistantBrowser } from './support/assistantBrowser.mjs';
 
 // Questions about the customer's own orders (#199): who is signed in is asked at another address, and what an answer said
 // about their orders is for them only, also on a computer that somebody else uses after them.
-const storage = () => { const kept = new Map(); return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }; };
-globalThis.localStorage = storage();
-globalThis.sessionStorage = storage();
-globalThis.window ??= globalThis;
+assistantBrowser();
 globalThis.location ??= new URL('https://shop.test/');
-globalThis.document ??= { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOMER=token' };
-globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
-globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
-globalThis.cancelAnimationFrame ??= clearTimeout;
 const heard = {};
 // Keep dispatching to this tab after the simultaneous-press test loads a second copy of chat.ts.
 globalThis.addEventListener = (name, listener) => { heard[name] ??= listener; };
-Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 
 const ORDER = { id: 31, order_number: 'ORD-20261226-0031', status: 'shipped', placed_at: '2026-12-26T08:00:00Z' };
 const SAID = { response: 'طلبك في الطريق إليك.', session_id: 's', products: [], orders: [ORDER], also: '', asked: false, weak: false, sign_in: false, person: null };

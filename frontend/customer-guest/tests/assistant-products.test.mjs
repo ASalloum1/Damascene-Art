@@ -2,17 +2,10 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { close, load } from './load.mjs';
+import { assistantBrowser } from './support/assistantBrowser.mjs';
 
 // The products of an answer (#199): the conversation keeps which ones they were and why, never what they cost.
-const storage = () => { const kept = new Map(); return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }; };
-globalThis.localStorage = storage();
-globalThis.sessionStorage = storage();
-globalThis.window ??= globalThis;
-globalThis.document ??= { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOMER=token' };
-globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
-globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
-globalThis.cancelAnimationFrame ??= clearTimeout;
-Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+assistantBrowser();
 
 const box = { id: 7, name: 'صندوق موزاييك', english_name: 'Mosaic box', details: null, details_en: null, image: null, images: ['/storage/product-images/7/0.jpg'], price: 95, old_price: 120, new_price: 95, in_stock: true, average_rate: 4.5, category: null, created_at: '2026-12-01' };
 const asked = [];

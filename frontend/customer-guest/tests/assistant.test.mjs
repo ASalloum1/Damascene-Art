@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { close, load } from './load.mjs';
+import { storage } from './support/assistantBrowser.mjs';
 
-const kept = new Map();
-globalThis.sessionStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+globalThis.sessionStorage = storage();
 after(close);
 const { beginDraft, setDraft } = await load('assistant/chat.ts');
 const typed = () => globalThis.sessionStorage.getItem('damascene.chatbot.draft') ?? '';

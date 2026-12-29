@@ -2,19 +2,12 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { close, load } from './load.mjs';
+import { assistantBrowser } from './support/assistantBrowser.mjs';
 
 // A wish for a picture of a product (#199): the conversation keeps what is to be made and says it with the next question,
 // so that "bigger" is understood, and the shop hears which product's page is open beside the window.
-const storage = () => { const kept = new Map(); return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }; };
-globalThis.localStorage = storage();
-globalThis.sessionStorage = storage();
-globalThis.window ??= globalThis;
+assistantBrowser();
 globalThis.location = new URL('https://shop.test/');
-globalThis.document ??= { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOMER=token' };
-globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
-globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
-globalThis.cancelAnimationFrame ??= clearTimeout;
-Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 
 const tray = (id) => ({ id, name: `صينية ${id}`, english_name: null, price: 78, images: [], in_stock: true, reason: '' });
 const CARD = { kind: 'writing', product: tray(47), text: 'ليان', hand: null, craft: 'shell', wish: '', ready: false };
