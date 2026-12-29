@@ -124,14 +124,14 @@ final class PictureAgent implements Agent
     {
         $words = $question->customerWords();
         $shown = $product === null ? null : $this->shop->productsByIds([$product])->first();
-        $text = $kind === 'room' ? '' : (self::written($details['text'] ?? '', $words) ?: $before['text'] ?? '');
+        [$text, $offset] = $kind === 'room' ? ['', null] : self::written($details['text'] ?? '', $words, $before['text'] ?? '');
         // What they chose before holds until they say otherwise now.
         $now = array_diff(SearchText::fold(implode(' ', $before === null ? $words : [$question->message])), SearchText::fold(implode(' ', [$details['product'] ?? '', $shown?->name, $shown?->english_name])));
         $hand = self::named($details['hand'] ?? '', PictureCard::HANDS, $now) ?? $before['hand'] ?? null;
         $craft = self::named($details['craft'] ?? '', PictureCard::CRAFTS, $now) ?? $before['craft'] ?? null;
         // Only the team says how writing is put on copper or brass.
         $craft = $shown !== null && Lettering::on($shown) === Lettering::NO_SHELL ? null : $craft;
-        $wish = self::wish($details['wish'] ?? '', $kind, $text, $question, $before['wish'] ?? '');
+        $wish = self::wish($details['wish'] ?? '', $kind, $text, $question->message, $before['wish'] ?? '', $offset);
         $kind = $kind === 'change' && ($text !== '' || ($before['kind'] ?? null) === 'writing') ? 'writing' : $kind;
 
         return new PictureCard(
@@ -180,27 +180,41 @@ final class PictureAgent implements Agent
      * The words for the product as the customer wrote them, or nothing: a letter that the model changed would be made.
      *
      * @param  list<string>  $words
+     * @return array{string, int|null} the letters and their byte offset in the current message, if there
      */
-    private static function written(string $text, array $words): string
+    private static function written(string $text, array $words, string $previous): array
     {
         $text = mb_trim(self::plain($text), ' «»"“”\'');
-        if (mb_strlen($text) > PictureCard::LONGEST_TEXT || preg_match('/[\p{L}\p{N}]/u', $text) !== 1) {
-            return '';
+        // A name carried over from the last card need not be part of this wish at all.
+        if (mb_strlen($text) > PictureCard::LONGEST_TEXT || preg_match('/[\p{L}\p{N}]/u', $text) !== 1
+            || ($text === $previous && ! preg_match(self::WRITTEN, implode(' ', SearchText::fold(array_last($words)))))) {
+            return [$previous, null];
         }
-        foreach (array_reverse($words) as $said) {
-            // «لليان» is «ل» before «ليان». Before any other name nobody can tell: «ليان» would become «يان».
-            if (preg_match('/(?<![\p{L}\p{M}\p{N}])(?:ل(?=ل))?\K'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/iu', self::plain($said), $found) === 1) {
-                return $found[0];
+        // «لليان» is «ل» before «ليان». Before any other name nobody can tell: «ليان» would become «يان».
+        $pattern = '/(?<![\p{L}\p{M}\p{N}])(?:ل(?=ل))?\K'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/iu';
+        foreach (array_reverse($words) as $ago => $said) {
+            $message = self::plain($said);
+            if (! preg_match_all($pattern, $message, $found, PREG_OFFSET_CAPTURE)) {
+                continue;
             }
+            // In “a Rose pattern and write Rose” only the second Rose belongs in the text field.
+            $matches = array_filter($found[0], fn (array $match): bool => $match[0] === $text) ?: $found[0];
+            $inscription = array_find($matches, function (array $match) use ($message): bool {
+                $before = SearchText::fold(substr($message, 0, $match[1]));
+
+                return preg_match(self::WRITTEN, (string) array_last($before)) === 1;
+            }) ?? array_first($matches);
+
+            return [$inscription[0], $ago === 0 ? $inscription[1] : null];
         }
 
-        return '';
+        return [$previous, null];
     }
 
     /** One way to write each letter, and one space between words. */
     private static function plain(string $text): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', Normalizer::normalize(mb_scrub($text)) ?: ''));
+        return trim((string) preg_replace('/\s+/u', ' ', (string) Normalizer::normalize(mb_scrub($text))));
     }
 
     /**
@@ -213,14 +227,24 @@ final class PictureAgent implements Agent
     }
 
     /** All that they have wished so far: every picture starts again from the product's own photo. */
-    private static function wish(string $wish, string $kind, string $text, Question $question, string $before): string
+    private static function wish(string $wish, string $kind, string $text, string $message, string $before, ?int $inscription): string
     {
         // «وخشبها» may lose the letter that only links it, and «بالصالون» may be told as «في الصالون».
-        $said = ' '.implode(' ', SearchText::fold(implode(' ', $question->customerWords()))).' ';
+        $said = ' '.implode(' ', SearchText::fold($message)).' ';
         $isTheirs = array_all(SearchText::fold($wish), fn (string $word): bool => $word === 'في' || preg_match("/ [وفبل]?$word /u", $said) === 1);
-        $new = self::plain($isTheirs && ($wish !== '' || $kind !== 'change' || $text !== '') ? $wish : $question->message);
-        // The name has a place of its own, where the customer can still change it.
-        $new = mb_trim(self::plain($text === '' ? $new : str_replace($text, '', $new)), ' .،,؛;«»"“”');
+        $message = self::plain($message);
+        $new = $isTheirs && ($wish !== '' || $kind !== 'change' || $text !== '') ? self::plain($wish) : $message;
+        // Only remove the inscription if this part of the message actually contains it.
+        if ($inscription !== null) {
+            $start = strpos($message, $new);
+            if ($start !== false && $inscription >= $start && $inscription + strlen($text) <= $start + strlen($new)) {
+                $new = substr_replace($new, '', $inscription - $start, strlen($text));
+            } elseif ($start === false && substr_count($message, $text) === 1) {
+                // The wish can leave out the quotation marks around an unambiguous name.
+                $new = (string) preg_replace('/(?<![\p{L}\p{M}\p{N}])'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/u', '', $new, 1);
+            }
+        }
+        $new = mb_trim(self::plain($new), ' .،,؛;«»"“”');
         $lines = array_values(array_unique(array_filter([...explode("\n", $before), $new], filled(...))));
         while (mb_strlen(implode("\n", $lines)) > PictureCard::LONGEST_WISH) {
             array_shift($lines);

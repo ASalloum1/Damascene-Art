@@ -75,8 +75,8 @@ What the customer asks and what a model claims is found with patterns over words
 
 **A picture of a product as the customer wishes it is offered, never made** (the owner, 2026-12-28): with a name on it, changed, or in their own room. The conversation agent says which product, what kind of picture, and what the customer has told already. Everything else is code (`PictureAgent`), and the answer is one card with the questions as fields: no chain of questions, because each answer takes seconds. Only a press of the customer makes a picture.
 
-- The words on the product stand letter for letter as the customer wrote them, or the field stays empty. A letter that the model corrected would end up on the product.
-- The letters (Naskh, Ruqaa, Kufic) and, on wood, the method (shell, laser) count only when the customer names them. Everything else they wish goes on in their own words. With one word that they did not say, their whole message takes its place.
+- The words on the product stand letter for letter as the customer wrote them, or the field stays empty. The latest message takes precedence, with an exact spelling preferred within each message. Only the occurrence chosen for the inscription is removed from the wish, so a rose pattern can accompany the name Rose.
+- The letters (Naskh, Ruqaa, Kufic) and, on wood, the method (shell, laser) count only when the customer names them. Each new wish is checked against the current message. If the model adds words, the current message takes its place. Wishes saved on the same card carry over separately.
 - Code never picks one of several products for the customer. The one they named, chose or have open is taken, or the only one that fits. Between several they choose in the rows, where the ones just shown come first.
 - «في أرخص؟» after a choice in the rows means cheaper than the product that was chosen.
 - A change («خلي الاسم أكبر») keeps what was chosen, and all wishes so far go along: every new picture starts from the product's own photo, because "bigger" was ignored when the last picture was the source.

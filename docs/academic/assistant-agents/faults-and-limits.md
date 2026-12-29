@@ -195,6 +195,8 @@ A product description that named oak once counted as proof for an answer and the
 
 The conversation agent could promise delivery tomorrow or give a made-up local phone number. Both agents could disclose an invented stock count in words. The checks now recognise these forms in both languages. The first broader count check also removed the shop's advice about combining products in one cart within available stock. Tests against the knowledge base caught this in both languages, and the check was narrowed. A price, a dimension or the number of cups in a set can still stand beside availability. Different wording can still fool these patterns.
 
+In “Lina is my daughter. Write LINA.” the picture card used to keep the first spelling even when the model picked the second. It now prefers the exact match within the latest message that contains the name. Removing the inscription from a wish leaves a second occurrence alone. A new wish must come from this message, though the card can keep earlier choices. The tests in this section used stand-ins and made no pictures.
+
 ## Still to be measured
 
 - **The repairs of sections 5 to 8 with the real model,** except the false price.
