@@ -71,7 +71,7 @@ test('service calls, image generations and their estimated cost come from the lo
   const report = renderReport(facts({
     services: {
       'scene-generation': { status: 'ok', model: 'gemini-3.1-flash-lite-image', place_model: 'gemini-nano-banana-3', api_key: 'sk-not-for-the-report' },
-      chatbot: { status: 'ok', model: 'gemini-3.5-flash', kb_size: 2035 },
+      chatbot: { status: 'ok', model: 'gemini-helium', kb_size: 2035 },
     },
     logs: {
       'scene-generation': [
@@ -92,7 +92,7 @@ test('service calls, image generations and their estimated cost come from the lo
   // A product in a customer's room is drawn by a model of its own, which costs more.
   assert.match(report, /\| gemini-nano-banana-3 \| 1 \| 200: 1 \| about 0\.060 USD at 0\.06 USD per 1K image \(ADR 0026\) \|/);
   assert.match(report, /\| scene-generation \| model: gemini-3\.1-flash-lite-image, place_model: gemini-nano-banana-3 \|/);
-  assert.match(report, /\| chatbot \| model: gemini-3\.5-flash, kb_size: 2035 \|/);
+  assert.match(report, /\| chatbot \| model: gemini-helium, kb_size: 2035 \|/);
   assert.doesNotMatch(report, /api_key|sk-not-for-the-report/);
 });
 

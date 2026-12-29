@@ -13,6 +13,8 @@ A model that knows the products can also be wrong about them. A price that is on
 
 ## Decision
 
+**Model (2026-12-29).** The owner wanted better choices from the assistant and chose `gemini-helium` for all agents and plain answers at [USD 1.50 per million input tokens and USD 7.50 per million output tokens, including thinking](https://ai.google.dev/gemini-api/docs/pricing#gemini-helium).
+
 **Two roles, and a hand-over for one answer.** Every message goes to the *conversation agent*, which has the store's texts as before. When the customer wants a product, it calls a tool that hands the question to the *product agent*. That one answers this message; the next message starts at the conversation agent again. A second question in the same message («وكيف برجّعها؟») is answered by the conversation agent and stands under the products.
 
 **The product agent has two tools and nothing else.** `search_products` fills in a wish (words, categories, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.

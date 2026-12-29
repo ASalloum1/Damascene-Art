@@ -11,6 +11,14 @@ This folder holds the English write-up of the trials behind the assistant's agen
 
 State on 2026-12-28: all four agents are built and answer in the window. The [last run with the real model](trials.md#6-the-last-run) asked 26 questions: all came out as expected, with a median of 4.6 s. **These are few questions, most of them asked once, written and judged by the agent that built the assistant.** They show that the ways through it work, not [how often it is wrong](faults-and-limits.md#4-limits). Reading the answers found five weak points that the command had passed; the repair of one was tried again with the real model. Three reviews of the code and a last check of the repairs then found [more](faults-and-limits.md#6-faults-that-a-review-of-the-code-found), which are repaired and tested without the model. One of them changed how it works: the message to the team is no longer written by the model. Last, facts of the store's owner turned out to [contradict the knowledge base](faults-and-limits.md#7-when-the-knowledge-base-itself-is-wrong).
 
+## Change of model on 2026-12-29
+
+The owner found the assistant’s choices too limited. After reviewing the options and their prices, the owner chose `gemini-helium` for all agents and plain answers. Every step now uses `low` thinking by default, including the first product search and the choice of orders. [Google’s standard rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-helium) were USD 1.50 per million input tokens and USD 7.50 per million output tokens, including thinking.
+
+Every earlier trial used `gemini-3.5-flash`. No comparison run was made and nothing has yet been measured with Helium.
+
+## Reading the results
+
 Rules that hold throughout:
 
 - **Only measured numbers.** A number stands here only when a run gave it. What was estimated or not run says so.

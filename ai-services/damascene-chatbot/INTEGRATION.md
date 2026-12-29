@@ -146,7 +146,7 @@ answers HTTP 503 with `"status": "degraded"` and the current `kb_size`.
 {
   "status": "ok",
   "kb_size": 2046,
-  "model": "gemini-3.1-pro"
+  "model": "gemini-helium"
 }
 ```
 
