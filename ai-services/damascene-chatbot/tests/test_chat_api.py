@@ -76,6 +76,17 @@ def test_short_reply_keeps_an_english_session_in_english(make_client, reply):
     assert "Reply in English" in system
 
 
+def test_a_requested_language_reaches_both_the_model_and_the_shop_on_handover(make_client):
+    llm = FakeLLMClient(tool_call=("hand_over_to_orders", {}))
+    client = make_client(llm_client=llm)
+    history = [{"role": "user", "content": "Where is my order?"}]
+    response = client.post("/chat", json={**CHAT, "message": "أجب بالعربية", "conversation_history": history, "agents": ["orders"]})
+
+    assert response.json()["language"] == "ar"
+    assert response.json()["handover"]["agent"] == "orders"
+    assert llm.last_messages[0]["content"].startswith(get_system_prompt("ar"))
+
+
 def test_arabic_session_gets_the_arabic_prompt(make_client):
     llm = FakeLLMClient()
     client = make_client(llm_client=llm)

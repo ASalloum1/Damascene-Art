@@ -1,21 +1,41 @@
-"""Session language for the chatbot.
-
-The reply language belongs to the conversation, not to the latest message:
-a short reply such as "1", "OK" or «شكراً» must not flip an English
-conversation to Arabic or the reverse. A message decides the language only
-when it carries enough words; otherwise the customer's latest decisive
-message in the history does.
-"""
+"""A customer can choose a reply language even in a short message or in the other language."""
 
 import re
+import unicodedata
 
 ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 LATIN_LETTER = re.compile(r"[A-Za-z]")
 WORD = re.compile(r"[\w؀-ۿ]+", re.UNICODE)
 
-# A message needs at least this many words with letters to set the language.
+# Without an explicit request, only a full message can switch languages.
 DECISIVE_WORDS = 3
 DEFAULT_LANGUAGE = "ar"
+
+FOLD = str.maketrans("أإآة", "اااه")
+LANGUAGE = r"(?:(?:in|to) |ب(?:اللغه )?)?(?:ال)?(?:(?P<ar>arabic|عربيه?)|(?P<en>english|ان[جك]ليزيه?))"
+POLITE = r"(?:please|من فضلك|لو سمحت|ممكن)"
+REPLY = r"(?:answer(?: me)?|reply|respond|speak|switch|continue|اجب(?:ني)?|الرد|ت?رد|ت?جاوب(?:ني)?|احكي|كمل)"
+DIRECT_REQUEST = re.compile(
+    rf"(?:(?:can|could|would) you |اريد |بدي )?(?:{POLITE} )?(?:{REPLY} )?"
+    rf"{LANGUAGE}(?: {POLITE})?(?=$| and )"
+)
+INFORMATION_REQUEST = re.compile(
+    rf"\b(?:show me|tell me|explain|ارني|اشرح|ورجيني) .+? (?=in |بال){LANGUAGE}(?: {POLITE})?$"
+)
+LETTERING = re.compile(r"\b(?:names?|inscription|lettering|engrav\w*|اسم\w*|كتابه|نقش)\b")
+
+
+def requested_language(text: str) -> str | None:
+    folded = unicodedata.normalize("NFKC", text).casefold().translate(FOLD)
+    folded = re.sub(r"[ـً-ْ]", "", folded)
+    for clause in reversed(re.split(r"[.!?؟,،;؛\n]", folded)):
+        clause = " ".join(clause.split())
+        if match := DIRECT_REQUEST.match(clause):
+            return match.lastgroup
+        # A trailing language can describe the lettering on a product.
+        if not LETTERING.search(clause) and (match := INFORMATION_REQUEST.search(clause)):
+            return match.lastgroup
+    return None
 
 
 def script_of(text: str) -> str | None:
@@ -36,22 +56,14 @@ def is_decisive(text: str) -> bool:
 
 def resolve_session_language(message: str, history: list[dict] | None = None) -> str:
     """Language ('ar' or 'en') the assistant should answer this turn in."""
-    if is_decisive(message):
-        return script_of(message) or DEFAULT_LANGUAGE
-
-    for turn in reversed(history or []):
-        if turn.get("role") != "user":
-            continue
-        content = str(turn.get("content") or "")
-        if is_decisive(content):
-            return script_of(content) or DEFAULT_LANGUAGE
-
-    # No decisive customer message yet: follow the latest letters there are.
-    candidates = [message] + [
-        str(turn.get("content") or "") for turn in reversed(history or []) if turn.get("role") == "user"
-    ]
-    for text in candidates:
-        language = script_of(text)
-        if language:
+    turns = [str(turn.get("content") or "") for turn in history or [] if turn.get("role") == "user"]
+    turns.append(message)
+    first = None
+    for text in reversed(turns):
+        if language := requested_language(text):
             return language
-    return DEFAULT_LANGUAGE
+        if is_decisive(text):
+            return script_of(text) or DEFAULT_LANGUAGE
+        # With only short turns, the first greeting sets the language.
+        first = script_of(text) or first
+    return first or DEFAULT_LANGUAGE

@@ -103,11 +103,12 @@ ones, mean a temporary failure (`503` with `error_code: assistant_retry` on
 the shop's own records or an offer of a person still goes through in either
 case. Only the shop's own per-IP limit returns 429 to the customer.
 
-**Session language.** The reply language belongs to the conversation: a
-message of fewer than 3 words ("1", "OK", "شكراً") keeps the language of the
-customer's latest longer message in `conversation_history`
-(`app/language.py`), and such a short reply is searched together with that
-previous question.
+**Session language.** A recognised request for Arabic or English takes
+precedence over the script of that message. A later request or full customer
+message can change the language. Short replies otherwise keep it, starting
+with the first customer greeting in the supplied history. See `app/language.py`.
+The service returns the same language to Laravel for its own sentences.
+Retrieval still pairs a short reply with the previous customer message.
 
 **Latency:** typically 2–8 s. The call to the provider has the limit in `app/llm.py` and no second try.
 
