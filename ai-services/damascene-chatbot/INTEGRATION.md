@@ -129,7 +129,7 @@ Laravel's loop only. The body has the same fields, with `today` and `orders` (at
 
 `about` is `stage`, `arrival`, `products`, `return`, `amount` or `other`. Empty `rows` mean that none of these orders fits. It writes no text: Laravel writes the answer from its records. Requires `X-API-Key`.
 
-`person` has no route. `handover.details` of `/chat` holds what it needs: `topic` (`damaged`, `wrong`, `missing`, `late`, `cancel`, `change`, `refund`, `complaint` or `asked`) and `message`, the customer's message to the team as the model wrote it. Check both.
+`person` has no route. Its `handover.details` contains only `topic` (`damaged`, `wrong`, `missing`, `late`, `cancel`, `change`, `refund`, `complaint` or `asked`). Laravel checks the topic and prepares the message from the customer's own words.
 
 `picture` has no route either. Its `handover.details` say what a customer wants to see a picture of: `kind` (`writing`, `change` or `room`), `product` (a name or a kind of product), `text`, `hand` (`none`, `naskh`, `ruqaa`, `kufi`), `craft` (`none`, `shell`, `laser`) and `wish`. This service makes no picture, and neither does Laravel before the customer presses the button. Compare every value with the customer's own words.
 
