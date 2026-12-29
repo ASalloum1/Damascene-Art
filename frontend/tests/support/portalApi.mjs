@@ -7,6 +7,7 @@
 export async function portalApi(baseUrl, portal, email, password) {
   const origin = new URL(baseUrl).origin;
   const cookies = new Map();
+  /** @param {unknown} [body] JSON payload for a write. */
   const send = async (path, method = 'GET', body = undefined) => {
     const csrf = cookies.get(portal === 'staff' ? 'XSRF-STAFF' : 'XSRF-CUSTOMER');
     const response = await fetch(new URL(path, origin), {

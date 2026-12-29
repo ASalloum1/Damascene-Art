@@ -1,11 +1,9 @@
 import type { E2EConfig } from 'e2e';
 import { web } from '@e2e-dev/web';
-import staff from './e2e.config.ts';
 
 export default {
   tests: 'journeys/*.e2e.ts',
   workers: 1,
-  agents: staff.agents,
   targets: [{
     engine: web(),
     app: {
