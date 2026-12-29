@@ -5,6 +5,16 @@ import pytest
 from app.prompts import get_system_prompt
 
 
+def test_a_complaint_never_uses_the_default_newest_order_rule():
+    from app.agents.orders import OrdersStepRequest, messages
+    from tests.test_orders_agent import STEP
+
+    prompt = messages(OrdersStepRequest(**STEP, choosing=True))[0]["content"]
+    assert "every matching" in prompt
+    assert "`item`" in prompt
+    assert "the newest order" not in prompt
+
+
 def test_prompts_understand_syrian_dialect_not_gulf():
     for language in ("ar", "en"):
         prompt = get_system_prompt(language)

@@ -12,6 +12,12 @@ from tests.test_orders_agent import STEP
 ALL = ["products", "orders", "person"]
 
 
+def test_a_reply_to_the_choice_stays_with_the_original_complaint():
+    prompt = rules([AGENTS["person"]], [])
+    assert "same topic" in prompt
+    assert "التاني" in prompt
+
+
 def ask(make_client, llm, message="وصلتني العلبة مكسورة"):
     return make_client(llm_client=llm).post("/chat", json={"message": message, "session_id": "s", "agents": ALL}).json()
 
