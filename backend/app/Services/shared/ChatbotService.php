@@ -83,7 +83,7 @@ class ChatbotService
     {
         $step = $this->ask("/agents/$agent", $question, [
             // The agent that reads the text of products hears nothing of the customer's orders. The orders agent brings its own history.
-            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), self::withoutOrders($question->history)),
+            'conversation_history' => self::productHistory($question),
             'language' => $language,
             'must_finish' => $mustFinish,
             ...$data,
@@ -95,6 +95,19 @@ class ChatbotService
         Log::error('ChatbotService::step got a step without a tool.', ['agent' => $agent, 'session' => $this->upstreamSessionId($question->sessionId)]);
 
         return null;
+    }
+
+    private static function productHistory(Question $question): array
+    {
+        $known = array_column($question->shownBefore, 'id', 'id');
+        $history = $question->history;
+        foreach ($history as $at => $turn) {
+            if (isset($turn['products'])) {
+                $history[$at]['products'] = Question::inDisplayOrder($turn['products'], $known);
+            }
+        }
+
+        return array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), self::withoutOrders($history));
     }
 
     /**
@@ -124,7 +137,7 @@ class ChatbotService
      */
     private function turnWithNames(array $turn, array $names): array
     {
-        $shown = array_values(array_intersect_key($names, array_flip($turn['products'] ?? [])));
+        $shown = Question::inDisplayOrder($turn['products'] ?? [], $names);
 
         $onCard = $names[$turn['picture']['product'] ?? 0] ?? null;
 

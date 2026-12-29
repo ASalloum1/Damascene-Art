@@ -187,6 +187,8 @@ The model now states the use before choosing categories. Code keeps their order 
 
 A later review found that the assistant could deny a correct price of $95 by quoting a different box at $60. Sorting by price had put the cheaper box first. Code now follows the model's first pick through sorting and gives no verdict if that product loses its place among the cards. Tests with stand-ins reproduced both cases before the repair.
 
+The same review found that “the second one” could mean a different order or product. The assistant had followed the order of the records or of a later answer. It now reads each answer's cards in their original order, keeping only the orders of this customer and the products still visible to them.
+
 ## Still to be measured
 
 - **The repairs of sections 5 to 8 with the real model,** except the false price.

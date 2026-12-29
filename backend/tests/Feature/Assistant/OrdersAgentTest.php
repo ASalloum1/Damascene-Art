@@ -187,6 +187,18 @@ class OrdersAgentTest extends TestCase
         ], $this->asked[0]['orders'][0]);
     }
 
+    public function test_order_positions_follow_display_order_and_skip_unknown_ids(): void
+    {
+        $older = $this->order('completed', '2026-12-01');
+        $newer = $this->order('shipped', '2026-12-26');
+
+        $this->ask('التاني وين صار؟', [
+            ['role' => 'assistant', 'content' => 'طلبان', 'orders' => [$older->id, 999, $newer->id]],
+        ])->assertOk();
+
+        $this->assertSame([2, 1], $this->asked[0]['conversation_history'][0]['orders_shown']);
+    }
+
     public function test_nobody_hears_of_the_order_of_another_customer(): void
     {
         $mine = $this->order('shipped', '2026-12-26');

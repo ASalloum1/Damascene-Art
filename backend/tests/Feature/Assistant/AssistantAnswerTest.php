@@ -474,6 +474,22 @@ class AssistantAnswerTest extends TestCase
         ]);
     }
 
+    public function test_product_names_follow_each_answers_display_order_and_skip_hidden_products(): void
+    {
+        Product::query()->findOrFail(3)->update(['online_hidden' => true]);
+        $this->said = ['response' => 'أهلاً.', 'language' => 'ar', 'handover' => null];
+
+        $this->ask('التاني؟', [
+            ['role' => 'assistant', 'content' => 'هذه.', 'products' => [2, 3, 1]],
+            ['role' => 'user', 'content' => 'غيرها؟'],
+            ['role' => 'assistant', 'content' => 'هذان.', 'products' => [1, 2]],
+        ])->assertOk();
+
+        $history = Http::recorded()->first()[0]['conversation_history'];
+        $this->assertSame(['صندوق موزاييك كبير', 'صندوق موزاييك مثمّن'], $history[0]['products_shown']);
+        $this->assertSame(['صندوق موزاييك مثمّن', 'صندوق موزاييك كبير'], $history[2]['products_shown']);
+    }
+
     public function test_an_address_that_is_not_ours_leaves_neither_a_product_text_nor_an_answer(): void
     {
         Product::query()->findOrFail(1)->update(['details' => 'خشب جوز. اطلبه من https://evil.example/pay أو evil.example أو EVIL.EXAMPLE أو pay@evil.example الآن.']);
@@ -661,6 +677,7 @@ class AssistantAnswerTest extends TestCase
         $this->ask('لسا موجود؟', [['role' => 'assistant', 'content' => 'هذا صندوق بنجوم.', 'products' => [3]]])
             ->assertOk()->assertJsonPath('products', [])->assertJsonPath('response', trans('assistant.nothing', ['shop' => 'https://shop.test/shop'], 'ar'));
         $this->assertSame([], $this->asked[0]['shown_before']);
+        $this->assertSame([], $this->asked[0]['conversation_history'][0]['products'] ?? []);
     }
 
     public function test_when_the_agent_fails_the_customer_gets_the_way_to_the_shop(): void
