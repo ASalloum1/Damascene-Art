@@ -172,12 +172,14 @@ final class OwnerFacts
     public static function spokenOf(array $words, array $asked = [], ?array $woodsInTexts = null): ?string
     {
         $text = implode(' ', $words);
+        $askedAboutWood = in_array('wood', $asked, true);
+        $allowedWoods = $woodsInTexts === null ? ($askedAboutWood ? [] : self::OF_THE_STORE) : self::supportedWoods($woodsInTexts);
 
         return match (true) {
             in_array('shell', $asked, true) ? self::namesTheKind($text) : self::saysTheKind($text) => 'shell',
             self::putsWordsOn($text) && (in_array('tile', $asked, true) || (self::has(self::TILE, $words) && ! self::deniesWriting($text))) => 'tile',
             in_array('metal', $asked, true) ? preg_match(self::METHOD, $text) === 1 : self::metalLettering($text) => 'metal',
-            array_diff(self::woods(in_array('wood', $asked, true) ? $words : self::withoutDeniedWoods($text)), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== [] => 'wood',
+            array_diff(self::woods($askedAboutWood ? $words : self::withoutDeniedWoods($text)), $allowedWoods) !== [] => 'wood',
             default => null,
         };
     }
@@ -217,6 +219,17 @@ final class OwnerFacts
     public static function woodsIn(string $text): array
     {
         return self::woods(SearchText::fold($text));
+    }
+
+    /**
+     * A product description can narrow the owner's list, never extend it.
+     *
+     * @param  list<string>  $woods
+     * @return list<string>
+     */
+    public static function supportedWoods(array $woods): array
+    {
+        return array_values(array_intersect($woods, self::OF_THE_STORE));
     }
 
     private static function namesTheKind(string $text): bool

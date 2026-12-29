@@ -191,6 +191,8 @@ The same review found that “the second one” could mean a different order or 
 
 A customer who had just asked about shell could follow up with “Is it genuine?” and get an unsupported yes. The check now considers the last exchange for short questions. It also checks a claim about lettering on brass or copper even when the sentence mentions wood. The knowledge base helped distinguish a method offered for wood alone from one promised for both.
 
+A product description that named oak once counted as proof for an answer and the words under a card. Now a wood must occur both in the product text and in the owner's list of five. When the description names only oak, the shop gives its own answer about wood.
+
 ## Still to be measured
 
 - **The repairs of sections 5 to 8 with the real model,** except the false price.

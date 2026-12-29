@@ -117,7 +117,7 @@ final class ProductAgent implements Agent
         $woodsAsked = OwnerFacts::woodsIn($question->message);
         // The text of each product names its wood. To «خشب بلوط؟» about a walnut box no model may say yes.
         $namesItsWood = $chosen->isNotEmpty() && $chosen->every(function (FoundProduct $product) use ($woodsAsked): bool {
-            $woods = OwnerFacts::woodsIn("$product->name\n$product->details\n$product->detailsEn");
+            $woods = OwnerFacts::supportedWoods(OwnerFacts::woodsIn("$product->name\n$product->englishName\n$product->details\n$product->detailsEn"));
 
             return $woods !== [] && array_diff($woodsAsked, $woods) === [];
         });

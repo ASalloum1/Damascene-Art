@@ -618,6 +618,18 @@ class AssistantAnswerTest extends TestCase
         $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');
     }
 
+    public function test_a_wood_outside_the_owners_list_cannot_be_confirmed_even_from_a_product_description(): void
+    {
+        Product::query()->findOrFail(1)->update(['details' => 'صندوق من خشب البلوط.']);
+        $history = [['role' => 'assistant', 'content' => 'هذا.', 'products' => [1]]];
+        $ours = trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar');
+
+        foreach (['هاد خشب بلوط؟', 'من أي خشب؟'] as $message) {
+            $this->steps = [$this->show('نعم، من خشب البلوط.', [[1, 'خشب بلوط']])];
+            $this->ask($message, $history)->assertOk()->assertJsonPath('response', $ours)->assertJsonPath('products.0.reason', '');
+        }
+    }
+
     public function test_the_shop_says_it_also_where_the_product_agent_does_not_come_to_it(): void
     {
         $shell = trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar');

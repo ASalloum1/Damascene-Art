@@ -289,6 +289,15 @@ class AssistantOwnerFactsTest extends TestCase
         }
     }
 
+    public function test_a_description_cannot_add_a_wood_to_the_owners_list(): void
+    {
+        $check = AnswerCheck::aboutProducts([$this->product('Box', 'Oak wood and walnut.')], ['Show me a box.']);
+
+        $this->assertSame('', $check->keep('An oak box.'));
+        $this->assertSame('', $check->keep('صندوق من خشب البلوط.'));
+        $this->assertSame('A walnut box.', $check->keep('A walnut box.'));
+    }
+
     private function question(string $message, ?string $page = null): Question
     {
         return new Question($message, 's', [], CarbonImmutable::now(), page: $page === null ? null : $this->product($page));
