@@ -444,8 +444,8 @@ class BranchSettlementService
             throw new HttpException(403, 'A branch manager account is required.');
         }
         $store = $actor->storeManager?->store;
-        if (! $store || $store->kind !== 'physical' || ApiPresenter::normalizeStoreStatus($store->status) !== 'active') {
-            throw new HttpException(403, 'This manager is not assigned to an active physical branch.');
+        if (! $store || $store->kind !== 'physical') {
+            throw new HttpException(403, 'This manager is not assigned to a physical branch.');
         }
 
         return $store;
