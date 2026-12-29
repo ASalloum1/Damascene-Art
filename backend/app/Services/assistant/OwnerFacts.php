@@ -29,11 +29,13 @@ final class OwnerFacts
      * the store writes on looking after shell has such a word in it.
      */
     private const SAYS_THE_KIND = '/\b(?:'.self::SHELL_WORD.')(?: (?:هو|هي|كله|كلها|كلو|عندنا|عنا|لدينا|هنا|هذا|هذه|بحري\p{L}*|نهري\p{L}*|مستخدم\p{L}*|مستعمل\p{L}*|الذي|نستخدم\p{L}*|في \p{L}+(?: \p{L}+)?|غير|ليس|من|نوع\p{L}*|100)){0,5} (?:'.self::KIND.')\b'
+        // After removing «طبيعي» or "natural", «صدف لا صناعي» and "shell instead of synthetic" still make the claim.
+        .'|\b(?:'.self::SHELL_WORD.') (?:بدلا? من|و?لا|و?ليس|rather than|instead of|not) (?:'.self::ARTIFICIAL.')\b'
         // «مواد طبيعية مثل الصدف», «الصدف مادة طبيعية», "natural materials such as shell".
         .'|(?=.*\b(?:'.self::SHELL_WORD.')\b).*(?:\b\p{L}?(?:ماده|مواد\p{L}*)(?: \p{L}+)? (?:'.self::KIND.')|\b(?:natural|real|genuine|authentic|raw natural) (?:\w+ )?materials?\b'
         // What the store never uses instead says what it uses.
         .'|\b\p{L}{0,2}(?:بديل\p{L}*|بدائل|بدايل)(?: \p{L}+)? (?:مصنعه|'.self::KIND.')|\b(?:synthetic|plastic|artificial|imitation|fake)(?: \w+){0,3} (?:substitutes?|alternatives?|shells?|ones?|pearl|nacre)\b)'
-        .'|\b(?:shells?|pearl|nacre)(?: \w+){0,5} (?:is|are|s)(?: \w+){0,2} (?:'.self::KIND.')(?= (?:and|or|not|but|never|shells?|mother|nacre|sea|river|abalone)\b|$)/u';
+        .'|\b(?:shells?|pearl|nacre)(?: \w+){0,5} (?:is|are|s)(?: \w+){0,2} (?:'.self::KIND.')(?= (?:and|or|not|rather than|instead of|but|never|shells?|mother|nacre|sea|river|abalone)\b|$)/u';
 
     private const NATURAL = '[وبفل]{0,2}(?:طبيعي\p{L}*|natural)';
 
