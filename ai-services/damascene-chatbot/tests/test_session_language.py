@@ -72,8 +72,8 @@ def test_the_latest_language_request_or_full_message_decides():
     assert resolve_session_language("أريد الرد باللغة الإنجليزية", history) == "en"
 
 
-@pytest.mark.parametrize(("greeting", "reply", "language"), [("مرحبا", "OK", "ar"), ("Hello", "تمام", "en")])
-def test_short_replies_preserve_the_first_customer_language(greeting, reply, language):
+@pytest.mark.parametrize(("greeting", "reply", "language"), [("مرحبا", "OK", "ar"), ("hi", "بدي علبة", "ar"), ("Hello", "OK", "en")])
+def test_among_short_turns_arabic_letters_decide(greeting, reply, language):
     history = [{"role": "user", "content": greeting}, {"role": "assistant", "content": "English please"}]
     assert resolve_session_language(reply, history) == language
 

@@ -58,12 +58,11 @@ def resolve_session_language(message: str, history: list[dict] | None = None) ->
     """Language ('ar' or 'en') the assistant should answer this turn in."""
     turns = [str(turn.get("content") or "") for turn in history or [] if turn.get("role") == "user"]
     turns.append(message)
-    first = None
     for text in reversed(turns):
         if language := requested_language(text):
             return language
         if is_decisive(text):
             return script_of(text) or DEFAULT_LANGUAGE
-        # With only short turns, the first greeting sets the language.
-        first = script_of(text) or first
-    return first or DEFAULT_LANGUAGE
+    # Only short turns so far. Who writes Arabic also types "hi" and "OK", so Arabic letters decide.
+    scripts = {script_of(text) for text in turns}
+    return "en" if "en" in scripts and "ar" not in scripts else DEFAULT_LANGUAGE
