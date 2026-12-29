@@ -46,7 +46,7 @@ final class SmallProductPhotos
         $disk = Storage::disk('public');
         foreach (self::EXTENSIONS as $extension) {
             $photo = self::FOLDER.$parts[1].'.'.$extension;
-            if (! $disk->exists($photo)) {
+            if (preg_match('/^'.self::COPY.'$/', $photo) || ! $disk->exists($photo)) {
                 continue;
             }
             $copy = $this->copyOf($disk->path($photo), (int) $parts[2]);
