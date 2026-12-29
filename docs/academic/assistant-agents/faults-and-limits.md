@@ -171,6 +171,8 @@ When a message to the team concerns one product, the contact form can show its p
 
 A pattern over words is a stopgap for a missing field. If the shop stored which shell and which wood a product has, the assistant could answer for that product instead of sending the customer to the team.
 
+On 2026-12-29 the owner reported that a box bought some time ago had arrived broken. The assistant prepared a message about the most recent of three boxes. All three orders belonged to the customer, yet nothing in the complaint identified one of them. The orders model had applied its usual preference for a recent order, and the code had accepted a single answer as evidence of a single possibility. The assistant now shows the matching products with their delivery days and asks the customer to choose. The same rule applies to competing orders. The phone and WhatsApp remain available before the choice. Tests with stand-ins cover this case. How often a real model identifies the right kind of product remains unmeasured.
+
 ## Still to be measured
 
 - **The repairs of sections 5 to 8 with the real model,** except the false price.

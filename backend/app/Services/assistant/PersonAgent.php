@@ -14,9 +14,6 @@ use App\Services\search\SearchText;
  */
 final class PersonAgent implements Agent
 {
-    /** By topic, whether it is about an order, which then goes with the message. */
-    private const TOPICS = ['damaged' => true, 'wrong' => true, 'missing' => true, 'late' => true, 'cancel' => true, 'change' => true, 'refund' => true, 'complaint' => false, 'asked' => false];
-
     /** Nothing has gone wrong. */
     private const NO_REGRET = ['change', 'asked'];
 
@@ -47,17 +44,33 @@ final class PersonAgent implements Agent
 
     private const COMPLAINT = '/\b(?:شكو[يه]|[ات]شتكي|complain\p{L}*)\b/u';
 
-    public function __construct(private readonly CustomerOrders $orders) {}
+    public function __construct(private readonly PurchaseChoice $choice) {}
 
     /** @param  array<string, string>  $details  `topic`, as the model named it */
     public function answer(Question $question, string $language, array $details): Answer
     {
-        $topic = isset(self::TOPICS[$details['topic'] ?? '']) ? $details['topic'] : 'asked';
-        $orders = self::TOPICS[$topic] ? array_filter([$this->order($question, $language)]) : null;
-        $offer = $this->offer($question, $language, $topic, $orders);
+        $topic = $details['topic'] ?? 'asked';
+        $aboutOrder = in_array($topic, PurchaseChoice::TOPICS, true);
+        if (! $aboutOrder && $topic !== 'complaint') {
+            $topic = 'asked';
+        }
+        $rows = $aboutOrder ? $this->choice->forMessage($question, $topic, $language) : [];
+        $orders = ! $aboutOrder ? null : (count($rows) === 1 ? [$rows[0]->order] : []);
+        $offer = $this->offer($question, $language, $topic, $orders, $rows);
         $regret = in_array($topic, self::NO_REGRET, true) ? '' : Sentences::say("person.regret.$topic", $language).' ';
 
-        return $offer->with(['text' => $regret.$offer->text, 'orders' => $orders]);
+        return $offer->with(['text' => $regret.$offer->text]);
+    }
+
+    public function reply(Question $question, string $language): ?Answer
+    {
+        $reply = $this->choice->reply($question);
+        if (! $reply) {
+            return null;
+        }
+        [$topic, $message, $row] = $reply;
+
+        return $this->offer($question, $language, $topic, [$row->order], [$row], $message);
     }
 
     /** Adds the offer to an answer that somebody else gave, for a customer who asked for a person or whom two answers did not help. */
@@ -78,8 +91,11 @@ final class PersonAgent implements Agent
             || preg_match(self::COMPLAINT, $words) === 1;
     }
 
-    /** @param  list<Cart>|null  $orders  null only when the question is not about orders */
-    private function offer(Question $question, string $language, string $topic, ?array $orders): Answer
+    /**
+     * @param  list<Cart>|null  $orders  null only when the question is not about orders
+     * @param  list<Purchase>  $rows  eligibility checked for the topic
+     */
+    private function offer(Question $question, string $language, string $topic, ?array $orders, array $rows = [], ?string $message = null): Answer
     {
         $isGuest = $question->customer === null;
         $sentence = match (true) {
@@ -88,24 +104,26 @@ final class PersonAgent implements Agent
             default => 'ready',
         };
 
+        $ready = Sentences::say("person.$sentence", $language);
+        $subject = Sentences::say("person.subject.$topic", $language);
+        $one = count($rows) === 1 ? $rows[0] : null;
+        $choice = count($rows) > 1 ? [
+            'topic' => $topic, 'ready' => $ready,
+            'rows' => array_map(fn (Purchase $row) => $row->row($subject, $language), $rows),
+        ] : null;
+
         return new Answer(
-            Sentences::say("person.$sentence", $language),
+            $choice ? Sentences::say($rows[0]->line ? 'person.product' : 'person.order', $language) : $ready,
+            orders: $orders,
             signIn: $isGuest,
             person: new MessageToTeam(
-                Sentences::say("person.subject.$topic", $language),
-                $question->message,
+                $one?->subject($subject, $language) ?? $subject,
+                $message ?? $question->message,
                 count($orders ?? []) === 1 ? $orders[0] : null,
                 $orders === null ? $question->oneProduct()?->id : null,
+                $one?->line?->id,
+                $choice,
             ),
         );
-    }
-
-    /** The one order that is meant. Between two, the customer chooses in the message's form. */
-    private function order(Question $question, string $language): ?Cart
-    {
-        $latest = in_array('orders', config('services.chatbot.agents'), true) ? $this->orders->latest($question) : collect();
-        $meant = $latest->isEmpty() ? null : $this->orders->meant($question, $latest, $language);
-
-        return $meant !== null && $meant['orders']->count() === 1 ? $meant['orders'][0] : null;
     }
 }
