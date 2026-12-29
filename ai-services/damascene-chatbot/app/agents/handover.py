@@ -5,7 +5,7 @@ from app.agents.base import Agent, as_data, tool
 PREFIX = "hand_over_to_"
 
 RULES = """## Specialists
-Route by the help the customer wants. A specialist answers this turn in your place. Call the matching tool immediately, without a preliminary question or announcement. Keep general questions about shop practices here even when they mention a product."""
+Route by the customer’s main need this turn. Continue an earlier handover only when they answer the question it left open. When a specialist is needed, call just one tool immediately, without a preliminary question or announcement. Answer questions about shop practices and give advice on use and care yourself, even for a product in view."""
 
 
 def rules(agents: list[Agent]) -> str:
