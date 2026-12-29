@@ -207,7 +207,7 @@ class LLMService:
         start = time.monotonic()
         name: str | None = None
         arguments: list[str] = []
-        another_call = False
+        first_call_indices = {0, None}
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
@@ -233,12 +233,14 @@ class LLMService:
                 if delta.content:
                     text.append(delta.content)
                 for call in getattr(delta, "tool_calls", None) or []:
-                    # Once another call starts, only an explicit index can identify a continuation of the first.
                     index = getattr(call, "index", None)
-                    if index not in (None, 0) or (name and call.function.name):
-                        another_call = True
+                    if index not in first_call_indices:
+                        # Parallel calls make an unindexed continuation ambiguous.
+                        first_call_indices.discard(None)
                         continue
-                    if index is None and another_call:
+                    if name and call.function.name:
+                        # A second name under the same index ends the first call.
+                        first_call_indices.clear()
                         continue
                     name = name or call.function.name
                     arguments.append(call.function.arguments or "")

@@ -29,11 +29,12 @@ def test_parallel_calls_keep_their_own_arguments():
     assert (reply.tool, reply.arguments) == ("search_products", {"words": "box"})
 
 
-def test_a_second_unindexed_call_cannot_append_to_the_first():
+@pytest.mark.parametrize("index", [None, 0])
+def test_a_second_call_with_the_same_index_cannot_append_to_the_first(index):
     client = FakeLLMClient(chunks=[
-        FakeToolChunk("search_products", '{"words":"box"}', index=None),
-        FakeToolChunk("show_products", '{"picks":', index=None),
-        FakeToolChunk(None, '[]}', index=None),
+        FakeToolChunk("search_products", '{"words":"box"}', index=index),
+        FakeToolChunk("show_products", '{"picks":', index=index),
+        FakeToolChunk(None, '[]}', index=index),
     ])
 
     reply = LLMService(client=client).answer([], [])
