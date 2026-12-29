@@ -112,6 +112,8 @@ class PersonAgentTest extends TestCase
         $chosen = [...$shown, 'picture' => ['kind' => 'writing', 'product' => $tray->id]];
         $this->topic('asked');
         $this->ask('Hello', [$shown], $box->id)->assertJsonPath('person.product_id', $box->id);
+        $this->ask('Hello', [[...$shown, 'products' => [$tray->id]]], $box->id)->assertJsonPath('person.product_id', null);
+        $this->ask('Hello', [[...$shown, 'products' => [$tray->id]], ['role' => 'assistant', 'content' => 'Hi']], $box->id)->assertJsonPath('person.product_id', $box->id);
         $this->ask('Hello', [$shown])->assertJsonPath('person.product_id', null);
         $this->ask('Hello', [$chosen])->assertJsonPath('person.product_id', $tray->id);
         $this->topic('complaint');

@@ -67,12 +67,19 @@ final readonly class Question
         return $this->known($this->lastProductIds());
     }
 
-    /** A product that went out of the shop does not turn a choice between two into a choice of one. */
+    /**
+     * The one product that the customer speaks of, or null when it could be another: the page of one is open and the last
+     * answer showed others, or it showed several. One that went out of the shop does not turn a choice of two into a choice of one.
+     */
     public function oneProduct(): ?FoundProduct
     {
         $ids = $this->lastProductIds();
 
-        return $this->page ?? (count($ids) === 1 ? $this->known($ids)[0] ?? null : null);
+        return match (true) {
+            $this->page !== null => $this->isAboutPage() ? $this->page : null,
+            count($ids) === 1 => $this->known($ids)[0] ?? null,
+            default => null,
+        };
     }
 
     /** @return list<int> */
@@ -89,10 +96,15 @@ final readonly class Question
      */
     public function meantByCheaper(): array
     {
+        return $this->isAboutPage() ? [$this->page] : $this->meantLast();
+    }
+
+    private function isAboutPage(): bool
+    {
         $answers = array_filter($this->history, fn (array $turn): bool => $turn['role'] === 'assistant');
         $justShown = self::meantIn(array_last($answers) ?? []);
 
-        return $this->page !== null && ($justShown === [] || in_array($this->page->id, $justShown, true)) ? [$this->page] : $this->meantLast();
+        return $this->page !== null && ($justShown === [] || in_array($this->page->id, $justShown, true));
     }
 
     /**
