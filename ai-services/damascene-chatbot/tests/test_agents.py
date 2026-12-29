@@ -134,7 +134,7 @@ def test_search_requires_the_use_before_the_ranked_categories(make_client):
     assert "best first" in schema["properties"]["category_ids"]["description"]
 
 
-def test_filling_in_a_search_thinks_less_than_writing_to_the_customer(make_client):
+def test_every_product_step_uses_low_effort(make_client):
     llm = FakeLLMClient(tool_call=("search_products", {"words": "صندوق"}))
     client = make_client(llm_client=llm)
     first = {**STEP, "conversation_history": [], "shown_before": []}
@@ -143,7 +143,8 @@ def test_filling_in_a_search_thinks_less_than_writing_to_the_customer(make_clien
     client.post("/agents/products", json={**first, "searches": [{"wish": {"words": "صندوق"}, "found": [BOX]}]})
     client.post("/agents/products", json=STEP)
 
-    assert [call["reasoning_effort"] for call in llm.calls] == ["minimal", "low", "low"]
+    assert [call["reasoning_effort"] for call in llm.calls] == ["low", "low", "low"]
+    assert all("temperature" not in call and "top_p" not in call for call in llm.calls)
 
 
 def test_an_answer_and_a_step_have_a_limit_and_are_asked_once_only(make_client):

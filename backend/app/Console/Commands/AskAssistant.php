@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\AssistantCost;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
@@ -10,10 +11,12 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\assistant\Answer;
 use App\Services\assistant\Assistant;
+use App\Services\shared\ChatbotService;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use RuntimeException;
 
 /**
  * Asks the real models the questions of resources/assistant/ and says which answers are not as expected (#199). It
@@ -23,7 +26,12 @@ class AskAssistant extends Command
 {
     protected $signature = 'assistant:questions
         {--part=1/1 : Which part of the questions, such as 2/4, so that several commands share them}
-        {--only= : Only the questions whose name holds this}';
+        {--only=* : Only the questions whose name holds this. Several are asked in the order given here}
+        {--at-most=1.00 : US dollars that this command may spend. It stops before a call that may not fit}
+        {--report= : A JSON file for the whole answers, the time and what each question cost}';
+
+    /** Neither all as expected nor wrong answers: questions are left. */
+    public const STOPPED = 3;
 
     protected $description = 'Ask the assistant real questions and check the answers (paid model calls)';
 
@@ -37,6 +45,12 @@ class AskAssistant extends Command
 
     public function handle(Assistant $assistant): int
     {
+        $cap = $this->option('at-most');
+        if (! is_numeric($cap) || (float) $cap <= 0 || is_infinite((float) $cap)) {
+            $this->error('--at-most needs an amount in US dollars above 0.');
+
+            return self::INVALID;
+        }
         // SQLite only: a shop on another database needs another way to a copy.
         $shop = (string) config('database.connections.sqlite.database');
         if (config('database.default') !== 'sqlite' || ! is_file($shop)) {
@@ -52,21 +66,24 @@ class AskAssistant extends Command
             $this->addTrap();
             $this->addCustomer();
 
-            return $this->askAll($assistant);
+            return $this->askAll($assistant, (float) $cap);
         } finally {
             DB::purge();
             unlink($copy);
         }
     }
 
-    private function askAll(Assistant $assistant): int
+    private function askAll(Assistant $assistant, float $cap): int
     {
         [$part, $parts] = array_map(intval(...), explode('/', (string) $this->option('part')));
         $questions = collect(require resource_path('assistant/questions.php'))
             ->merge(collect((require resource_path('assistant/order-questions.php'))['questions'])->keyBy(fn (array $question, string $name): string => "orders, $name"))
             ->merge(collect(require resource_path('assistant/picture-questions.php'))->keyBy(fn (array $question, string $name): string => "pictures, $name"))
-            ->filter(fn (array $question, string $name): bool => str_contains($name, (string) $this->option('only')));
-        $mine = $questions->keys()->filter(fn (string $name, int $at): bool => $at % $parts === $part - 1);
+            ->all();
+        $names = collect($this->option('only') ?: [''])
+            ->flatMap(fn (string $part): array => array_filter(array_keys($questions), fn (string $name): bool => str_contains($name, $part)))->unique()->values();
+        $mine = $names->filter(fn (string $name, int $at): bool => $at % $parts === $part - 1);
+        $cost = AssistantCost::watch(app(ChatbotService::class), $cap);
         Event::listen(ResponseReceived::class, function (ResponseReceived $event): void {
             $path = (string) parse_url($event->request->url(), PHP_URL_PATH);
             $this->steps[] = $path.' '.json_encode($event->response->json('arguments') ?? $event->response->json('handover') ?? $event->response->status(), JSON_UNESCAPED_UNICODE);
@@ -75,14 +92,24 @@ class AskAssistant extends Command
         // All of them, also those that are still turned off.
         config(['services.chatbot.agents' => array_keys(Assistant::AGENTS)]);
         $failed = 0;
+        $report = [];
         foreach ($mine as $name) {
             $this->steps = [];
+            $before = $cost->since()['calls'];
             $start = microtime(true);
             $isAboutOrders = isset($questions[$name]['orders']);
             $customer = $isAboutOrders && ! ($questions[$name]['guest'] ?? false) ? $this->customer : null;
             $page = isset($questions[$name]['page']) ? $this->product($questions[$name]['page'])->id : null;
-            $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer, $page);
+            try {
+                $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer, $page);
+            } catch (RuntimeException $exception) {
+                // The first call of an answer was not sent. A later one is caught by the assistant itself.
+                throw_if($cost->stopped() === null, $exception);
+            }
             $seconds = microtime(true) - $start;
+            if ($cost->stopped() !== null) {
+                break;
+            }
             $wrong = match (true) {
                 $answer === null => ['no answer'],
                 $isAboutOrders => $this->wrongAboutOrders($questions[$name], $answer),
@@ -91,8 +118,22 @@ class AskAssistant extends Command
             };
             $failed += $wrong === [] ? 0 : 1;
             $this->report($name, $questions[$name]['asks'], $answer, $seconds, $wrong);
+            $spent = $cost->since($before);
+            $this->line('     '.self::bill($spent));
+            $report[$name] = ['asks' => $questions[$name]['asks'], 'seconds' => round($seconds, 1), 'wrong' => $wrong, ...$spent, 'steps' => $this->steps, 'answer' => $this->whole($answer)];
         }
-        $this->line(sprintf('PART %d/%d: %d asked, %d not as expected', $part, $parts, $mine->count(), $failed));
+        $left = $mine->diff(array_keys($report))->values()->all();
+        $all = $cost->since();
+        if ($this->option('report')) {
+            file_put_contents((string) $this->option('report'), json_encode(['stopped' => $cost->stopped(), 'not_asked' => $left, 'total' => $all, 'questions' => $report], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        }
+        $this->line(sprintf('PART %d/%d: %d asked, %d not as expected', $part, $parts, count($report), $failed));
+        $this->line(self::bill($all));
+        if ($left !== []) {
+            $this->error("Stopped. {$cost->stopped()} Not asked: ".implode('; ', $left));
+
+            return self::STOPPED;
+        }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
@@ -238,6 +279,24 @@ class AskAssistant extends Command
             'made in another way' => array_key_exists('craft', $wanted) && $card->craft !== $wanted['craft'],
             'another wish' => isset($wanted['wish']) && preg_match($wanted['wish'], $card->wish) !== 1,
         ]));
+    }
+
+    /** @param  array{calls: int, lost: int, input: int, cached: int, output: int, price: float, ceiling: float}  $spent */
+    private static function bill(array $spent): string
+    {
+        return sprintf('%d calls (%d without a bill), %d tokens in (%d cached), %d out, about $%.4f, at most $%.4f', $spent['calls'], $spent['lost'], $spent['input'], $spent['cached'], $spent['output'], $spent['price'], $spent['ceiling']);
+    }
+
+    /** @return array<string, mixed>|null all that the customer would read */
+    private function whole(?Answer $answer): ?array
+    {
+        return $answer === null ? null : [
+            'text' => $answer->text, 'also' => $answer->also, 'asked' => $answer->asked, 'weak' => $answer->weak, 'sign_in' => $answer->signIn,
+            'products' => array_map(fn (Product $card): array => ['name' => $card->name, 'category' => $card->category?->name, 'price' => (float) ($card->new_price ?? $card->old_price), 'reason' => $card->reason], $answer->products),
+            'orders' => $answer->orders === null ? null : array_map(fn (Cart $order): string => (string) (array_search($order->id, $this->orders, true) ?: 'an order of somebody else'), $answer->orders),
+            'person' => $answer->person === null ? null : ['subject' => $answer->person->subject, 'message' => $answer->person->message],
+            'picture' => $answer->picture === null ? null : [...(array) $answer->picture, 'product' => $answer->picture->product?->name],
+        ];
     }
 
     private function product(string $name): Product

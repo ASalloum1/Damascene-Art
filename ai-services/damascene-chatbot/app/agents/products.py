@@ -106,6 +106,4 @@ AGENT = Agent(
     request=ProductStepRequest,
     messages=messages,
     tools=lambda request: [SHOW] if request.must_finish else [SEARCH, SHOW],
-    # The first step only fills in a search. What the customer reads is written with the usual effort: with less, words came out misspelled.
-    effort=lambda request: None if request.searches or request.shown_before else "minimal",
 )

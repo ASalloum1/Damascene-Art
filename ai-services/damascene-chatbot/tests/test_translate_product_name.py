@@ -25,6 +25,8 @@ def test_the_translation_is_returned(make_client):
     assert response.status_code == 200
     assert response.json() == {"name": "Engraved Copper Tray, Round, 40 cm"}
     call = llm.calls[-1]
+    assert call["reasoning_effort"] == "low"
+    assert "temperature" not in call and "top_p" not in call
     assert call["messages"][0]["role"] == "system"
     # The naming rule travels with the request: metric units kept, craft terms, no promotion.
     system = call["messages"][0]["content"]

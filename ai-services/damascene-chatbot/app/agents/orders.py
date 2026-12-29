@@ -77,6 +77,4 @@ AGENT = Agent(
     request=OrdersStepRequest,
     messages=messages,
     tools=lambda request: [MATCHES if request.choosing else ANSWER],
-    # It writes no word that a customer reads.
-    effort=lambda _request: "minimal",
 )

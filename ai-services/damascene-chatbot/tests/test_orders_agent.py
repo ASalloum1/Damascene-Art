@@ -52,7 +52,7 @@ def test_it_chooses_rows_and_a_subject_and_writes_nothing(make_client):
     assert choices["about"]["enum"] == ["stage", "arrival", "products", "return", "amount", "other"]
     # Nothing that the customer reads comes from it, so there is nothing to check.
     assert set(choices) == {"rows", "about"}
-    assert llm.calls[-1]["reasoning_effort"] == "minimal"
+    assert llm.calls[-1]["reasoning_effort"] == "low"
 
 
 def test_it_reads_the_orders_as_data_and_knows_which_were_shown(make_client):
