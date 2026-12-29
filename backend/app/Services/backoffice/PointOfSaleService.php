@@ -111,9 +111,11 @@ class PointOfSaleService
 
         try {
             return DB::transaction(function () use ($store, $actor, $data, $lines, $confirmationKey, $fingerprint, $code): array {
-                if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
+                $locked = Store::query()->whereKey($store->id)->lockForUpdate()->first();
+                if (! $locked) {
                     throw new HttpException(404, 'Store not found.');
                 }
+                BranchTrading::ensureActive($locked);
 
                 if ($existing = $this->findSale($store, $confirmationKey)) {
                     return $this->returnRetry($existing, $fingerprint);

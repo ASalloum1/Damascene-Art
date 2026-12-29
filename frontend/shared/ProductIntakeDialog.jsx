@@ -275,7 +275,7 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors: refusals, edited, onClose, onSubmit, busy,
   footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglish = false, branch = false, categories, children, Tabs,
-  missingPhoto = false, onMissingPhoto,
+  missingPhoto = false, onMissingPhoto, refusal,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
@@ -339,10 +339,11 @@ export default function ProductIntakeDialog({
         <div className={styles.formFooter}>
           <span>{footerNote}</span>
           <Button type="submit" form={formId} icon={english ? ArrowRight : ArrowLeft} iconPosition="end"
-            disabled={admin && !locations.length} loading={busy}>{submitLabel}</Button>
+            disabled={Boolean(refusal) || (admin && !locations.length)} loading={busy}>{submitLabel}</Button>
         </div>
       )}
     >
+      {refusal}
       {/* A new product's photos are unsaved drafts in every role: removing one needs no confirm (#344, D20). */}
       <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} gallery={children} className={`${styles.form} ${intake.intakeWindow}`}
         edited={edited} check={checkAll} onSubmit={onSubmit}>

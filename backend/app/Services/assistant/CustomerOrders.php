@@ -42,12 +42,17 @@ final class CustomerOrders
     {
         $orders = $rows->pluck('order')->unique('id')->values();
         $items = $rows->mapWithKeys(fn (Purchase $row, int $i) => [$row->line->id => $i + 1]);
-        $step = $this->chatbot->step('orders', $question, $language, [
-            'choosing' => true,
-            'conversation_history' => self::withRows($question->history, $orders),
-            'today' => BusinessDay::today()->date(),
-            'orders' => $orders->map(fn (Cart $order, int $i) => self::forModel($order, $i + 1, $language, $items))->all(),
-        ], mustFinish: true);
+        try {
+            $step = $this->chatbot->step('orders', $question, $language, [
+                'choosing' => true,
+                'conversation_history' => self::withRows($question->history, $orders),
+                'today' => BusinessDay::today()->date(),
+                'orders' => $orders->map(fn (Cart $order, int $i) => self::forModel($order, $i + 1, $language, $items))->all(),
+            ], mustFinish: true);
+        } catch (AssistantUnavailable) {
+            // The customer can choose from all of them.
+            return [];
+        }
         $picks = $step['arguments']['rows'] ?? null;
         $kind = $step['arguments']['kind'] ?? null;
         if (($step['tool'] ?? null) !== 'answer_orders' || ! is_array($picks) || ! array_is_list($picks)
@@ -67,11 +72,16 @@ final class CustomerOrders
      */
     public function meant(Question $question, Collection $orders, string $language): ?array
     {
-        $step = $this->chatbot->step('orders', $question, $language, [
-            'conversation_history' => self::withRows($question->history, $orders),
-            'today' => BusinessDay::today()->date(),
-            'orders' => $orders->map(fn (Cart $order, int $place): array => self::forModel($order, $place + 1, $language))->all(),
-        ], mustFinish: true);
+        try {
+            $step = $this->chatbot->step('orders', $question, $language, [
+                'conversation_history' => self::withRows($question->history, $orders),
+                'today' => BusinessDay::today()->date(),
+                'orders' => $orders->map(fn (Cart $order, int $place): array => self::forModel($order, $place + 1, $language))->all(),
+            ], mustFinish: true);
+        } catch (AssistantUnavailable) {
+            // Both callers can still help without picking an order: show the latest rows or prepare the message.
+            return null;
+        }
         if ($step === null) {
             return null;
         }

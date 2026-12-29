@@ -8,6 +8,7 @@ use App\Http\Requests\Pos\PhoneCouponRequest;
 use App\Http\Requests\Pos\PhoneScanRequest;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
+use App\Services\backoffice\BranchTrading;
 use App\Services\backoffice\PosCouponService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,7 @@ class PhoneScanController extends Controller
         } else {
             $ownerLock->lockForUpdate()->first();
         }
-        $store = DB::table('stores')->where('id', $device->store_id);
-        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
-            $store->update(['id' => DB::raw('id')]);
-        } else {
-            $store->lockForUpdate()->first();
-        }
+        BranchTrading::lock($device->store_id);
         $activeDevice = DB::table('pos_phone_devices')->where('id', $device->id)->where('store_id', $device->store_id)
             ->where('expires_at', '>', now())->first();
         $activeToken = $activeDevice && DB::table('personal_access_tokens')->where('id', $activeDevice->token_id)

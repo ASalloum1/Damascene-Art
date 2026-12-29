@@ -13,6 +13,7 @@ const StoreManagerContext = createContext(null);
 export function StoreManagerProvider({ children }) {
   const { token, user, logout: sessionLogout } = useAuth();
   const role = user?.role;
+  const [branchDisabled, setBranchDisabled] = useState(Boolean(user?.branchDisabled));
 
   const logout = useCallback(() => {
     return sessionLogout();
@@ -23,8 +24,12 @@ export function StoreManagerProvider({ children }) {
     async (endpoint, ...args) => {
       try {
         const api = role === 'online-manager' ? onlineManagerApi : storeApi;
-        return await api[endpoint](token, ...args);
+        const result = await api[endpoint](token, ...args);
+        if (endpoint === 'posLease') setBranchDisabled(false);
+        if (endpoint === 'branchStatus' && !args[0]?.aborted) setBranchDisabled(Boolean(result.profile.branch_disabled));
+        return result;
       } catch (err) {
+        if (err?.body?.code === 'branch_disabled') setBranchDisabled(true);
         if (isAuthError(err)) logout();
         throw err;
       }
@@ -32,7 +37,7 @@ export function StoreManagerProvider({ children }) {
     [token, role, logout],
   );
 
-  const value = useMemo(() => ({ request, logout }), [request, logout]);
+  const value = useMemo(() => ({ request, logout, branchDisabled }), [request, logout, branchDisabled]);
 
   return <StoreManagerContext.Provider value={value}>{children}</StoreManagerContext.Provider>;
 }
@@ -42,6 +47,38 @@ export function useStoreManager() {
   const ctx = useContext(StoreManagerContext);
   if (!ctx) throw new Error('useStoreManager must be used within StoreManagerProvider');
   return ctx;
+}
+
+// Keep an open form mounted when the branch changes status. The till already checks on each lease.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useBranchDisabled() {
+  const { user } = useAuth();
+  const { request, branchDisabled } = useStoreManager();
+  useEffect(() => {
+    if (user.role !== 'store-manager') return;
+    const controller = new AbortController();
+    let checking = false;
+    async function check() {
+      if (checking || document.hidden) return;
+      checking = true;
+      try {
+        await request('branchStatus', controller.signal);
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('useBranchDisabled.check: profile unavailable', { status: error?.status });
+      } finally {
+        checking = false;
+      }
+    }
+    check();
+    const timer = window.setInterval(check, 5000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [request, user.role]);
+  return branchDisabled;
 }
 
 /**

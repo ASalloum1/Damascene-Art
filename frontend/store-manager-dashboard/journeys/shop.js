@@ -13,8 +13,9 @@ import staff from '../e2e.config.ts';
  * @param {string} title
  * @param {(shop: {
  *   login: (role: keyof typeof staff.credentials | 'manager3', shared?: import('playwright-core').BrowserContext) => Promise<Page>,
+ *   tab: (context: import('playwright-core').BrowserContext, role: string) => Promise<Page>,
  *   db: DatabaseSync,
- *   check: (page: Page, name: string) => Promise<void>,
+ *   check: (page: Page, name: string, dir?: 'rtl'|'ltr') => Promise<void>,
  *   url: string
  * }) => Promise<void>} play
  */
@@ -31,7 +32,7 @@ export function journey(title, play) {
     const errors = [];
     const log = line => appendFileSync(join(output, 'events.txt'), line + '\n');
 
-    async function check(page, name) {
+    async function check(page, name, dir = 'rtl') {
       const state = await page.evaluate(() => ({
         width: innerWidth, content: document.documentElement.scrollWidth,
         dir: getComputedStyle(document.body).direction,
@@ -39,16 +40,12 @@ export function journey(title, play) {
       }));
       log(name + ' ' + new URL(page.url()).pathname + ' ' + JSON.stringify(state));
       await page.screenshot({ path: join(output, name + '.png') });
-      assert.equal(state.dir, 'rtl', name);
+      assert.equal(state.dir, dir, name);
       assert.ok(state.content <= state.width, name + ' overflows');
       assert.equal(state.invalid, null, name);
     }
 
-    async function login(role, shared) {
-      const context = shared ?? await browser.newContext({
-        baseURL: url, locale: 'ar-SY', timezoneId: 'Asia/Damascus', isMobile: phone, hasTouch: phone,
-        viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-      });
+    async function tab(context, role) {
       const page = await context.newPage();
       pages.push(page);
       page.setDefaultTimeout(10_000);
@@ -59,6 +56,15 @@ export function journey(title, play) {
         if (response.status() >= 400 || response.request().method() !== 'GET') log(role + ' ' + response.status() + ' ' + path);
         if (response.status() >= 500) errors.push(role + ' ' + response.status() + ' ' + path);
       });
+      return page;
+    }
+
+    async function login(role, shared) {
+      const context = shared ?? await browser.newContext({
+        baseURL: url, locale: 'ar-SY', timezoneId: 'Asia/Damascus', isMobile: phone, hasTouch: phone,
+        viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+      });
+      const page = await tab(context, role);
       const account = role === 'manager3'
         ? { ...staff.credentials.manager, username: 'manager3@example.com' }
         : staff.credentials[role];
@@ -72,7 +78,7 @@ export function journey(title, play) {
     }
 
     try {
-      await play({ login, db, check, url });
+      await play({ login, tab, db, check, url });
       assert.deepEqual(errors, []);
     } catch (error) {
       await Promise.all(pages.filter(page => !page.isClosed()).map(async (page, index) => {

@@ -9,6 +9,7 @@ use App\Http\Resources\Products\AssistantProductResource;
 use App\Http\Resources\Products\ShopProductResource;
 use App\Models\Customer;
 use App\Services\assistant\Assistant;
+use App\Services\assistant\AssistantUnavailable;
 use App\Services\shared\ChatbotService;
 use Illuminate\Http\JsonResponse;
 
@@ -44,10 +45,14 @@ class ChatbotController extends Controller
     {
         $validated = $request->validated();
 
-        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? [], $customer, $validated['page_product'] ?? null);
+        try {
+            $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? [], $customer, $validated['page_product'] ?? null);
+        } catch (AssistantUnavailable) {
+            return $this->unavailable('assistant_unavailable');
+        }
 
         if ($answer === null) {
-            return $this->unavailable();
+            return $this->unavailable('assistant_retry');
         }
 
         return response()->json([
@@ -91,16 +96,17 @@ class ChatbotController extends Controller
         $result = $this->chatbotService->health();
 
         if ($result === null) {
-            return $this->unavailable();
+            return response()->json(['message' => self::UNAVAILABLE_MESSAGE], 503);
         }
 
         return response()->json($result);
     }
 
-    private function unavailable(): JsonResponse
+    private function unavailable(string $code): JsonResponse
     {
         return response()->json([
             'message' => self::UNAVAILABLE_MESSAGE,
+            'error_code' => $code,
         ], 503);
     }
 }

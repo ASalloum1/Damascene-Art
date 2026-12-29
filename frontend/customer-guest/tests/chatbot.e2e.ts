@@ -223,6 +223,47 @@ test('a failed question is sent again from the button under it, also after the i
   await expect(drawer.getByRole('button', AR_RESEND)).toHaveCount(0);
 });
 
+for (const language of ['ar', 'en'] as const) {
+  test('a refusal shows contacts on the first failure and a resend recovers in ' + language, async ({ app, browser, screen }) => {
+    await usePreferences(browser, { language, theme: 'light' });
+    await app.open('/faq');
+    const drawer = await openChat(screen, language), ar = language === 'ar';
+    const message = '[refuse-once:' + Date.now() + '] ' + (ar ? 'هل تشحنون؟' : 'Do you ship?');
+    const down = toasts(screen).getByText(ar ? 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً' : 'The service is unavailable right now. Try again later.');
+    const retry = toasts(screen).getByText(ar ? 'تعذّر الوصول إلى المساعد. أعد المحاولة.' : 'The assistant could not be reached. Try again.');
+    const phone = drawer.getByRole('link', ar ? /^اتصل بنا/ : /^Call us/);
+    const whatsapp = drawer.getByRole('link', ar ? 'راسلنا على واتساب' : 'Message us on WhatsApp');
+    await send(drawer, message, language);
+    await expect(down).toBeVisible();
+    await expect(retry).toHaveCount(0);
+    await expect(phone).toBeVisible();
+    await expect(phone).toHaveAttribute('href', STORE_CONTACT.phone.href);
+    await expect(whatsapp).toBeVisible();
+    await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    await expect(drawer.getByText(message)).toHaveCount(1);
+    await drawer.getByRole('button', ar ? AR_RESEND : /^Your question did not arrive\. Send it again: /).tap();
+    await expect(drawer.getByText((ar ? 'رد عربي 0: ' : 'English reply 0: ') + message)).toBeVisible();
+    await expect(drawer.getByText(message)).toHaveCount(1);
+    await expect(phone).toHaveCount(0);
+    await expect(whatsapp).toHaveCount(0);
+    await expect(down).toHaveCount(0);
+    await send(drawer, '[provider-down] 1', language);
+    await expect(retry).toBeVisible();
+    await expect(down).toHaveCount(0);
+  });
+}
+
+test('a refusal during the product step shows the same unavailable notice', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'en', theme: 'light' });
+  await app.open('/faq');
+  const drawer = await openChat(screen, 'en');
+  await send(drawer, '[wish:box:] [wish-refused] Show me a box', 'en');
+  await expect(toasts(screen).getByText('The service is unavailable right now. Try again later.')).toBeVisible();
+  await expect(drawer.getByRole('link', 'Message us on WhatsApp')).toBeVisible();
+  await expect(drawer.getByRole('link', /^Call us/)).toBeVisible();
+  expect(await drawer.textContent()).not.toMatch(/google|quota|credit|provider|429/i);
+});
+
 test('a third failed attempt says in a toast that the service is unavailable, and offers a person', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/faq');
