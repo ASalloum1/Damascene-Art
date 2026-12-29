@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import openai
 
+from app.agents.facts import FACTS
 from app.config import settings
 from app.errors import (
     LLMNotConfiguredError,
@@ -121,12 +122,10 @@ class LLMService:
                 parts.append(f"Q: {ctx['question_en']}\nA: {ctx['answer_en']}")
         return "\n---\n".join(parts)
 
-    def build_messages(self, user_message: str, contexts: list[dict], conversation_history: list[dict] | None, language: str) -> list[dict]:
+    def build_messages(self, user_message: str, contexts: list[dict], conversation_history: list[dict] | None, language: str, specialists: str = "") -> list[dict]:
         context_label = "السياق المتاح" if language == "ar" else "Available context"
-        system = (
-            f"{get_system_prompt(language)}\n\n"
-            f"## {context_label}:\n{self._build_context_block(contexts, language)}"
-        )
+        context = f"## {context_label}:\n{self._build_context_block(contexts, language)}"
+        system = "\n\n".join(filter(None, (get_system_prompt(language), FACTS, specialists, context)))
         messages = [{"role": "system", "content": system}]
         for msg in (conversation_history or [])[-HISTORY_TURNS:]:
             role = msg.get("role", "user")

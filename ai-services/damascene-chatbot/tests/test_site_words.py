@@ -178,3 +178,23 @@ def test_no_text_sends_a_customer_to_a_place_the_site_does_not_have(language):
     texts = {entry["id"]: entry[f"answer_{language}"] for entry in KB} | {"the instructions": get_system_prompt(language)}
 
     assert {name: found.group(0) for name, text in texts.items() if (found := re.search(GONE[language], text, re.IGNORECASE))} == {}
+
+
+def test_the_two_policies_name_the_same_pages_buttons_and_stages():
+    from app.prompts import POLICIES
+    from tests.test_repairs import MENU, PAGE
+
+    def labels(language):
+        names = on_the_site(language) | {
+            "orders": orders_page(language),
+            "invoice": invoice_button(language),
+            "contact": last_text_beside(ACCOUNT_LINKS, "'/contact'", language),
+            "repair": PAGE[language],
+            "repair menu": MENU[language],
+            **{f"stage {i}": name for i, name in enumerate(order_stages(language))},
+        }
+        by_text = {text: key for key, text in names.items()}
+        return [by_text[name] for name in names_in_quotes(language, POLICIES[language])]
+
+    assert labels("ar") == labels("en")
+    assert "contact" in labels("ar")

@@ -13,8 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.agents import AGENTS
 from app.agents.base import Agent, StepResponse
-from app.agents.facts import FACTS
-from app.agents.handover import PREFIX, hand_over_tools, rules
+from app.agents.handover import PREFIX, hand_over_tools, references, rules
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
 from app.errors import ChatbotError, RetrievalUnavailableError
@@ -172,12 +171,11 @@ def create_app(warmup: bool = True) -> FastAPI:
             logger.error("chat: retrieval failed (session=%s, cause=%s)", request.session_id, type(exc).__name__)
             raise RetrievalUnavailableError() from None
 
-        messages = llm.build_messages(request.message, contexts, history, language)
-        amounts = store_amounts(messages[0]["content"])
-        messages[0]["content"] += f"\n\n{FACTS}"
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
-        if agents:
-            messages[0]["content"] += f"\n\n{rules(agents, history, request.page_product)}"
+        messages = llm.build_messages(request.message, contexts, history, language, rules(agents))
+        amounts = store_amounts(messages[0]["content"])
+        if agents and (shown := references(agents, history, request.page_product)):
+            messages[0]["content"] += f"\n\n{shown}"
         # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None

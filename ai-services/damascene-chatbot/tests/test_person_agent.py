@@ -52,7 +52,7 @@ def test_every_agent_leaves_these_cases_to_a_person_and_general_questions_to_the
     assert "answer that yourself" in AGENTS["person"].hand_over_rule
     # The orders agent once sent these back to the conversation agent.
     assert "answer that yourself" not in AGENTS["orders"].hand_over_rule
-    assert "hand_over_to_person" not in rules([AGENTS["orders"]], [])
+    assert "hand_over_to_person" not in rules([AGENTS["orders"]])
 
 
 def test_the_orders_agent_finds_the_order_that_a_complaint_is_about(make_client):

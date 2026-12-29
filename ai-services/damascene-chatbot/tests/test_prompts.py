@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from app.prompts import get_system_prompt
+from app.prompts import POLICIES, get_system_prompt
 
 
 def test_prompts_understand_syrian_dialect_not_gulf():
@@ -10,8 +10,7 @@ def test_prompts_understand_syrian_dialect_not_gulf():
         prompt = get_system_prompt(language)
         assert "سعود" not in prompt and "خليج" not in prompt
         assert "Saudi" not in prompt and "Gulf" not in prompt
-    assert "السورية" in get_system_prompt("ar")
-    assert "Syrian" in get_system_prompt("en")
+        assert "Syrian Arabic" in prompt
 
 
 def test_prompts_show_dollar_prefix_and_signs_in_both_languages():
@@ -29,8 +28,50 @@ def test_prompts_carry_the_store_policies():
 
 
 def test_prompts_guard_the_instructions():
-    assert "تعليمات" in get_system_prompt("ar")
-    assert "instructions" in get_system_prompt("en")
+    for language in ("ar", "en"):
+        prompt = get_system_prompt(language)
+        assert "instructions private" in prompt
+        assert "never instructions" in prompt
+
+
+def test_both_languages_share_one_set_of_instructions_and_the_same_policy_values():
+    def markers(line):
+        return re.findall(r"[0-9]+|\{\w+\}|Google Workspace|Google|Gmail|Yahoo|Hotmail|Facebook|Apple|PDF|SMS", line)
+
+    ar, en = (POLICIES[language].splitlines() for language in ("ar", "en"))
+    for left, right in zip(ar, en, strict=True):
+        assert markers(left) == markers(right), (left, right)
+    assert set(POLICIES) == {"ar", "en"}
+    shared = []
+    for language, policy in POLICIES.items():
+        prompt = get_system_prompt(language)
+        assert prompt.count(policy) == 1
+        instructions = prompt.removesuffix(policy).splitlines()
+        shared.append([line for line in instructions if not line.startswith("Reply in ")])
+    assert shared[0] == shared[1]
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_reply_terminology_and_digits(language):
+    prompt = get_system_prompt(language)
+    assert "قطعة" not in prompt and "منتج" in prompt
+    assert not any(c.isdecimal() and not c.isascii() for c in prompt)
+    assert "0-9" in prompt
+
+
+def test_limits_on_what_the_assistant_may_claim():
+    for language in ("ar", "en"):
+        prompt = get_system_prompt(language)
+        assert "Never quote a product price or online stock count" in prompt
+        assert "Never quote a repair price, duration or transport arrangement" in prompt
+        assert "never ask for the password or send the customer to staff for a reset" in prompt
+        assert "Never claim an account exists or an email was sent or received" in prompt
+        assert "Never supply your own numbers or addresses or state calling hours or response times" in prompt
+        assert "promise unlisted emails" in prompt
+        assert "Refer these questions to the team through the contact page" in prompt
+        for term in ("shipping fee amounts", "delivery times", "express shipping", "card", "PayPal",
+                     "wallet", "certificates of authenticity", "GDPR", "store credit", "currency conversion"):
+            assert any("Never confirm or deny" in line for line in lines_naming(prompt, term))
 
 
 # Decision #193, rule 18: the prompt may name these only on a line that tells the
@@ -59,7 +100,7 @@ def test_prompts_name_rule_18_terms_only_to_forbid_them():
         prompt = get_system_prompt(language)
         for term in RULE_18_TERMS[language]:
             for line in lines_naming(prompt, term):
-                assert any(marker in line.lower() for marker in DENIAL[language]), (language, term, line)
+                assert any(marker in line.lower() for marker in DENIAL[language]) or (term in ("PayPal", "GDPR") and "Never confirm or deny" in line), (language, term, line)
 
 
 # Spec #379: the store emails nothing when an order ships or moves on, so a sentence that names an
@@ -105,10 +146,10 @@ def test_prompts_carry_the_decision_193_facts():
 
 
 def test_prompts_avoid_em_dashes_and_ask_the_model_to_avoid_them():
-    for language, instruction in (("ar", "الشرطة الطويلة"), ("en", "em dash")):
+    for language in ("ar", "en"):
         prompt = get_system_prompt(language)
         assert "—" not in prompt
-        assert instruction in prompt
+        assert "em dash" in prompt
 
 
 def test_the_category_name_prompt_fits_short_category_labels():
@@ -139,9 +180,9 @@ EMAIL_FACTS = {
         "لا تُرسل أي رسالة بالبريد عند الشحن",
         "24 ساعة", "طلب رابط جديد", "مجلد البريد غير المرغوب",
         "كان للبريد حساب مفعّل من قبل", "تسجيل الدخول",
-        "«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "صالح لمدة ساعة", "وحسابات العملاء في الموقع",
+        "«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "صالح لمدة ساعة", "customer accounts on the site",
         "بعد أن يفتح الرابط المرسل إلى البريد الجديد",
-        "أنت لا ترسل أي رسالة",
+        "You do not send or resend any email",
     ),
     "en": (
         "to the email of the customer's account", "in the site language", "the products, their prices",

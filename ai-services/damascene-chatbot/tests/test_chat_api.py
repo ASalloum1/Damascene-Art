@@ -2,6 +2,7 @@ import httpx
 import openai
 import pytest
 
+from app.prompts import get_system_prompt
 from tests.conftest import FAKE_BASE_URL, FAKE_KEY, FakeEmbeddingService, FakeLLMClient, provider_response
 
 CHAT = {"message": "ما هي طرق الدفع؟", "session_id": "web-1"}
@@ -65,7 +66,7 @@ def test_short_reply_keeps_an_english_session_in_english(make_client, reply):
     client.post("/chat", json={"message": reply, "session_id": "s", "conversation_history": history})
 
     system = llm.last_messages[0]["content"]
-    assert system.startswith("You are the intelligent assistant")
+    assert system.startswith(get_system_prompt("en"))
     assert "Reply in English" in system
 
 
@@ -76,8 +77,8 @@ def test_arabic_session_gets_the_arabic_prompt(make_client):
     client.post("/chat", json=CHAT)
 
     system = llm.last_messages[0]["content"]
-    assert system.startswith("أنت المساعد الذكي")
-    assert "أجب بالعربية" in system
+    assert system.startswith(get_system_prompt("ar"))
+    assert "Reply in elegant, clear Modern Standard Arabic" in system
 
 
 def test_short_reply_searches_with_the_previous_question(make_client):
