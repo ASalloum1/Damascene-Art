@@ -46,9 +46,40 @@ Each journey was seen failing before acceptance. The order and stock tests caugh
 
 ## Decisions and limits
 
-- A temporary Laravel check after disabling the branch alone got 201 for an expense, a proposed addition and a POS sale. [Account and branch status](https://github.com/ASalloum1/Damascene-Art/issues/329) are separate. No new permission rule was imposed. The owner should decide whether an inactive branch may keep trading. Until then, disable the account to end access.
+- The original check got 201 for an expense, a proposed addition and a POS sale after disabling the branch. The owner settled this on 29 December in [ADR 0071](../../decisions/0071-disabling-a-branch.md). All three now fail under the write lock. [Account and branch status](https://github.com/ASalloum1/Damascene-Art/issues/329) remain separate.
 - The checkout link remains in a sold-out cart. [ADR 0056](../../decisions/0056-sold-out-products-stay-visible.md) keeps checkout available to explain the alternatives. The unavailable line contributes nothing to the total.
 - Checks covered actions, reloads, reversibility where applicable, touch access, Arabic errors, displayed data and horizontal overflow along these paths. They do not exhaust every control, guest action or error on each screen. Full role tours, design comparison, English and dark-mode coverage of all six, physical devices, live-model review and exploration, paid AI, external delivery and CI remain outside this run. The issue stays open pending its CI gate.
+
+## Disabled branch follow-up
+
+The new `branch` journey passed in Chromium on an Arabic phone viewport and an English dark laptop viewport. Admin disabled and re-enabled the branch while the manager had an invoice, expense and proposal open. The manager kept the $18.75 total, description and proposed name. The test checked the warning, disabled controls and access to returns. The server checks first caught trading still allowed, then dashboard, transfer and settlement access refused. The corrected run passed 314 tests with 5,191 assertions including the demo shop. The two tagged visual checks await the separate live run.
+
+The follow-up started from local `35eef3a2f`. All six original journeys passed again on the laptop. Both branch runs and those six used strict cache, zero retries, zero agent events and zero model calls. The manager unit suite passed 61 checks. The two staff builds, lint and Pint passed with existing bundle size and Admin Fast Refresh warnings.
+
+All 51 writes in [StoreManager.php](../../backend/routes/StoreManager.php) are relative to `/api/store-manager/`. This is a source inventory. The tests exercise selected cases. Existing role, ownership and state checks still apply.
+
+| Write | Result while disabled |
+| --- | --- |
+| `POST expenses` | Refused. A separate expense starts new work. |
+| `POST product-requests` | Refused. Covers new cards, stock additions, edits and restocks. |
+| `POST pos/draft/lease`, `PUT pos/draft/coupon`, `PUT pos/draft/line`, `POST pos/draft/review`, `POST pos/draft/edit`, `POST pos/draft/sale`, `POST pos/draft/scans/{id}/ack` | Refused. These acquire, edit, review or sell a draft or acknowledge a scan. |
+| `POST transfers` | Refused. Both ends of a new transfer must be active, including when Admin initiates it. |
+| `DELETE pos/draft/lease` | Allowed, because releasing the till leaves the draft in place. |
+| `POST pos/pairing-codes`, `DELETE pos/phones`, `PATCH pos/phones/{id}`, `DELETE pos/phones/{id}` | Allowed, because pairing, renaming and revoking devices do not sell anything. |
+| `POST pos/returns/{id}/confirm`, `POST pos/returns`, `PATCH pos/returns/{id}`, `DELETE pos/returns/{id}`, `POST return-visits`, `PATCH return-visits/{visit}`, `DELETE return-visits/{visit}`, `POST return-visits/{visit}/confirm` | Allowed, because returns settle previous sales. |
+| `POST damaged-inventory`, `POST damaged-inventory/{unit}/repair-receipt` | Allowed, because damage and repair records account for existing stock. |
+| `POST settlements/{settlement}/receipts`, `POST treasury/counts` | Allowed, because the manager must still receive funds and count the till. |
+| `POST refused-parcels/{refusal}/receive` | Allowed, because receiving a refused parcel closes a delivery, including a linked courier expense when `courier_paid` is positive. |
+| `POST vendor-invoices`, `POST vendor-invoices/{invoice}/payments`, `POST vendor-invoices/{invoice}/notes`, `POST vendor-invoices/{invoice}/discounts`, `PATCH vendor-invoices/{invoice}/status` | Allowed. Vendor invoices and payments are outside the decision. |
+| `POST product-requests/{productRequest}/scene`, `POST product-requests/{productRequest}/gallery/scene` | Allowed, because these act on an existing pending proposal. |
+| `POST orders/{order}/status` | Allowed for existing orders in scope without allocations. The online manager keeps exclusive delivery actions. |
+| `POST order-fulfillment-tasks/{allocation}/handoff`, `POST order-fulfillment-tasks/{allocation}/undo-handoff`, `POST order-fulfillment-tasks/{allocation}/shortage`, `POST order-fulfillment-tasks/{allocation}/messages` | Allowed, because these complete or correct assigned fulfillment work. |
+| `POST messages/{kind}/{message}/status` | Refused regardless of branch status. Branch managers have no customer support access. |
+| `POST notifications/{notification}/read`, `POST notifications/read-all`, `PUT profile`, `PUT profile/password` | Allowed, because the account and its notifications remain active. |
+| `POST transfers/{transfer}/ship`, `POST transfers/{transfer}/receipt`, `POST transfers/{transfer}/report-found`, `POST transfers/{transfer}/cancel` | Allowed, because these handle an existing transfer. Sender, recipient and cancellation rules still apply. |
+| `POST transfers/{transfer}/resolve-found`, `POST transfers/{transfer}/resolve-lost` | Refused to branch managers regardless of status. Admin still resolves found and lost quantities. |
+
+The scanner also writes through [Api.php](../../backend/routes/Api.php). Under `/api/pos/`, `POST phone/scans` and `PUT phone/coupon` are refused because both change the sale. `POST phone-pairings`, `POST phone/heartbeat` and `DELETE phone` are allowed because they manage the device session.
 
 ## Locked production dependencies
 
@@ -67,5 +98,7 @@ The locked non-development Composer audit reported 133 entries in 17 packages. O
 The storefront npm audit reported zero. Each staff lockfile reported 10 affected packages. Only `fflate` was in the installed production dependency tree. GHSA-px8p-9vwx-vf98 concerns `unzipSync`. The PDF renderer reaches `png-js`, which imports `unzlib`. No application call to the affected entry point was found.
 
 ## For PostgreSQL and production
+
+For branch status, replace the SQLite-only no-op write in `BranchTrading` with the existing row lock alone. Test concurrent disablement against sale confirmation, phone scans, expenses, proposals and transfers in both directions on PostgreSQL. Measure the profile refresh load from open manager tabs.
 
 The browser reader and snapshot preparation use SQLite. Replace both for a PostgreSQL test database. Replay the stale checkout, duplicate return and treasury cases with competing connections and the real queue. Today's browser interleavings were sequential writes. The SQLite request tests held a real competing write lock, without sustained queue traffic on the development stack. Recheck lock order, job retries, unique operation keys, mail delivery after commits and recovery of database and media together. Keep pairing codes, signed links, reports and captures private.
