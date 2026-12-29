@@ -6,7 +6,7 @@
 import { useCallback, useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
 import ProductGalleryEditor from './ProductGalleryEditor.jsx';
-import { isPublicationPending } from './marketingSceneCopy.mjs';
+import { gallerySceneError, isPublicationPending } from './marketingSceneCopy.mjs';
 import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
 import useSceneAllowance from './marketingScene/useSceneAllowance.js';
@@ -68,8 +68,8 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       setSceneImageId(null);
       setPublicationPending(false);
     } catch (error) {
-      console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
-      setSceneError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
+      if (error?.errorCode !== 'scene.down') console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
+      setSceneError(gallerySceneError(error, english));
     } finally {
       setGenerating(false);
       refreshAllowance();
