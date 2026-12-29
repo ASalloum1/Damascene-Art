@@ -70,7 +70,7 @@ class PersonAgentTest extends TestCase
 
         $this->ask('وصلتني العلبة مكسورة')->assertOk()
             ->assertJsonPath('response', 'يؤسفني أن المنتج لم يصلك سليماً. '.self::READY_WITH_PHOTO)
-            ->assertJsonPath('person', ['subject' => 'منتج وصل متضرراً', 'message' => 'وصلتني العلبة مكسورة', 'order_id' => $order->id])
+            ->assertJsonPath('person', ['subject' => 'منتج وصل متضرراً', 'message' => 'وصلتني العلبة مكسورة', 'order_id' => $order->id, 'product_id' => null])
             ->assertJsonPath('orders.*.id', [$order->id])
             ->assertJsonPath('sign_in', false);
 
@@ -101,6 +101,30 @@ class PersonAgentTest extends TestCase
             'asked' => ['asked', self::READY, 'رسالة إلى الفريق'],
             'a topic that the model made up' => ['lawsuit', self::READY, 'رسالة إلى الفريق'],
         ];
+    }
+
+    public function test_a_message_takes_only_the_one_visible_product_the_customer_means(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $box = $this->createProduct($store, 'Box');
+        $tray = $this->createProduct($store, 'Tray');
+        $shown = ['role' => 'assistant', 'content' => 'Here', 'products' => [$box->id, $tray->id]];
+        $chosen = [...$shown, 'picture' => ['kind' => 'writing', 'product' => $tray->id]];
+        $this->topic('asked');
+        $this->ask('Hello', [$shown], $box->id)->assertJsonPath('person.product_id', $box->id);
+        $this->ask('Hello', [$shown])->assertJsonPath('person.product_id', null);
+        $this->ask('Hello', [$chosen])->assertJsonPath('person.product_id', $tray->id);
+        $this->topic('complaint');
+        $this->ask('Hello', [[...$shown, 'products' => [$box->id]]])->assertJsonPath('person.product_id', $box->id);
+        $this->topic('damaged');
+        $this->ask('Hello', [], $box->id)->assertJsonPath('person.product_id', null);
+
+        $this->said = ['response' => 'Hello', 'language' => 'en', 'handover' => null];
+        $this->ask('I want a person', [], $tray->id)->assertJsonPath('person.product_id', $tray->id);
+        $tray->update(['online_hidden' => true]);
+        $this->ask('I want a person', [$shown])->assertJsonPath('person.product_id', null);
+        $this->ask('I want a person', [$chosen], $tray->id)->assertJsonPath('person.product_id', null);
+        $this->assertDatabaseCount('conversations', 0);
     }
 
     public function test_an_order_is_looked_for_only_where_there_is_one(): void
@@ -146,7 +170,7 @@ class PersonAgentTest extends TestCase
         $this->postJson('/api/chat', ['message' => 'وصلتني العلبة مكسورة', 'session_id' => 's'])->assertOk()
             ->assertJsonPath('response', 'يؤسفني أن المنتج لم يصلك سليماً. كتبتُ لك رسالة جاهزة للفريق، وإرسالها يحتاج إلى تسجيل الدخول. يمكنك أيضاً الاتصال بنا على {phone}، أو مراسلتنا على واتساب {whatsapp}.')
             ->assertJsonPath('sign_in', true)
-            ->assertJsonPath('person', ['subject' => 'منتج وصل متضرراً', 'message' => 'وصلتني العلبة مكسورة', 'order_id' => null]);
+            ->assertJsonPath('person', ['subject' => 'منتج وصل متضرراً', 'message' => 'وصلتني العلبة مكسورة', 'order_id' => null, 'product_id' => null]);
 
         $this->assertSame([], $this->looked);
     }
@@ -213,9 +237,9 @@ class PersonAgentTest extends TestCase
     }
 
     /** @param  list<array<string, mixed>>  $history */
-    private function ask(string $message, array $history = []): TestResponse
+    private function ask(string $message, array $history = [], ?int $page = null): TestResponse
     {
-        return $this->postJson('/api/customers/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history]);
+        return $this->postJson('/api/customers/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history, 'page_product' => $page]);
     }
 
     private function order(string $status): Cart

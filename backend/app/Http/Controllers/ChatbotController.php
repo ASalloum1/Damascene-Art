@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\shared\SendChatMessageRequest;
+use App\Http\Resources\Messages\AssistantMessageResource;
 use App\Http\Resources\Orders\AssistantOrderResource;
 use App\Http\Resources\Products\AssistantProductResource;
 use App\Http\Resources\Products\ShopProductResource;
@@ -66,11 +67,7 @@ class ChatbotController extends Controller
             // It did not help. Sent back too: after the second one in a row, a person is offered.
             'weak' => $answer->weak,
             // A message to the team that is ready to be sent, for the customer to read first.
-            'person' => $answer->person === null ? null : [
-                'subject' => $answer->person->subject,
-                'message' => $answer->person->message,
-                'order_id' => $answer->person->order?->id,
-            ],
+            'person' => $answer->person === null ? null : AssistantMessageResource::make($answer->person),
             // A picture that the customer can have made with a press. Nothing is made before it.
             'picture' => $answer->picture === null ? null : [
                 /** @var 'writing'|'change'|'room' */

@@ -22,6 +22,16 @@ test('a prepared message waits in the form about its order', () => {
   assert.deepEqual(keptDraft('message.order=31'), { subject: BROKEN.subject, message: BROKEN.message, about: 'order', record: '31', photo: null, prepared: asWritten(BROKEN) });
 });
 
+test('a product opens its own draft and keeps a photo removal the customer chose', () => {
+  const letter = { subject: 'Tray', message: 'How big?', order: null, product: 47 };
+  assert.equal(prepareMessage(letter), '/contact?product=47&new');
+  const name = 'message.product=47', draft = keptDraft(name);
+  assert.deepEqual(draft.prepared, asWritten(letter));
+  keepDraft(name, { ...draft, chosen: null });
+  prepareMessage({ ...letter, message: 'How heavy?' });
+  assert.deepEqual(keptDraft(name), { ...draft, chosen: null, message: 'How big?\n\nHow heavy?' });
+});
+
 test('a message that is about no order is a general one', () => {
   assert.equal(prepareMessage({ ...BROKEN, order: null }), '/contact?new');
   assert.deepEqual(keptDraft('message.'), { subject: BROKEN.subject, message: BROKEN.message, about: '', record: '', photo: null, prepared: asWritten({ ...BROKEN, order: null }) });

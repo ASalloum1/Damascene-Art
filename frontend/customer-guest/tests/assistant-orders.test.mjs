@@ -315,6 +315,21 @@ test('signing in again elsewhere, or as a guest, takes nothing away here', async
   assert.equal(drafted(), 'كلام ضيف');
 });
 
+test('a prepared message keeps the product id from the shop', async () => {
+  answer = { ...SAID, orders: null, person: { subject: 'Tray', message: 'How big?', order_id: null, product_id: 47 } };
+  assert.deepEqual((await ask('How big?')).person, { subject: 'Tray', message: 'How big?', order: null, product: 47 });
+});
+
+test('a saved letter without a product still opens, and invalid product ids cannot reach the contact address', async () => {
+  clearCustomer();
+  const person = { subject: 'Tray', message: 'How big?', order: null };
+  const old = { id: 'old', role: 'assistant', content: 'Ready', createdAt: Date.now(), error: null, person };
+  const invalid = [0, -1, 1.5, '47&order=3'].map((product, i) => ({ ...old, id: String(i), content: 'Bad', person: { ...person, product } }));
+  heard.storage({ key: 'damascene.chatbot.transcript', newValue: JSON.stringify([old, ...invalid]) });
+  await ask('Hello');
+  assert.deepEqual(kept().slice(0, -2), [old]);
+});
+
 test('a message to the team that is ready is kept, and an answer that did not help is marked', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   answer = { ...SAID, response: 'يؤسفني ذلك.', orders: [], weak: true, person: { subject: 'منتج وصل متضرراً', message: 'وصلتني العلبة مكسورة.', order_id: 31 } };

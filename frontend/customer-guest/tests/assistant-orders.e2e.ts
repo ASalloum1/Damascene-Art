@@ -9,6 +9,7 @@ import { goToGoogle, pickGoogleAccount } from './support/google.ts';
 import { accountButton, fromAccount, guestButton } from './support/header.ts';
 import { pageLook } from './support/looks.ts';
 import { signInToOrders } from './support/orders.ts';
+import { productLink } from './support/shop.ts';
 
 // What the assistant shows of a customer's own orders, and the message that it prepares for the store's team (#199): the
 // window, the real /api/customers/chat with its sentences, and the chatbot stand-in in place of the models.
@@ -249,6 +250,30 @@ test('the orders and the message read well in English on a phone in the dark', a
   await expect(drawer.getByText(/^It arrived on \d+ \w+/)).toBeVisible();
 
   expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the assistant' })).toEqual([]);
+});
+
+test('a product question opens with its photo and the customer can send just their words', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/login');
+  await signInAs(screen, 'delivery');
+  await expect(browser).toHaveURL('/account');
+  await app.open('/shop');
+  const main = screen.getByRole('main');
+  const [details] = await Promise.all([browser.waitForResponse('**/api/customers/products/details'), productLink(main, 'Copper Tray').tap()]);
+  const product = (await details.json()).data.product;
+  const drawer = await openChat(screen), question = 'بدي احكي مع موظف عن هالصينية [person:asked]';
+  await send(drawer, question);
+  await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
+  await expect(main.getByLabel('الرسالة')).toHaveValue(question);
+  await expect(main.getByText(new URL(product.images[0]).pathname.split('/').pop()!)).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLImageElement>('main .tk-mine img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
+  await main.getByRole('button', 'إزالة الصورة').tap();
+  await expect(main.getByRole('button', 'إرفاق صورة')).toBeVisible();
+  const [sent] = await Promise.all([browser.waitForResponse('**/api/customers/contact-us'), main.getByRole('button', 'إرسال الرسالة').tap()]);
+  expect(sent.status).toBe(201);
+  const log = main.getByRole('log', 'رسالة إلى الفريق');
+  await expect(log.getByText(question)).toBeVisible();
+  await expect(log.getByRole('button', 'كبّر الصورة')).toHaveCount(0);
 });
 
 // What a locator cannot judge: that the card reads as one message about one order, with one thing to press.

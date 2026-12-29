@@ -53,17 +53,17 @@ final class PersonAgent implements Agent
     public function answer(Question $question, string $language, array $details): Answer
     {
         $topic = isset(self::TOPICS[$details['topic'] ?? '']) ? $details['topic'] : 'asked';
-        $order = self::TOPICS[$topic] ? $this->order($question, $language) : null;
-        $offer = $this->offer($question, $language, $topic, $order);
+        $orders = self::TOPICS[$topic] ? array_filter([$this->order($question, $language)]) : null;
+        $offer = $this->offer($question, $language, $topic, $orders);
         $regret = in_array($topic, self::NO_REGRET, true) ? '' : Sentences::say("person.regret.$topic", $language).' ';
 
-        return $offer->with(['text' => $regret.$offer->text, 'orders' => self::TOPICS[$topic] ? array_filter([$order]) : null]);
+        return $offer->with(['text' => $regret.$offer->text, 'orders' => $orders]);
     }
 
     /** Adds the offer to an answer that somebody else gave, for a customer who asked for a person or whom two answers did not help. */
     public function addTo(Answer $answer, Question $question, string $language): Answer
     {
-        $offer = $this->offer($question, $language, 'asked', count($answer->orders ?? []) === 1 ? $answer->orders[0] : null);
+        $offer = $this->offer($question, $language, 'asked', $answer->orders);
 
         return $answer->with(['text' => "$answer->text\n\n$offer->text", 'signIn' => $answer->signIn || $offer->signIn, 'person' => $offer->person]);
     }
@@ -78,7 +78,8 @@ final class PersonAgent implements Agent
             || preg_match(self::COMPLAINT, $words) === 1;
     }
 
-    private function offer(Question $question, string $language, string $topic, ?Cart $order): Answer
+    /** @param  list<Cart>|null  $orders  null only when the question is not about orders */
+    private function offer(Question $question, string $language, string $topic, ?array $orders): Answer
     {
         $isGuest = $question->customer === null;
         $sentence = match (true) {
@@ -90,7 +91,12 @@ final class PersonAgent implements Agent
         return new Answer(
             Sentences::say("person.$sentence", $language),
             signIn: $isGuest,
-            person: new MessageToTeam(Sentences::say("person.subject.$topic", $language), $question->message, $order),
+            person: new MessageToTeam(
+                Sentences::say("person.subject.$topic", $language),
+                $question->message,
+                count($orders ?? []) === 1 ? $orders[0] : null,
+                $orders === null ? $question->oneProduct()?->id : null,
+            ),
         );
     }
 

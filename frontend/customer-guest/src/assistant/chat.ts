@@ -14,10 +14,10 @@ export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 /** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
 export type Shown = { id: number; reason: string };
 /** A message to the store's team that is ready to be sent. Nothing sends it but the customer. */
-export type Prepared = { subject: string; message: string; order: number | null };
+export type Prepared = { subject: string; message: string; order: number | null; product?: number };
 type Answer = {
   response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
-  orders?: { id: number }[] | null; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
+  orders?: { id: number }[] | null; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null; product_id: number | null } | null;
   picture?: (Omit<Picture, 'product' | 'made'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
 };
 /**
@@ -49,11 +49,16 @@ const newId = () => globalThis.crypto?.randomUUID?.() ?? `m-${Math.random().toSt
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* the conversation still works, it is only not kept */ } };
 
+/** A saved message may predate product photos. Only an id can go into the contact address. */
+const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
+const validLetter = (letter: Prepared) => typeof letter?.subject === 'string' && typeof letter.message === 'string'
+  && (letter.order === null || validId(letter.order)) && (letter.product === undefined || (letter.order === null && validId(letter.product)));
+
 function transcript(stored: string | null): Message[] {
   try {
     const list: unknown = JSON.parse(stored ?? '[]'), oldest = Date.now() - KEPT_FOR;
     if (!Array.isArray(list)) return [];
-    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && [one.products, one.orders].every((all) => all === undefined || Array.isArray(all)) && (one.also === undefined || typeof one.also === 'string')).slice(-KEPT);
+    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && [one.products, one.orders].every((all) => all === undefined || Array.isArray(all)) && (one.also === undefined || typeof one.also === 'string') && (one.person === undefined || validLetter(one.person))).slice(-KEPT);
   } catch { return []; }
 }
 
@@ -202,7 +207,7 @@ async function ask(words: string) {
     if (orders) extras.orders = orders.map(({ id }) => id);
     if (sign_in) extras.signIn = true;
     if (weak) extras.weak = true;
-    if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id };
+    if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id, product: person.product_id ?? undefined };
     writeOut(mine, response ?? '', extras);
   } catch (error) {
     if (current !== mine) return; // stopped by the customer

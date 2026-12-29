@@ -64,7 +64,21 @@ final readonly class Question
     /** @return list<FoundProduct> the same, or the one of them that the customer chose on the card of a picture */
     public function meantLast(): array
     {
-        return $this->known(array_last(array_filter(array_map(self::meantIn(...), $this->history))) ?? []);
+        return $this->known($this->lastProductIds());
+    }
+
+    /** A product that went out of the shop does not turn a choice between two into a choice of one. */
+    public function oneProduct(): ?FoundProduct
+    {
+        $ids = $this->lastProductIds();
+
+        return $this->page ?? (count($ids) === 1 ? $this->known($ids)[0] ?? null : null);
+    }
+
+    /** @return list<int> */
+    private function lastProductIds(): array
+    {
+        return array_last(array_filter(array_map(self::meantIn(...), $this->history))) ?? [];
     }
 
     /**

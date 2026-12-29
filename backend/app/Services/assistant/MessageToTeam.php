@@ -12,5 +12,6 @@ final readonly class MessageToTeam
         public string $subject,
         public string $message,
         public ?Cart $order = null,
+        public ?int $productId = null,
     ) {}
 }

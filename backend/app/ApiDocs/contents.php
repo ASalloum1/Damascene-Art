@@ -524,8 +524,8 @@ return [
             'DELETE api/pos/phone' => 'Disconnect the phone',
         ],
         'Shopping assistant and visual search' => [
-            'POST api/chat' => 'Ask the shopping assistant',
-            'POST api/customers/chat' => 'Ask the shopping assistant as a signed-in customer',
+            'POST api/chat' => 'Ask the shopping assistant or prepare a message to the team as a guest',
+            'POST api/customers/chat' => 'Ask the shopping assistant or prepare a message to the team as a signed-in customer',
             'GET api/chat/health' => 'Check that the assistant answers',
             'POST api/visual-search' => 'Search the shop with a photo',
             'POST api/visual-search/click' => 'Record which result was opened',
