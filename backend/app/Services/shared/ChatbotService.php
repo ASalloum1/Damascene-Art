@@ -107,7 +107,10 @@ class ChatbotService
             }
         }
 
-        return array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), self::withoutOrders($history));
+        return array_map(fn (array $turn): array => [
+            ...Arr::only($turn, ['role', 'content', 'products']),
+            ...(isset($turn['picture']['product']) ? ['products' => Question::inDisplayOrder(Question::meantIn($turn), $known)] : []),
+        ], self::withoutOrders($history));
     }
 
     /**

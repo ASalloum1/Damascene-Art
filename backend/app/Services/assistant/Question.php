@@ -157,9 +157,9 @@ final readonly class Question
 
     /**
      * @param  array<string, mixed>  $turn
-     * @return list<int>
+     * @return list<int> the product on the card of a picture, which the customer chose, or else the rows
      */
-    private static function meantIn(array $turn): array
+    public static function meantIn(array $turn): array
     {
         return isset($turn['picture']['product']) ? [$turn['picture']['product']] : self::productsOf($turn);
     }

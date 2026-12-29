@@ -671,6 +671,18 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame([3], $this->asked[0]['conversation_history'][1]['products']);
     }
 
+    public function test_the_product_chosen_for_a_picture_is_the_one_that_the_product_agent_hears_of(): void
+    {
+        $this->steps = [$this->show('هذا هو.', [[2, '']])];
+
+        $this->ask('في منه أرخص؟', [
+            ['role' => 'user', 'content' => 'بدي شوف صندوق بغرفتي'],
+            ['role' => 'assistant', 'content' => 'اختر صورة غرفتك.', 'products' => [1, 2], 'picture' => ['kind' => 'room', 'product' => 2]],
+        ])->assertOk();
+
+        $this->assertSame([2], $this->asked[0]['conversation_history'][1]['products']);
+    }
+
     public function test_a_product_shown_before_can_be_shown_again_without_a_search(): void
     {
         $this->steps = [$this->show('نعم، «صندوق بنجوم من الصدف» ما زال متوفراً.', [[3, 'نجوم من الصدف']])];
