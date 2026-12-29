@@ -33,7 +33,8 @@ import SelectField from '../components/ui/SelectField.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
+import { useBranchDisabled, useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency } from '../utils/formatters.js';
 
 const SECTIONS = [
@@ -68,6 +69,7 @@ const panelId = (id) => `expenses-panel-${id}`;
 
 export default function ExpensesVendorsPage({ navigationOptions, onFilterChange }) {
   const { request } = useStoreManager();
+  const disabled = useBranchDisabled();
   const { data: loaded, error, refresh } = useStoreResource('expensesVendors');
   // Null until the records are known: the page then shows dashes, not zeros.
   const data = error ? null : loaded;
@@ -160,7 +162,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
   async function saveDialog(event) {
     event.preventDefault();
-    if (!dialog || isSaving) return;
+    if (!dialog || isSaving || (dialog === 'expense' && disabled)) return;
     const required = needsReason ? [...REQUIRED_FIELDS.payment, 'note'] : REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
     const limits = dialog === 'discount' ? { max: due } : undefined;
     const wrong = required.filter((name) => (AMOUNTS.includes(name) ? !isMoneyAmount(form[name], limits) : !form[name]?.trim()));
@@ -227,6 +229,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       // Closing after a refused amount has already refreshed.
       if (refusedDue === null) refresh();
     } catch (saveError) {
+      if (saveError?.body?.code === 'branch_disabled') return;
       console.error('ExpensesVendorsPage.saveDialog: ledger write failed', {
         action: dialog,
         invoiceId: target?.id,
@@ -259,6 +262,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     <div className={s.page}>
       <PageHead help={t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. Record an invoice when the goods arrive. The balance does not decide whether it is closed. The Stores Manager can correct earlier entries.')} />
 
+      {disabled && dialog !== 'expense' && <DisabledBranchNotice />}
       <ExpenseFigures totals={data?.totals} invoices={invoices} english={english} />
 
       <Tabs
@@ -272,7 +276,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         label={t('أقسام المصاريف والتجار', 'Expense and vendor sections')}
         end={(
           <PageActions>
-            <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
+            <Button variant="outline" icon={Banknote} disabled={disabled} onClick={() => openDialog('expense')}>
               {t('تسجيل مصروف', 'Record expense')}
             </Button>
             <Button icon={FilePlus2} onClick={() => openDialog('invoice')}>
@@ -311,7 +315,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
           ? <ExpensesTable expenses={shownExpenses} english={english} trailOf={(expense) => <Corrections entry={expense} english={english} />} />
           : <EmptyList icon={Banknote} english={english} filtered={searched} onClear={clearSearch}
               noMatch={t('لا توجد مصاريف مطابقة', 'No matching expenses')} none={t('لا توجد مصاريف بعد', 'No expenses yet')}
-              hint={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} actionLabel={t('تسجيل مصروف', 'Record expense')} onAction={() => openDialog('expense')} />
+              hint={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} actionLabel={t('تسجيل مصروف', 'Record expense')} onAction={disabled ? undefined : () => openDialog('expense')} />
         ) : null}
 
         {section === 'treasury' && data ? (shownCashOut.length
@@ -353,6 +357,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         formRef={formRef}
         edited={edited}
         formError={formError}
+        blocked={disabled && dialog === 'expense'}
         wrongFields={wrongFields}
         isSaving={isSaving}
         finalFocus={openInvoice || !target ? undefined : focusRow}
@@ -410,7 +415,7 @@ function Corrections({ entry, english }) {
 const vendorKey = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 const isNewVendor = (name, vendors) => Boolean(name?.trim()) && !vendors.some((known) => vendorKey(known) === vendorKey(name));
 
-function LedgerDialog({ dialog, invoice, vendors, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, finalFocus, onClose, onSave, onChange, english }) {
+function LedgerDialog({ blocked, dialog, invoice, vendors, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, finalFocus, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -442,7 +447,7 @@ function LedgerDialog({ dialog, invoice, vendors, form, due, needsReason, formRe
       footer={dialog ? (
         <>
           <Button variant="ghost" onClick={onClose} disabled={isSaving}>{t('إلغاء', 'Cancel')}</Button>
-          <Button type="submit" form="expenses-vendors-form" loading={isSaving}>
+          <Button type="submit" form="expenses-vendors-form" disabled={blocked} loading={isSaving}>
             {{
               invoice: t('حفظ الفاتورة', 'Save invoice'),
               expense: t('حفظ المصروف', 'Save expense'),
@@ -459,6 +464,7 @@ function LedgerDialog({ dialog, invoice, vendors, form, due, needsReason, formRe
     >
       {dialog ? (
         <form id="expenses-vendors-form" ref={formRef} data-edited={edited} className={s.form} onSubmit={onSave} noValidate>
+          {blocked && <DisabledBranchNotice />}
           {dialog === 'invoice' ? <>
             <SuggestField label={t('اسم التاجر', 'Vendor name')} suggestions={vendors} value={form.vendor_name || ''} onChange={(name) => onChange('vendor_name', name)} error={errorOf('vendor_name')} required maxLength={255}
               hint={isNewVendor(form.vendor_name, vendors) ? t('تاجر جديد، يُضاف إلى سجل التجار مع الفاتورة.', 'A new vendor, added to your vendors with the invoice.') : undefined} />

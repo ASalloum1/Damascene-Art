@@ -35,14 +35,14 @@ if (name === 'prepare') {
     });
   }
 } else {
-  if (!/^(order|last|transfer|cash|messages|approval)$/.test(name) || (size && size !== '--phone')) {
-    throw new Error('Choose prepare, order, last, transfer, cash, messages or approval. Add --phone for 390×844.');
+  if (!/^(order|last|transfer|cash|messages|approval|branch)$/.test(name) || (size && size !== '--phone')) {
+    throw new Error('Choose prepare, order, last, transfer, cash, messages, approval or branch. Add --phone for 390×844.');
   }
   const output = mkdtempSync(path.join(tmpdir(), 'journey-' + name + (size ? '-phone-' : '-laptop-')));
   console.log('Journey evidence', output);
   const report = path.join('.e2e', path.basename(output));
   run('npm', ['exec', '--', 'e2e', 'run', '--config', 'e2e.journeys.config.ts',
-    'journeys/' + name + '.e2e.ts', '--strict-cache', '--retries', '0', '--output', report], '.', {
+    'journeys/' + name + '.e2e.ts', '--exclude-tag', 'live-model', '--strict-cache', '--retries', '0', '--output', report], '.', {
     JOURNEY_LOG: report + '.log',
     JOURNEY_DIR: realpathSync(folder), JOURNEY_PHONE: size ? '1' : '0',
     E2E_DATABASE_PATH: path.join(output, 'run.sqlite'),

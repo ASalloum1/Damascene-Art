@@ -127,7 +127,10 @@ class ExpensesVendorsService
 
         try {
             $expenseId = DB::transaction(function () use ($store, $actor, $data): int {
-                $this->lockStoreForTreasury($store->id);
+                $locked = $this->lockStoreForTreasury($store->id);
+                if ($actor->type === 'store-manager') {
+                    BranchTrading::ensureActive($locked);
+                }
 
                 return $this->postExpense($store, $actor, $data, now())->id;
             }, attempts: 3);

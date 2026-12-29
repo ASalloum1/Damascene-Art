@@ -11,7 +11,7 @@ export function CatalogControls(props) {
         <button type="button" className={catalog.view} aria-pressed={view === 'table'} aria-label={english ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')}><List size={18} aria-hidden="true" /></button>
         <button type="button" className={catalog.view} aria-pressed={view === 'grid'} aria-label={english ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')}><Grid2X2 size={18} aria-hidden="true" /></button>
       </div>
-      <Button icon={Plus} onClick={onAdd}>
+      <Button icon={Plus} disabled={!onAdd} onClick={onAdd}>
         {english ? 'Add Product' : 'إضافة منتج'}
       </Button>
     </>

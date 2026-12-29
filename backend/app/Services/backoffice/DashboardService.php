@@ -41,8 +41,7 @@ class DashboardService
         abort_unless(
             $actor->type === 'store-manager'
             && (int) $actor->storeManager?->store?->id === (int) $branch->id
-            && $branch->kind === 'physical'
-            && ApiPresenter::normalizeStoreStatus($branch->status) === 'active',
+            && $branch->kind === 'physical',
             403,
         );
 

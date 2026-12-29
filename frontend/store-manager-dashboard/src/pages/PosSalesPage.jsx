@@ -14,6 +14,7 @@ import Button from '../components/ui/Button.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
 import { formatCurrency } from '../utils/formatters.js';
 import { matchingProducts, meantProduct, typedWords } from '../utils/posSearch.mjs';
 import { typedAmount, saleTotals } from '../utils/posTotals.mjs';
@@ -53,7 +54,7 @@ const withKeyboard = () => window.matchMedia('(hover: hover) and (pointer: fine)
 export default function PosSalesPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const { request } = useStoreManager();
+  const { request, branchDisabled } = useStoreManager();
   const { storeName, user } = useAuth();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
@@ -103,7 +104,8 @@ export default function PosSalesPage({ onNavigate }) {
   const realtimeRef = useRef(false);
   // Set from pagehide until a back/forward-cache restore: the lease was released.
   const leaseReleasedRef = useRef(false);
-  const [draftReady, setDraftReady] = useState(false);
+  const [editingDraft, setDraftReady] = useState(false);
+  const draftReady = editingDraft && !branchDisabled;
   const [opened, setOpened] = useState(false); // the invoice of this store arrived once
   // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
   // device), or null while this tab holds the lease.
@@ -170,7 +172,7 @@ export default function PosSalesPage({ onNavigate }) {
   const refreshDraft = useCallback(() => enqueueDraft(syncDraft).catch((error) => {
     if (!activeRef.current) return;
     setDraftReady(false);
-    setLeaseFailure(error?.status ?? 0);
+    setLeaseFailure(error?.body?.code === 'branch_disabled' ? null : error?.status ?? 0);
     if (error?.status !== 409) console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
   }), [enqueueDraft, syncDraft]);
 
@@ -384,10 +386,13 @@ export default function PosSalesPage({ onNavigate }) {
       const nextQuantity = typeof quantity === 'function' ? quantity(current) : quantity;
       await request('posDraftLine', { tab_id: tabIdRef.current, revision: revisionRef.current, product_id: productId, quantity: nextQuantity });
       await syncDraft();
-    }).catch((error) => {
+      return true;
+    }).catch(async (error) => {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('PosSalesPage.setDraftQuantity: failed', { status: error?.status });
       showToast({ message: english ? 'Invoice changed. Please try again.' : 'تغيرت الفاتورة، حاول مرة أخرى.', type: 'warning' });
-      return enqueueDraft(syncDraft).catch(() => {});
+      await enqueueDraft(syncDraft).catch(() => {});
+      return false;
     });
   }
 
@@ -416,14 +421,15 @@ export default function PosSalesPage({ onNavigate }) {
 
   /** Adds one piece, or says why it cannot. `typed`: the words typed for it are done with, so the next Enter pays. */
   async function addOrSay(product, { typed } = {}) {
+    if (branchDisabled) return;
     const reason = draftReady ? whyNot(product) : (english ? 'Not added. The invoice is not ready yet, try again in a moment.' : 'لم يُضف المنتج. الفاتورة غير جاهزة بعد، أعد المحاولة بعد لحظة.');
     if (reason) {
       showToast({ type: 'warning', message: reason });
       return;
     }
+    if (!await setDraftQuantity(product.id, (quantity) => quantity + 1)) return;
     // On a slow answer the next name may stand there by now.
     if (typed !== undefined) setSearch((now) => (typedWords(now) === typed ? '' : now));
-    await setDraftQuantity(product.id, (quantity) => quantity + 1);
     showLine(product.id);
   }
 
@@ -509,6 +515,7 @@ export default function PosSalesPage({ onNavigate }) {
   }
 
   async function addScanned(rawCode) {
+    if (branchDisabled) return;
     const code = String(rawCode).trim().toUpperCase();
     if (!/^QR-DA-\d{3,}$/.test(code)) return;
     // ADR 0016 keeps scans out of a reviewed invoice and a receipt. Say so, or the piece leaves unsold.
@@ -576,7 +583,7 @@ export default function PosSalesPage({ onNavigate }) {
   }
 
   async function confirmSale() {
-    if (!cart.length || isConfirming) return;
+    if (branchDisabled || !cart.length || isConfirming) return;
     setIsConfirming(true);
 
     const payload = {
@@ -595,6 +602,7 @@ export default function PosSalesPage({ onNavigate }) {
       setSale(data.sale);
       setReviewOpen(false);
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('PosSalesPage.confirmSale: failed', { status: error?.status });
       if (appliedCoupon) await enqueueDraft(syncDraft).catch(() => {});
       const message = appliedCoupon && error?.status === 422
@@ -617,6 +625,7 @@ export default function PosSalesPage({ onNavigate }) {
       await enqueueDraft(() => request('posEdit', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       await enqueueDraft(syncDraft);
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('PosSalesPage.startNewSale: failed', { status: error?.status });
       showToast({ message: english ? 'Could not start a new sale. Try again.' : 'تعذّر بدء بيع جديد، أعد المحاولة.', type: 'error' });
       return;
@@ -650,6 +659,7 @@ export default function PosSalesPage({ onNavigate }) {
       setDraftReady(false);
       setReviewOpen(true);
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('PosSalesPage.openReview: failed', { status: error?.status });
       await enqueueDraft(syncDraft).catch(() => {});
       showToast({ message: english ? 'Invoice changed. Please review it again.' : 'تغيرت الفاتورة، راجعها مجدداً.', type: 'warning' });
@@ -657,11 +667,17 @@ export default function PosSalesPage({ onNavigate }) {
   }
 
   async function closeReview() {
+    if (branchDisabled) {
+      arrivedRef.current = false;
+      setReviewOpen(false);
+      return;
+    }
     try {
       await enqueueDraft(() => request('posEdit', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       await enqueueDraft(syncDraft);
       setReviewOpen(false);
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('PosSalesPage.closeReview: failed', { status: error?.status });
       showToast({ message: english ? 'Could not return to editing. Try again.' : 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.', type: 'error' });
     }
@@ -684,6 +700,7 @@ export default function PosSalesPage({ onNavigate }) {
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
       <PageHead />
+      {branchDisabled && !reviewOpen && <DisabledBranchNotice />}
 
       {phoneToast ? (
         <p className={styles.phoneScan} data-refused={phoneToast.kind === 'warn'} role="status"><Smartphone size={17} strokeWidth={1.75} aria-hidden="true" /><span>{phoneToast.text}</span></p>
@@ -697,7 +714,7 @@ export default function PosSalesPage({ onNavigate }) {
       ) : null}
 
       {sale ? (
-        <SaleReceipt sale={sale} cash={cash} onCash={setCash} onNewSale={startNewSale} onReturn={() => onNavigate('returns', { receipt: sale.sale_number })} keyboard={withKeyboard()} english={english} />
+        <SaleReceipt sale={sale} cash={cash} onCash={setCash} onNewSale={branchDisabled ? undefined : startNewSale} onReturn={() => onNavigate('returns', { receipt: sale.sale_number })} keyboard={withKeyboard()} english={english} />
       ) : (
         // A press on a button leaves the typing where it is, so a name can be typed right after. A window opened from here
         // hears its presses through React too, but there a pressed button takes the focus as everywhere.
@@ -764,19 +781,19 @@ export default function PosSalesPage({ onNavigate }) {
               <div className={styles.heading}>
                 <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
                 <span>{countWords('piece', itemCount, english ? 'en' : 'ar')}</span>
-                {phone ? <Button variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
+                {phone ? <Button variant="outline" icon={Camera} disabled={branchDisabled} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
               </div>
 
               {cart.length === 0 ? (
                 <div className={styles.empty}>
-                  {opened || leaseFailure !== null ? <>
+                  {branchDisabled ? null : opened || leaseFailure !== null ? <>
                     <p>{english ? 'Invoice is empty' : 'الفاتورة فارغة'}</p>
                     <span>{english ? 'Scan a product, or press it in the list.' : 'امسح المنتج بالقارئ، أو اضغط عليه في القائمة.'}</span>
                   </> : <span role="status">{english ? 'Opening the invoice…' : 'جارٍ فتح الفاتورة…'}</span>}
                 </div>
               ) : (
                 <div ref={invoiceBox} className={styles.scroll} data-invoice-lines="">
-                  <InvoiceLines lines={cart} highlighted={highlightedId} onQuantity={changeQuantity} onRemove={removeProduct} english={english} />
+                  <InvoiceLines disabled={branchDisabled} lines={cart} highlighted={highlightedId} onQuantity={changeQuantity} onRemove={removeProduct} english={english} />
                 </div>
               )}
 
@@ -821,6 +838,7 @@ export default function PosSalesPage({ onNavigate }) {
 
       <PaymentDialog
         isOpen={reviewOpen}
+        refusal={branchDisabled && <DisabledBranchNotice />}
         lines={cart}
         coupon={appliedCoupon}
         totals={{ subtotal, total }}
@@ -838,7 +856,7 @@ export default function PosSalesPage({ onNavigate }) {
         english={english}
         theme={preferences.theme}
       />
-      {cameraOpen ? (
+      {cameraOpen && !branchDisabled ? (
         <PosCameraScannerModal
           isOpen
           onClose={() => setCameraOpen(false)}

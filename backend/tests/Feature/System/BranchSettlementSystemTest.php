@@ -359,6 +359,20 @@ class BranchSettlementSystemTest extends TestCase
         }
     }
 
+    public function test_a_disabled_branch_can_receive_cash_already_sent_to_it(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $online = $this->createOnlineManager();
+        $this->createReturnAccrual($manager, $branch, '20.00', 'ORD-ALREADY-SENT');
+        $this->recordTreasuryMovement($online->storeManager->store, $online, 'opening_cash', 'opening', '20.00');
+        $id = $this->sendSettlement($online, $branch, '20.00', 'before-disable');
+        $branch->update(['status' => 'disabled']);
+        $this->signInPortal($manager)->getJson('/api/store-manager/settlements')->assertOk();
+        $this->postJson("/api/store-manager/settlements/$id/receipts", [
+            'amount' => '20.00', 'idempotency_key' => 'after-disable',
+        ])->assertCreated()->assertJsonPath('data.settlement.outstanding_amount', 0);
+    }
+
     private function sendSettlement(User $onlineManager, Store $branch, string $amount, string $key): int
     {
         $response = $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
