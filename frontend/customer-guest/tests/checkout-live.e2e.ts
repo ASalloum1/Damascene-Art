@@ -30,8 +30,9 @@ test('the checkout reads clearly on an Arabic phone', { tags: ['live-model'], se
     await expect(confirmButton(screen)).toBeVisible();
     await expect(main.getByText(/^الدفع عند الاستلام: لا تدفع شيئاً الآن\./)).toBeVisible();
     await browser.evaluate(() => { document.querySelector('main .bill-total')!.scrollIntoView({ block: 'center', behavior: 'instant' }); return null; });
+    // The words of the payment paragraph are read by the locator above; the model judges the look only.
     await agent.assert(
-      'Above the filled button تأكيد الطلب, the bill ends with a row that starts with the word المجموع and an amount in dollars. Under that row a paragraph starts with the bold words الدفع عند الاستلام and goes on with لا تدفع شيئاً الآن, clearly legible against what lies behind it. The row, the paragraphs and the button do not overlap, and no word is cut off.',
+      'Above the filled button تأكيد الطلب, the bill ends with a row that shows the word المجموع and an amount in dollars, and between that row and the button stand two short Arabic paragraphs. The words of the row, of both paragraphs and of the button are clearly legible against what lies behind them. The row, the paragraphs and the button do not overlap, and no word is cut off.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {
