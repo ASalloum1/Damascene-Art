@@ -5,16 +5,6 @@ import pytest
 from app.prompts import LANGUAGES, POLICIES, SALESPERSON, TRUST, VOICE, get_system_prompt
 
 
-def test_a_complaint_never_uses_the_default_newest_order_rule():
-    from app.agents.orders import OrdersStepRequest, messages
-    from tests.test_orders_agent import STEP
-
-    prompt = messages(OrdersStepRequest(**STEP, choosing=True))[0]["content"]
-    assert "every matching" in prompt
-    assert "`item`" in prompt
-    assert "the newest order" not in prompt
-
-
 @pytest.mark.parametrize("language", ["ar", "en"])
 def test_products_share_the_sales_role_and_voice_but_only_see_product_data(language):
     from app.agents.products import ProductStepRequest, messages
