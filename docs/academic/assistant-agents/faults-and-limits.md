@@ -112,8 +112,7 @@ The third review, again by a model of the other provider and with a fresh start,
 | 7 | A question about an order that brought no order («وين طلبي رقم 31؟» of a guest) went along to the agent that reads the texts of products | The answer says that it was about orders, and both are left out |
 | 8 | "Cheaper" after choosing one of three products for a picture was measured against all three | Against the chosen one |
 | 9 | «في موظف؟» and "Can I speak to your team?" were not recognised when the model missed them | They are |
-
-The remaining one, two buttons for signing in under one answer when a guest gets a card for a picture and the offer of a person together, was left: both lead to the same page.
+| 10 | A guest offered both a picture and a message to the team saw two buttons leading to the same sign-in page | The answer now shows one sign-in link. It stays with the message until the picture card offers its own |
 
 The last check found eight of these repairs complete and four with a gap, which were then closed. Nobody has reviewed the code since:
 
@@ -140,13 +139,13 @@ The other patterns of this section are of the same kind. Each review, and the la
 
 After the first review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A search over the 2046 entries of the knowledge base with patterns found at least 42 that call the shell natural (one says "we exclusively use natural river and sea shells") and 11 that name a wood which the store does not use. Reading every candidate by hand found more: 53 entries claim something of the store's shell that is not true of all products, 28 call shell natural in passing, and 17 name such a wood. No recorded answer repeated them, but no question had asked about it either. An answer can agree with its source and still be untrue, and a check against the source does not notice.
 
-The facts now stand after the store's texts in the instructions, and code holds three of them: shell, wood, and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model.
+The facts stand after the store's texts in the instructions. Code checks claims about shell, wood and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model.
 
 The entries were corrected on the same day, in the work on the customer site: 915 of the 2046 changed, for these facts and for others. The rules then turned out to be made for the wrong texts. A sentence that was right now, «في منتجاتنا صدف طبيعي وآخر صناعي», lost its «طبيعي» and read as if the shop had shell and an artificial one, and «لا يمكن نقش القيشاني» was taken for an offer to write on tile. **A check that is fitted to the faults of a source has to be measured again when the source changes.** What says a fact as the owner settled it now stays, unless the customer asked about it. The first version of that repair excused the whole sentence, and ten wrong claims beside a right half passed («لا يمكن حفر القيشاني، ونكتب الاسم عليه بالريشة»). A second reader asked for such sentences, and no test had them. Now only the right part is set aside, and the rest is judged as before.
 
 ## 8. What the rules for shell, wood and tile take out
 
-Every answer of the knowledge base, in both languages, was put through the final check as if the model had given it to the entry's own question. This costs nothing and shows what is lost when the model repeats its source word for word. Both columns are of the same check, once with the entries as they were and once as they are now.
+Every answer of the knowledge base, in both languages, was put through the check as if the model had given it to the entry's own question. This costs nothing and shows what is lost when the model repeats its source word for word. Both columns record the same check at the time of the study, once with the old entries and once with the corrected entries.
 
 | Of 4092 answers | Old entries | Corrected entries |
 | --- | --- | --- |
@@ -164,7 +163,11 @@ Before the rules let a right sentence stand, the last figure was 62 with the cor
 The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. The first version of the rule for prices without a currency took out 31 good sentences, most of them for «طريقة شحن واحدة» or "one shipping option". Both were narrowed with these texts beside them, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
 
 - *Too much.* «الصدف يكون بارداً عند اللمس، بينما البدائل الصناعية تكون دافئة» tells how to know shell from plastic, and a sentence on cypress in the lining of a box can be right. Both go.
-- *Too little.* A claim in words that the patterns do not know passes: "our shell is natural rather than synthetic" does, and «نستخدم الصدف الطبيعي بدلاً من الصناعي» loses only its «الطبيعي». Then only the instruction stands against it.
+- *Too little.* "Our shell is natural rather than synthetic" once passed, and taking «الطبيعي» out of «نستخدم الصدف الطبيعي بدلاً من الصناعي» still left a claim. The check now removes both claims in full. Other ways of saying the same thing can still pass.
+
+The later repairs also leave the method of writing on copper and brass to the team. A choice of laser made before the customer picked copper used to appear in the caption. The card now leaves out the method, and a recognised question about it gets the shop's own answer. The texts about custom lettering and cigar storage were revised. For a cigar box the customer can send a custom request and the team checks whether it can be made.
+
+When a message to the team concerns one product, the contact form can show its photo. The customer can remove it and send the same words alone. The browser checks used stand-ins. **None of these repairs was tried with the real model.** Repeating the check on the current knowledge base before and after the repairs found no change in which answers it shortened or what it removed.
 
 A pattern over words is a stopgap for a missing field. If the shop stored which shell and which wood a product has, the assistant could answer for that product instead of sending the customer to the team.
 

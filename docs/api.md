@@ -820,12 +820,12 @@ Success `200`:
 
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
 - `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list when the answer is about orders and has none to show, `null` when it is about something else.
-- `sign_in`: the answer needs a signed-in customer (an own order, a message to the team, or a picture) and nobody is signed in: offer the way to sign in.
+- `sign_in` means the answer needs a signed-in customer for an order, a message to the team or a picture. A guest sees one sign-in link per answer, on the picture card when it offers one.
 - `person` is a draft with a `subject` and the customer's own words in `message`, or `null` when no message is offered. A single order is named by `order_id` and appears in `orders` too. For a question outside orders, `product_id` identifies the visible product on the open page or the single product shown or chosen in the conversation. Both ids are nullable. The contact form previews the product's photo when available. The customer can remove it, edit the message and send it with `POST /customers/contact-us`. Nothing is sent automatically.
 - `picture`: a picture that the customer can have made, or `null`. Nothing has been made: only a press of the customer sends `POST /customers/scene/customer-edit`.
   - `kind`: `writing` (words on the product), `change` (something else about it is different) or `room` (in a photo of the customer's own place).
   - `product`: the product, in the shape of the shop's lists. `null` when several fit: they are in `products` then, and the customer chooses one.
-  - `text`: the words for the product, letter for letter as the customer wrote them, or empty. `hand` (`naskh`, `ruqaa`, `kufi`) and `craft` (`shell`, `laser`) are `null` until the customer named them.
+  - `text` holds the words for the product, letter for letter as the customer wrote them, or is empty. `hand` (`naskh`, `ruqaa`, `kufi`) and `craft` (`shell`, `laser`) are `null` until the customer names them. On copper and brass, `craft` stays `null` even when the customer names a method.
   - `wish`: everything else that they asked for in this conversation, in their own words, a line for each time.
   - `ready`: nothing is left to ask, so the button is enough. `false` asks for the words, the letters and the way they are made, or for the photo of the room.
 - `weak`: the answer did not help. After the second one in a row a person is offered.

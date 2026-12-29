@@ -39,7 +39,7 @@ The model's sentence stays only over exactly the products that it picked.
 
 - **Shell:** some products have natural shell and some artificial, and no data says which. «طبيعي» is taken off the shell where the sentence can stand without it («الصدف الطبيعي لا يحب العطور» is good advice), and a sentence that says what the shell is goes whole.
 - **Wood:** beech, rosewood, lemon, walnut and olive, and no other. Which one a product has is said only when the product's own text names it, and a yes stays only for a wood that stands in that text.
-- **Tile:** a name, writing or a logo goes on wood, copper and brass, and never on painted tile, which cannot be engraved. The picture agent offers none there, and never shell on copper or brass. Which products these are is the shop's one rule (`App\Support\Lettering`), the same as on the product's page and in the custom order.
+- **Lettering.** A name, writing or a logo goes on wood, copper and brass. Painted tile cannot be engraved, so the picture agent offers no writing there. On copper and brass only the team says how the writing is done. A choice for a picture could otherwise sound like a promise about what the team will make. The product page, custom order and assistant all use `App\Support\Lettering` to identify these products.
 
 What the customer asks and what a model claims is found with patterns over words, in two languages. They were made with the knowledge base beside them and do not know every way to say it ([what they take out](../docs/academic/assistant-agents/faults-and-limits.md#8-what-the-rules-for-shell-wood-and-tile-take-out)). The way out of the patterns is data: a field on the product for its shell and its wood.
 
@@ -64,13 +64,14 @@ What the customer asks and what a model claims is found with patterns over words
 - The conversation agent names the topic. The sentence and the subject come from code.
 - The message goes out in the customer's name, so it is what they wrote, word for word. The approved drawing showed a tidier one that the model writes. Three rules that were to stop it from asking for more than the customer did all had gaps, and one strict enough to have none kept none of the five messages of the last run ([the reviews](../docs/academic/assistant-agents/faults-and-limits.md#6-faults-that-a-review-of-the-code-found)). The model still writes one, which nobody reads: its instructions were tried as they are, and a change to them needs a paid run.
 - The orders agent's step finds the order that it is about. Between two orders none is linked.
+- For a message outside orders, the open product page takes precedence. Otherwise a single product shown or chosen in the conversation goes with the draft. The contact form offers its photo when available, and the customer can remove the photo before sending. Between several products none is attached.
 - Code offers a person too when the customer asks for one in plain words and the model missed it, and after two answers in a row that did not help.
-- A guest keeps the message, is asked to sign in, and hears the store's phone and WhatsApp.
+- A guest keeps the message and the links to the store's phone and WhatsApp. The message offers sign-in unless a picture card in the same answer already does.
 
 **A picture of a product as the customer wishes it is offered, never made** (the owner, 2026-12-28): with a name on it, changed, or in their own room. The conversation agent says which product, what kind of picture, and what the customer has told already. Everything else is code (`PictureAgent`), and the answer is one card with the questions as fields: no chain of questions, because each answer takes seconds. Only a press of the customer makes a picture.
 
 - The words on the product stand letter for letter as the customer wrote them, or the field stays empty. A letter that the model corrected would end up on the product.
-- The letters (Naskh, Ruqaa, Kufic) and the way they are made (shell, laser) count only when the customer named them. Everything else they wish goes on in their own words; with one word that they did not say, their whole message takes its place.
+- The letters (Naskh, Ruqaa, Kufic) and, on wood, the method (shell, laser) count only when the customer names them. Everything else they wish goes on in their own words. With one word that they did not say, their whole message takes its place.
 - Code never picks one of several products for the customer. The one they named, chose or have open is taken, or the only one that fits. Between several they choose in the rows, where the ones just shown come first.
 - «في أرخص؟» after a choice in the rows means cheaper than the product that was chosen.
 - A change («خلي الاسم أكبر») keeps what was chosen, and all wishes so far go along: every new picture starts from the product's own photo, because "bigger" was ignored when the last picture was the source.
