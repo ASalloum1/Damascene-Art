@@ -1339,7 +1339,7 @@ Environment-specific configurations shall be managed securely and separately fro
 
 **Configuration Categories:**
 - Database connection
-- API keys (Stripe, OpenAI, etc.)
+- API keys (Stripe, Google Gemini, etc.)
 - Email service credentials
 - Storage credentials (AWS S3, etc.)
 - Application settings

@@ -1189,12 +1189,12 @@ The system shall provide an AI-powered chatbot that answers customer questions i
 - [ ] Chat widget works on mobile
 
 **Dependencies:**
-- OpenAI API (GPT-4 or GPT-3.5-turbo)
+- Google Gemini for answers and agent choices, through Google's OpenAI-compatible endpoint ([chatbot configuration](../../ai-services/damascene-chatbot/README.md))
 - Product data for context
 - Brand identity guidelines for personality
 
 **Notes:**
-- MVP: Use OpenAI API with custom system prompt
+- The chatbot sends the system prompt and retrieved shop information to Gemini using the OpenAI Python client.
 - 5 seconds average allows for API latency + typing indicator for better UX
 - Priority 2: Fine-tune model with brand-specific data
 - Priority 3: Add image support (customer sends product image)

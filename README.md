@@ -14,7 +14,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 | --- | --- |
 | Backend | Laravel 13 (PHP 8.4+), Sanctum token auth, SQLite by default |
 | Frontend | Three React + Vite apps (customer site, admin panel, store-manager dashboard) |
-| AI services | Python 3.12 + FastAPI: RAG chatbot (ChromaDB, OpenAI), visual search (PyTorch, FAISS), scene generation (Google Gemini), mosaic restoration (NumPy, OpenCV, PyTorch, no pre-trained model or paid service) |
+| AI services | Python 3.12 + FastAPI: [RAG chatbot](ai-services/damascene-chatbot/README.md) (multilingual E5 and ChromaDB for retrieval, Google Gemini `gemini-helium` by default for answers and agents via the OpenAI Python client), visual search (PyTorch, FAISS), scene generation (Google Gemini), mosaic restoration (NumPy, OpenCV, PyTorch, no pre-trained model or paid service) |
 
 ## Repository layout
 
