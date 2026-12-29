@@ -306,6 +306,12 @@ test('theme failures retry, and the server limit, an outage and a refused role s
   await expect(failure.getByRole('button', AR.retry)).toHaveCount(0);
   await browser.unroute(GENERATE);
   await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
+  await browser.route(GENERATE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.down' } }));
+  await main.getByRole('button', AR.generate).tap();
+  await expect(failure).toContainText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.');
+  await expect(failure).not.toContainText('محسوبة من حدّك');
+  await browser.unroute(GENERATE);
+  await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
   await browser.route(GENERATE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable', message: 'upstream model error at http://scene.internal:18003' } }));
   await main.getByRole('button', AR.generate).tap();
   await expect(failure).toContainText('خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.');

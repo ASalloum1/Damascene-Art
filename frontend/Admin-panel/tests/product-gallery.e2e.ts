@@ -114,6 +114,14 @@ async function noHorizontalScroll(browser) {
   });
 }
 
+async function checkSceneOutage(browser, scene) {
+  const url = '**/api/staff/scene/marketing';
+  await browser.route(url, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.down' } }));
+  await scene.getByRole('button', 'توليد المشهد').tap();
+  await expect(scene.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.')).toBeVisible();
+  await browser.unroute(url);
+}
+
 test('an admin adds a card with an ordered gallery and manages its photos and scene in the edit window', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Gallery ${Date.now()}`;
@@ -166,6 +174,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await app.screenshot('direct-add-ar-light-390');
   await browser.setViewport({ width: 1280, height: 900 });
 
+  await checkSceneOutage(browser, intake.getByRole('region', 'مشهد تسويقي'));
   const [createResponse] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/direct-add'),
     intake.getByRole('button', 'إضافة واعتماد مباشرة').tap(),
@@ -248,6 +257,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
 
   // «مشهد تسويقي»: generate, preview, then add explicitly; the primary does not change.
   const scene = edit.getByRole('region', 'مشهد تسويقي');
+  await checkSceneOutage(browser, scene);
   await scene.getByRole('button', 'توليد المشهد').tap();
   await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
   expect((await readGallery(browser, productId)).images).toHaveLength(2);

@@ -14,6 +14,14 @@ test('a 503 save answer flagged publication_pending is recognised, other failure
   assert.equal(isPublicationPending(null), false);
 });
 
+test('a generation outage has one plain sentence in either language', () => {
+  const down = apiError(503, { error_code: 'scene.down' });
+  assert.equal(sceneErrorMessage(down, 'generate', true), 'The service is unavailable right now. Please try again later.');
+  assert.equal(sceneErrorMessage(down, 'generate', false), 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.');
+  // The branch request page uses the generic staff client.
+  assert.equal(sceneErrorMessage({ status: 503, body: down.body }, 'generate', false), 'الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.');
+});
+
 test('error copy follows the interface language and never shows the server English or Arabic-Indic digits', () => {
   const tooLarge = apiError(422, { error_code: 'scene.image_too_large', message: 'حجم الصورة يتجاوز 10 ميجابايت.' });
   assert.match(sceneErrorMessage(tooLarge, 'generate', true), /10 MB/);

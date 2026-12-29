@@ -171,8 +171,8 @@ export function useScene(): SceneMaking {
       if (key) void reload(key);
     } catch (error) {
       if (signal.aborted) return;
-      console.error('useScene.make: the scene was not made', { product: piece.id }, error);
-      // The server goes on without us, and the picture is paid for: after a lost connection the page waits for it, as after leaving.
+      if (!(error instanceof ApiError && error.code === 'scene.down')) console.error('useScene.make: the scene was not made', { product: piece.id }, error);
+      // The server can finish after a disconnect. Look for the saved picture as after leaving.
       if (!(error instanceof TypeError) && !(error instanceof ApiError && error.code === 'scene.in_progress')) change({ making: null });
       setStep('idle');
       const slots = refusedAt(error), over = dayFull(error);

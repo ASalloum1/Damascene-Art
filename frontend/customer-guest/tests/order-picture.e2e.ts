@@ -37,6 +37,17 @@ async function hold(browser: Browser) {
   return release;
 }
 
+test('a picture outage leaves the wish in the form and explains it once', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main'), product = await idOf(app, SHOWN_PRODUCT);
+  await browser.route(MAKE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.down' } }));
+  await app.open(`/custom-order?product=${product}`);
+  await expect(productButton(main, 1)).toContainText(SHOWN_PRODUCT);
+  await describeLine(main, 1, WISH);
+  await show(main).tap();
+  await expect(main.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.')).toBeVisible();
+  await expect(wishField(main, 1)).toHaveValue(WISH);
+});
+
 test('from its page a product is ordered with a name: the picture of it goes with the request, and the name as text', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main'), product = await idOf(app, SHOWN_PRODUCT);
   await rememberForms(browser);

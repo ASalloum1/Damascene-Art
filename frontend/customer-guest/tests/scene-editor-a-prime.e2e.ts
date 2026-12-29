@@ -127,6 +127,17 @@ for (const shape of SHAPES) {
 }
 
 // #179: a message shown before the language is switched used to stay in the old language.
+test('an outage on the room page is explained immediately in either language', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/customers\/scene\/customer-edit$/, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.down' } }));
+  await openRoom(app, browser, 'light');
+  const alert = screen.getByRole('main').getByRole('alert');
+  await prepareScene(screen, 'رف خشبي');
+  await makeButton(screen).tap();
+  await expect(alert).toHaveText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.');
+  await readIn(screen, 'en');
+  await expect(alert).toHaveText('The service is unavailable right now. Please try again later.');
+});
+
 test('why no picture came follows a switch of the language, and nothing chosen is lost', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(/\/api\/customers\/scene\/customer-edit$/, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable' } }));
   await openRoom(app, browser, 'light');

@@ -148,8 +148,8 @@ staff portal.
     connection because a phone was locked, waits for the picture that the
     server finishes, instead of saying that none was made.
   - **Five a day.** `SCENE_CUSTOMER_EDIT_PER_DAY` falls from 30 to 5 by
-    default (the owner, 2026-12-28), about 0.30 USD for a customer at most.
-    With so few, only what Google may bill counts: nothing for a form that is
-    refused, a service that is down, or an HTTP error of Google, for which its
-    [billing page](https://ai.google.dev/gemini-api/docs/billing) charges
-    nothing. The page says when the next picture is possible.
+    default (the owner, 2026-12-28). The page says when the next picture is possible.
+    **Owner update, 2026-12-29 (#402, superseding #404).** A customer spends
+    one picture only when it is available immediately or in their recent pictures
+    after an interruption. The shop bears any charge for an undelivered result
+    and logs it as “possibly billed”, so the daily count no longer caps spending.

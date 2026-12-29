@@ -7,6 +7,7 @@ client; nothing here builds a real client at import time.
 """
 import io
 import logging
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -35,6 +36,30 @@ class SceneGenerationError(Exception):
         self.unbilled = unbilled
 
 
+class GenerationUnavailable(SceneGenerationError):
+    """Service access was refused. Never pass the provider's explanation on."""
+
+
+def access_refused(exc: Exception, status: int | None) -> bool:
+    if status in (401, 402, 403, 429):
+        return True
+    if status != 400:
+        return False
+    # A bad request can also mean a malformed prompt or a model setting. Only recognise access errors.
+    body = getattr(exc, "details", None)
+    error = body.get("error", body) if isinstance(body, dict) else {}
+    details = error.get("details") if isinstance(error, dict) else None
+    if isinstance(details, list) and any(
+        isinstance(item, dict) and item.get("reason") in {"API_KEY_INVALID", "API_KEY_EXPIRED", "BILLING_DISABLED"}
+        for item in details
+    ):
+        return True
+    message = str(getattr(exc, "message", "")).lower()
+    return "billing" in message or (
+        "api key" in message and any(term in message for term in ("not valid", "invalid", "expired", "revoked"))
+    )
+
+
 @dataclass(frozen=True)
 class GeneratedImage:
     data: bytes
@@ -48,8 +73,10 @@ def get_gemini_client():
     """The shared SDK client, created on first use (a FastAPI dependency)."""
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        # HttpOptions.timeout is in milliseconds; the SDK does not retry unless told to.
-        http_options=types.HttpOptions(timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000),
+        http_options=types.HttpOptions(
+            timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
 
 
@@ -67,7 +94,7 @@ def image_mime(data: bytes) -> str:
     """The real type of image bytes (the model may label JPEG output as PNG)."""
     try:
         with Image.open(io.BytesIO(data)) as image:
-            image.verify()
+            image.load()
             fmt = image.format
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise SceneGenerationError(f"model returned invalid image bytes ({type(exc).__name__})") from exc
@@ -104,6 +131,7 @@ def generate_image(
     client=None,
     place: Photo | None = None,
     aspect_ratio: str | None = None,
+    deadline: int | None = None,
 ) -> GeneratedImage:
     """Send [image, prompt] to Gemini and return the final (non-thought) image it produced.
 
@@ -111,6 +139,14 @@ def generate_image(
     image the model keeps the format of that image by itself; with two, Google does not say which one it follows.
     """
     client = client or get_gemini_client()
+    config = generation_config(thinking_level, aspect_ratio)
+    if deadline is not None:
+        # Include upload, photo preparation and waiting for a worker. Leave time to encode and return the picture.
+        remaining = min(settings.GEMINI_TIMEOUT_SECONDS, deadline - time.time() - 5)
+        if remaining <= 0:
+            raise SceneGenerationError("caller deadline reached", unbilled=True)
+        config = config or types.GenerateContentConfig()
+        config.http_options = types.HttpOptions(timeout=max(1, int(remaining * 1000)))
     try:
         response = client.models.generate_content(
             model=model,
@@ -119,11 +155,14 @@ def generate_image(
                 *([types.Part.from_bytes(data=place.data, mime_type=place.mime)] if place else []),
                 prompt_text,
             ],
-            config=generation_config(thinking_level, aspect_ratio),
+            config=config,
         )
     except Exception as exc:  # the SDK raises APIError subclasses and transport errors
         status = getattr(exc, "code", None)
-        raise SceneGenerationError(
+        if not isinstance(status, int):
+            status = None
+        failure = GenerationUnavailable if access_refused(exc, status) else SceneGenerationError
+        raise failure(
             f"model call failed ({type(exc).__name__}, status={status})",
             error_class=type(exc).__name__,
             status=status,
@@ -139,7 +178,9 @@ def generate_image(
         if inline and inline.data and not getattr(part, "thought", False):
             out_bytes = inline.data
     if out_bytes is None:
-        raise SceneGenerationError("model response contained no image part")
+        # A blocked prompt has no candidates. A SAFETY finish after processing can cost input tokens.
+        blocked = not candidates and getattr(getattr(response, "prompt_feedback", None), "block_reason", None)
+        raise SceneGenerationError("model response contained no image part", unbilled=bool(blocked))
 
     usage = getattr(response, "usage_metadata", None)
     return GeneratedImage(

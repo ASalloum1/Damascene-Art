@@ -120,6 +120,7 @@ export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
   lost: ['انقطع الاتصال. إن وصلنا طلبك فستظهر الصورة هنا خلال دقيقة، وإن لم تظهر فأعد المحاولة.', 'The connection was lost. If your request reached us, the picture appears here within a minute. If it does not, try again.'],
   'scene.in_progress': ['هذه الصورة تُصنع الآن. انتظر حتى تكتمل.', 'This picture is being made now. Wait until it is finished.'],
+  'scene.down': ['الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.', 'The service is unavailable right now. Please try again later.'],
   'scene.unavailable': ['لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.', 'We cannot make pictures right now. Try again shortly.'],
   validation: ['راجع المنتج وصورة المكان، ثم أعد المحاولة.', 'Check the product and the photo of the place, then try again.'],
   unknown: ['لم تُصنع الصورة. ما اخترته وكتبته باقٍ، أعد المحاولة.', 'The picture was not made. What you chose and wrote is still here. Try again.'],
