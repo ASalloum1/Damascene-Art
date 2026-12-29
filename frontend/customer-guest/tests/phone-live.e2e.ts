@@ -37,7 +37,7 @@ test('under a tall picture its product and three buttons read as one group on a 
   await still(browser);
   // scene-editor-a-prime measures that the buttons lie over nothing of the picture; the model judges the look only.
   await agent.assert(
-    'Under a solid green picture stands a row between two thin lines, with a small photo, the name of a product and its price in dollars. Under the row stand three wide buttons, one under the other: a filled dark one that says أضف إلى السلة with a bag icon, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icons are clearly legible against their buttons, no word on the three buttons is cut off or covered, and they look like one group that belongs to the picture.',
+    'Under a solid green picture stands a row between two thin lines, with a small square test picture of one plain colour, the name of a product and its price in dollars. Under the row stand three wide buttons, one under the other: a filled dark one that says أضف إلى السلة with a bag icon, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icons are clearly legible against their buttons, no word on the three buttons is cut off or covered, and they look like one group that belongs to the picture.',
     { vision: 'only', timeout: 120_000 },
   );
 });
