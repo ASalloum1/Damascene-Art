@@ -222,7 +222,7 @@ def test_the_answer_says_whether_google_can_have_billed_the_picture(api):
     """Its billing page: nothing for an HTTP error. A call that was cut off, or a picture that never came, may be billed."""
     request = httpx.Request("POST", "https://google.test")
     failures = [
-        (errors.ClientError(429, {"error": {"code": 429, "message": "quota"}}), "upstream model refused the request"),
+        (errors.ClientError(429, {"error": {"code": 429, "message": "quota"}}), "generation unavailable"),
         (errors.ServerError(503, {"error": {"code": 503, "message": "overloaded"}}), "upstream model refused the request"),
         (httpx.ConnectError("no network", request=request), "upstream model refused the request"),
         (httpx.ReadTimeout("170 s", request=request), "upstream model error"),

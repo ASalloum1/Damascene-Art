@@ -33,9 +33,12 @@
 .bill dt { flex: none; }
 
 .coupon { padding-block: 4px; }
-.coupon form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-.coupon form:has(.field-error) { align-items: center; }
-.coupon .outline { min-block-size: 54px; }
+/* The field and its button share one row of the grid, so they stay level when the error comes under them. */
+.coupon form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+.coupon .field { display: contents; }
+.coupon .field > * { grid-column: 1; }
+.coupon .field input { grid-row: 2; min-block-size: 44px; }
+.coupon .outline { grid-area: 2 / 2; min-block-size: 44px; padding-inline: 20px; }
 .coupon > .trouble { margin-block-start: 12px; }
 .coupon p:not(.field-error) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 

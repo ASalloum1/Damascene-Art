@@ -3,7 +3,6 @@
 namespace App\Http\Requests\customers;
 
 use App\Models\Product;
-use App\Services\shared\SceneAllowance;
 use App\Support\AiPhoto;
 use App\Support\Lettering;
 use Closure;
@@ -157,8 +156,6 @@ class StoreCustomerSceneEditRequest extends FormRequest
      */
     protected function failedValidation(Validator $validator): void
     {
-        app(SceneAllowance::class)->giveBack(SceneAllowance::CUSTOMER_LIMITER, $this);
-
         throw new HttpResponseException(response()->json([
             'error_code' => $this->asksForWordsOnTile ? self::NO_WORDS_ON_TILE : 'validation',
             'message' => $validator->errors()->first(),

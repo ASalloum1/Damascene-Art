@@ -17,6 +17,8 @@
 
 /* What is being sent keeps the focus: `aria-disabled` instead of `disabled`. */
 :where(.easy) [aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+/* On paper the light background shows through a faded button, even when its colours reverse. */
+:where(.easy) :is(.mo-paper, .by-bill) [aria-disabled='true'] { opacity: 0.85; }
 
 .help { padding: clamp(32px, 4vw, 56px) var(--gutter) clamp(64px, 7vw, 104px); display: grid; gap: 6px; }
 .help h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); padding-block-end: 0.12em; }

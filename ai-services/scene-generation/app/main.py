@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.gemini_client import (
     GeneratedImage,
+    GenerationUnavailable,
     SceneGenerationError,
     fit_within,
     generate_image,
@@ -38,8 +39,9 @@ app.add_middleware(
 ALLOWED_MIMES = {"image/jpeg", "image/png", "image/webp"}
 # Returned instead of the provider's error text, which can carry quota details.
 UPSTREAM_ERROR = "upstream model error"
-# The same, when Google drew nothing and bills nothing. Laravel then gives the customer the picture of the day back.
+# Refusals that cost the shop nothing. The customer spends a picture only when Laravel saves it.
 UPSTREAM_REFUSED = "upstream model refused the request"
+GENERATION_UNAVAILABLE = "generation unavailable"
 # Laravel tells the customer that their photo is the trouble by this detail.
 UNREADABLE_PLACE = "unreadable place photo"
 UNREADABLE_PRODUCT = "unreadable product photo"
@@ -72,6 +74,7 @@ async def read_source_image(image: UploadFile) -> bytes:
 def run_generation(
     route: str, prompt_text: str, raw: bytes, mime: str, model: str, thinking_level: str, client,
     place: Photo | None = None, aspect_ratio: str | None = None,
+    deadline: int | None = None,
 ) -> GeneratedImage:
     try:
         return generate_image(
@@ -83,9 +86,12 @@ def run_generation(
             client=client,
             place=place,
             aspect_ratio=aspect_ratio,
+            deadline=deadline,
         )
     except SceneGenerationError as exc:
         logger.error("%s: generate_image failed (%s, status=%s)", route, exc.error_class, exc.status)
+        if isinstance(exc, GenerationUnavailable):
+            raise HTTPException(502, GENERATION_UNAVAILABLE) from None
         raise HTTPException(502, UPSTREAM_REFUSED if exc.unbilled else UPSTREAM_ERROR) from None
 
 
@@ -139,6 +145,7 @@ async def customer_edit(
     prompt: str = Form(""),
     place: UploadFile | None = File(None),
     product_name: str = Form("", max_length=MAX_PRODUCT_NAME_CHARS),
+    x_scene_deadline: int | None = Header(None),
     client=Depends(get_gemini_client),
 ):
     """Without `place`, `prompt` says how to change the photo `image`. With `place`, a photo of the customer's home, the
@@ -156,6 +163,7 @@ async def customer_edit(
         text, model, level = build_customer_prompt(prompt), settings.GEMINI_MODEL, settings.GEMINI_THINKING_LEVEL
     result = await run_in_threadpool(
         run_generation, "customer_edit", text, raw, image.content_type, model, level, client, place_photo, place_photo and place_photo.aspect_ratio,
+        x_scene_deadline,
     )
     return await run_in_threadpool(customer_picture, "customer_edit", result, model)
 
@@ -172,6 +180,7 @@ async def product_wish(
     text: str = Form(""),
     hand: Literal["", "naskh", "ruqaa", "kufi"] = Form(""),
     craft: Literal["", "shell", "laser"] = Form(""),
+    x_scene_deadline: int | None = Header(None),
     client=Depends(get_gemini_client),
 ):
     """The product of `image` as if the workshop had already made it as a customer wishes: `prompt` in their own words, `text`
@@ -186,6 +195,7 @@ async def product_wish(
     model, level = settings.GEMINI_PLACE_MODEL, settings.GEMINI_PLACE_THINKING_LEVEL
     result = await run_in_threadpool(
         run_generation, "product_wish", build_product_wish_prompt(prompt, text, hand, craft), photo.data, photo.mime, model, level, client, None, photo.aspect_ratio,
+        x_scene_deadline,
     )
     return await run_in_threadpool(customer_picture, "product_wish", result, model)
 

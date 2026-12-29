@@ -35,7 +35,7 @@ class AddWindowMarketingSceneTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.scene.url' => 'http://scene.internal:18003']);
+        config(['services.scene.url' => 'http://scene.internal:18003', 'services.scene.api_key' => 'test-scene-key']);
         Http::preventStrayRequests();
         Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
         Storage::fake('public');

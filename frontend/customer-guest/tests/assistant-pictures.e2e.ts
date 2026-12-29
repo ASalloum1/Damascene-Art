@@ -21,6 +21,16 @@ const lastPicture = (browser: Browser) => browser.evaluate(() => (JSON.parse(loc
 /** How many pictures were asked for since the page was loaded. Each one costs money. */
 const pictures = (browser: Browser) => browser.evaluate(() => performance.getEntriesByType('resource').filter(({ name }) => /\/customer-edit$/.test(name)).length);
 
+test('the assistant picture card says the service is down without asking twice', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(MAKE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.down' } }));
+  await app.open('/faq');
+  const drawer = await openChat(screen), card = drawer.getByRole('region', new RegExp(SHOWN_PRODUCT));
+  await send(drawer, `بدي هاد مكتوب عليه محمد وسارة [picture:writing:${SHOWN_PRODUCT}:محمد وسارة]`);
+  await card.getByRole('button', 'أرني الصورة').tap();
+  await expect(card.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً.')).toBeVisible();
+  expect(await pictures(browser)).toBe(1);
+});
+
 test('a name on a product: one card asks, a press makes the picture, and a change begins from what was chosen', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.setViewport(PHONE);
   await usePreferences(browser, { language: 'ar', theme: 'light' });

@@ -86,8 +86,8 @@ export async function make(by: string, order: Order) {
     if (isStill(now)) finish(now, picture);
   } catch (error) {
     if (!isStill(now)) return;
-    console.error('picture.make: no picture came', { product, inRoom: now.inRoom }, error);
-    // The server goes on without us, and the picture is paid for.
+    if (!(error instanceof ApiError && error.code === 'scene.down')) console.error('picture.make: no picture came', { product, inRoom: now.inRoom }, error);
+    // The server can finish after a disconnect. Only a saved picture counts.
     if (sent && (error instanceof TypeError || (error instanceof ApiError && error.code === 'scene.in_progress'))) { change({ going: { ...state.going!, lost: true } }); lookUntilThere(); return; }
     fail(now, error, sent);
     const over = dayFull(error), key = mine('scenes');

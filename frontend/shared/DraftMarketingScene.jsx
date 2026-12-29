@@ -6,6 +6,7 @@
 // The window's submission then references the draft (`scene_draft_id` / `draft_image_id`).
 import { useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
+import { gallerySceneError } from './marketingSceneCopy.mjs';
 import { draftSceneImage, galleryErrorMessage } from './productGallery.mjs';
 import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
@@ -38,8 +39,8 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
       const draft = await api.generateMarketingScene({ imageFile, themeId: themeIdRef.current });
       generated(draftSceneImage(draft), sourceImage);
     } catch (generateError) {
-      console.error('DraftMarketingScene.generate: scene generation failed', { status: generateError?.status, errorCode: generateError?.errorCode });
-      setError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
+      if (generateError?.errorCode !== 'scene.down') console.error('DraftMarketingScene.generate: scene generation failed', { status: generateError?.status, errorCode: generateError?.errorCode });
+      setError(gallerySceneError(generateError, english));
     } finally {
       setGenerating(false);
       refreshAllowance();

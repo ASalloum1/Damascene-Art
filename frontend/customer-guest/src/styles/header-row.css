@@ -124,11 +124,12 @@
   /* The first cell of the frame is gone, and with it the line before the second. */
   .hr-tools > .hr-theme::before { content: none; }
   .hr-row { display: flex; column-gap: 8px; }
-  /* The seal and the name stand beside the menu, so that the assistant has room before the cart (the owner, 28 Dec 2026). */
-  .hr-house { margin-inline-end: auto; }
+  /* The assistant stands with the tools, and the seal and the name have the same room on both sides of them (the owner, 29 Dec 2026). */
+  .hr-house { margin-inline: auto; }
   .hr-tools :is(.icon, .hr-account > button) { min-inline-size: 44px; }
   .hr .hr-menu { display: inline-flex; }
-  .hr-menu { margin-inline-start: -13px; }
+  /* Its sign is smaller than its button: what is left over beside the seal does not count as room. */
+  .hr-menu { margin-inline: -13px -9px; }
   .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
   :root .eg-says { inset-block-start: 0; }
 }
@@ -146,11 +147,16 @@
   .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }
   :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.4rem, 9.6vw); --name: min(1.36rem, 5.55vw); }
   .hr-row { column-gap: 0; padding-inline: 6px; }
-  .hr-house { gap: 7px; margin-inline-start: 2px; }
-  .hr-menu { margin-inline: 0; }
+  .hr-house { gap: 7px; }
+  .hr-menu { margin-inline-start: 0; }
 }
+/* A phone has no room to spare: the name stays beside the menu, as the owner chose on 28 Dec 2026. */
+@media (width < 26.875em) { .hr-house { margin-inline: 2px auto; } .hr-menu { margin-inline-end: 0; } }
 @media (max-width: 22.49em) { :root { --seal: 8.6vw; --name: 5vw; } }
-/* The assistant in the header of a phone: the flower as a sign beside the cart, and once, for whoever is new, a word under it. */
+/* While the page is on its way: the room of the buttons, without them. */
+.hr-still :is(.hr-asks, .hr-tools) { visibility: hidden; }
+@media (min-width: 60em) { .hr-still .hr-asks { display: none; } }
+/* The assistant in the header of a phone and a tablet: the flower as a sign beside the cart, and once, for whoever is new, a word under it. */
 .hr-asks { position: relative; flex: none; display: flex; }
 .hr-ask img { inline-size: 40px; block-size: 40px; max-inline-size: none; filter: drop-shadow(0 2px 3px oklch(0.24 0.09 15 / 0.3)); }
 [data-theme='dark'] .hr-ask img { filter: drop-shadow(0.6px 0 0 #f3e6d2) drop-shadow(-0.6px 0 0 #f3e6d2) drop-shadow(0 0.6px 0 #f3e6d2) drop-shadow(0 -0.6px 0 #f3e6d2); }

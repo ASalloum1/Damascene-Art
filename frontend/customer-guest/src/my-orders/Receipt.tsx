@@ -27,9 +27,9 @@ export function Receipt({ facts }: { facts: OrderFacts }) {
         return <li key={one.id}>{one.productId ? <Link className="spot" to={`/products/${one.productId}`}>{inside}</Link> : <div>{inside}</div>}</li>;
       })}</ul>
       <dl>{rows.map(([name, amount, less]) => amount !== null && <div key={name}><dt>{name}</dt><dd><Money amount={less ? -amount : amount} /></dd></div>)}
-        <div className="mo-total"><dt>{t('الإجمالي', 'Total')}</dt><dd><Money amount={amounts.total} /></dd></div>
+        <div className={amounts.courier === null ? 'mo-total' : undefined}><dt>{t('الإجمالي', 'Total')}</dt><dd><Money amount={amounts.total} /></dd></div>
         {amounts.courier !== null && <><div><dt>{facts.abroad ? t('تكلفة الشحن', 'Shipping cost') : t('الشحن (للمندوب)', 'Shipping (to the courier)')}</dt><dd><Money amount={amounts.courier} /></dd></div>
-          <div><dt>{t('المبلغ الكلي', 'Grand total')}</dt><dd><Money amount={amounts.withCourier!} /></dd></div></>}
+          <div className="mo-total"><dt>{t('المبلغ الكلي', 'Grand total')}</dt><dd><Money amount={amounts.withCourier!} /></dd></div></>}
       </dl>
       {facts.canSendInvoice && <button className="outline" onClick={() => void send()} aria-disabled={busy || undefined}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل الفاتورة إلى بريدي', 'Email me the invoice')}</button>}
     </Paper>

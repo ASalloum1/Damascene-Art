@@ -12,8 +12,15 @@ import { Tools } from './Tools';
 
 const House = ({ onPress }: { onPress?: () => void }) => <Link className="hr-house" to="/" onClick={onPress} aria-label="Damascene Art"><Logo size={64} /><Name /></Link>;
 
-/** The place of the header while the page is on its way: the same row, with the seal and the name alone. On a phone they stand after the room of the menu's button. */
-export const RowStill = () => <header className="hr"><div className="hr-row"><div className="hr-start"><span className="icon hr-menu" /></div><House /></div></header>;
+/** The place of the header while the page is on its way: the same row, with the seal and the name alone. The buttons keep their room, so the name does not move when they come. */
+export const RowStill = () => (
+  <header className="hr hr-still"><div className="hr-row">
+    <div className="hr-start"><span className="icon hr-menu" /></div>
+    <House />
+    <div className="hr-asks"><span className="icon hr-ask" /></div>
+    <div className="hr-tools"><span className="icon hr-theme" /><span className="icon hr-search" /><span className="icon hr-account" /><span className="icon" /></div>
+  </div></header>
+);
 
 const word = (text: string) => <><span>{text}</span><ChevronDown aria-hidden /></>;
 
@@ -40,8 +47,9 @@ function Words() {
 
 /**
  * One row over the double line. Three words at its start, the seal and the name exactly in the middle of
- * the page, the tools at its end. On a phone the menu takes the place of the words, the seal and the name stand beside it
- * and the assistant before the tools, and the row goes away while one reads on and comes back as soon as one scrolls up.
+ * the page, the tools at its end. Below that the menu takes the place of the words and the assistant stands before the tools,
+ * with the seal and the name in the middle between the two sides. The row goes away while one reads on and comes back as soon
+ * as one scrolls up.
  */
 export function RowHeader() {
   const { t } = useLang();

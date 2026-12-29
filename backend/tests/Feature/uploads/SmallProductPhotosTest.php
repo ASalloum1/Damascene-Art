@@ -73,6 +73,16 @@ class SmallProductPhotosTest extends TestCase
         $this->assertSame($before, Storage::disk('public')->allFiles());
     }
 
+    public function test_a_copy_cannot_itself_have_copies_that_outlive_the_photo(): void
+    {
+        $disk = Storage::disk('public');
+        $disk->put('product-images/7/photo.jpg', $this->picture('jpeg', 800, 600));
+        $this->get('/storage/product-images/7/photo-480.webp')->assertOk();
+
+        $this->get('/storage/product-images/7/photo-480-96.webp')->assertNotFound();
+        $disk->assertMissing('product-images/7/photo-480-96.webp');
+    }
+
     public function test_the_copies_go_with_the_photo(): void
     {
         $disk = Storage::disk('public');
