@@ -9,6 +9,7 @@ import { toLatinNum } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
 import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
@@ -130,6 +131,7 @@ async function phoneRequest(path, token, options = {}) {
   if (!response.ok) {
     const error = new Error('Phone scanner request failed');
     error.status = response.status;
+    error.body = body;
     if (path === 'phone/scans' && response.status === 409 && (body?.readiness || body?.message === 'POS is not ready.')) {
       error.readiness = body.readiness || 'unknown';
     }
@@ -287,6 +289,10 @@ export default function EmployeePhoneScannerPage() {
       }
     } catch (error) {
       if (generation !== readerGenerationRef.current) return;
+      if (error.body?.code === 'branch_disabled') {
+        setDevice((current) => current && { ...current, ready: false, branch_disabled: true });
+        return;
+      }
       if (error.readiness) return notReady(error.readiness);
       if (sequence !== feedbackSequenceRef.current) return;
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setScanHistory([]); }
@@ -298,7 +304,7 @@ export default function EmployeePhoneScannerPage() {
 
   const scanRef = useRef(scan);
   scanRef.current = scan;
-  const paired = Boolean(device);
+  const paired = Boolean(device && !device.branch_disabled);
   useEffect(() => {
     if (!paired || !token || paused || !visible) return undefined;
     const readerGeneration = readerGenerationRef;
@@ -381,7 +387,7 @@ export default function EmployeePhoneScannerPage() {
   return <section className={`${styles.phoneViewport} ${styles.phoneViewportStandalone} employeePhoneViewport`} dir={english ? 'ltr' : 'rtl'} data-staff-theme={preferences.theme}>
     <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label ? <TruncatedValue>{device.label}</TruncatedValue> : (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1>{device?.store_name ? <span className={styles.phoneBranchSub}><Store size={12} /><bdi>{device.store_name}</bdi></span> : null}</div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-pressed={!sound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
     <div className={`${styles.phoneBody} employeePhoneBody`}>
-      {device ? <>
+      {device?.branch_disabled ? <DisabledBranchNotice /> : device ? <>
         <div className={`${styles.cameraStage} ${paused ? styles.cameraStagePaused : ''} employeeCameraStage`}>
           <div className={styles.cameraStageTop}><span className={styles.cameraLivePill}><span className={`${styles.liveDot} ${paused ? styles.liveDotOff : ''}`} />{paused ? (english ? 'Camera released' : 'الكاميرا متوقفة') : (english ? 'Continuous scan' : 'مسح متتالي')}</span></div>
           {paused ? <div className={styles.cameraPausedOverlay} role="group" aria-label={english ? 'Camera released' : 'الكاميرا متوقفة'}>
@@ -409,8 +415,9 @@ export default function EmployeePhoneScannerPage() {
         </Button>
       </div>}
       {feedback ? <div className={`${styles.phoneFeedbackBanner} ${FEEDBACK_CLASS[feedback.kind]}`} role={feedback.kind === 'error' ? 'alert' : 'status'}><div className={styles.feedbackIcon} aria-hidden="true"><FeedbackIcon size={18} /></div><div className={styles.feedbackText}><strong>{feedback.title}</strong>{feedback.detail ? <span>{feedback.detail}</span> : null}</div></div> : null}
-      {device?.ready ? (
+      {device?.ready || device?.branch_disabled ? (
         <PosCouponPanel
+          disabled={device.branch_disabled}
           key={device.coupon_code ?? 'empty'}
           english={english}
           appliedCoupon={device.coupon_code ? { code: device.coupon_code } : null}
@@ -419,7 +426,7 @@ export default function EmployeePhoneScannerPage() {
       ) : null}
       {device && scanHistory.length > 0 ? <RecentScans scanHistory={scanHistory} lang={preferences.language} /> : null}
     </div>
-    {device ? <footer className={styles.phoneFooter}><div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant={paused ? 'primary' : 'outline'} icon={paused ? Play : Pause} onClick={() => { if (paused) resume(); else { setPauseReason('manual'); setPaused(true); } }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div></footer> : null}
+    {device ? <footer className={styles.phoneFooter}><div className={styles.phoneFooterButtons}><Button disabled={device.branch_disabled} className={styles.phonePrimaryControl} size="sm" variant={paused ? 'primary' : 'outline'} icon={paused ? Play : Pause} onClick={() => { if (paused) resume(); else { setPauseReason('manual'); setPaused(true); } }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div></footer> : null}
     {device && confirm && (
       <ConfirmModal
         isOpen

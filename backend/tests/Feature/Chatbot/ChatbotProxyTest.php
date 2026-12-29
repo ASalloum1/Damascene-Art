@@ -6,6 +6,7 @@ use App\Http\Controllers\ChatbotController;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -113,7 +114,7 @@ class ChatbotProxyTest extends TestCase
 
         $response
             ->assertStatus(503)
-            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE, 'error_code' => 'assistant_retry']);
 
         $this->assertStringNotContainsString('chatbot.internal', $response->getContent());
         $this->assertStringNotContainsString(self::API_KEY, $response->getContent());
@@ -129,26 +130,32 @@ class ChatbotProxyTest extends TestCase
 
         $response
             ->assertStatus(503)
-            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE, 'error_code' => 'assistant_retry']);
     }
 
     /**
-     * @return array<string, array{int, string}>
+     * @return array<string, array{int, string, string}>
      */
     public static function upstreamFailures(): array
     {
         return [
-            'missing provider key' => [503, 'llm_not_configured'],
-            'provider rejected the key' => [502, 'provider_auth'],
-            'provider quota' => [429, 'provider_rate_limited'],
-            'provider down' => [503, 'provider_unavailable'],
-            'provider timeout' => [504, 'provider_timeout'],
+            'missing provider key' => [503, 'llm_not_configured', 'assistant_unavailable'],
+            'provider rejected the key' => [502, 'provider_auth', 'assistant_unavailable'],
+            'provider quota' => [429, 'provider_rate_limited', 'assistant_unavailable'],
+            'provider refused' => [502, 'provider_error', 'assistant_unavailable'],
+            'provider down' => [503, 'provider_unavailable', 'assistant_retry'],
+            'provider timeout' => [504, 'provider_timeout', 'assistant_retry'],
+            'empty response' => [502, 'provider_empty', 'assistant_retry'],
+            'bad tool' => [502, 'tool_call_unusable', 'assistant_retry'],
+            'retrieval' => [503, 'retrieval_unavailable', 'assistant_retry'],
+            'unrecognized code on 429' => [429, 'raw provider text sk-leak', 'assistant_retry'],
         ];
     }
 
     #[DataProvider('upstreamFailures')]
-    public function test_provider_failures_reach_the_customer_as_503_without_details(int $status, string $code): void
+    public function test_provider_failures_reach_the_customer_as_503_without_details(int $status, string $code, string $expected): void
     {
+        Log::spy();
         Http::fake([
             self::SERVICE_URL.'/chat' => Http::response([
                 'detail' => ['code' => $code, 'message' => 'raw provider text https://llm.provider.invalid key=sk-leak'],
@@ -159,9 +166,14 @@ class ChatbotProxyTest extends TestCase
 
         $response
             ->assertStatus(503)
-            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE]);
-        $this->assertStringNotContainsString('provider', $response->getContent());
-        $this->assertStringNotContainsString('sk-leak', $response->getContent());
+            ->assertExactJson(['message' => ChatbotController::UNAVAILABLE_MESSAGE, 'error_code' => $expected]);
+        Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context) use ($status, $code): bool {
+            $this->assertSame($status, $context['status']);
+            $this->assertSame(str_contains($code, 'sk-leak') ? null : $code, $context['code']);
+            $this->assertDoesNotMatchRegularExpression('/sk-leak|raw provider text|llm\.provider|test-shared-secret/', $message.json_encode($context));
+
+            return true;
+        });
     }
 
     public function test_missing_service_url_returns_503_without_calling_out(): void

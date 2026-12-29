@@ -21,7 +21,7 @@ node scripts/journeys.mjs order
 node scripts/journeys.mjs order --phone
 ```
 
-Choose `order`, `last`, `transfer`, `cash`, `messages` or `approval`. On the shared laptop prefix each browser command with `~/.local/share/damascene-art/e2e-slot.sh`. Preparation builds the three production bundles and a demo database without private names. Each invocation copies that database to a new temporary directory and runs one test with the real PHP API and Reverb, a local scene stand-in and file mail. It uses separate Chromium contexts for concurrent roles, sharing the portal cookies only in the session isolation check.
+Choose `order`, `last`, `transfer`, `cash`, `messages` or `approval`. The additional `branch` check disables and re-enables a branch with forms open, in English dark on the laptop and Arabic with `--phone`. On the shared laptop prefix each browser command with `~/.local/share/damascene-art/e2e-slot.sh`. Preparation builds the three production bundles and a demo database without private names. Each invocation copies that database to a new temporary directory and runs one test with the real PHP API and Reverb, a local scene stand-in and file mail. It uses separate Chromium contexts for concurrent roles, sharing the portal cookies only in the session isolation check.
 
 The command prints the evidence directory. Keep it private along with the matching report and log under `.e2e/`. Screenshots, captured messages and the SQLite file can include shop photos, account links or pairing codes. Never attach the raw artifacts to a public issue.
 

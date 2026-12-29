@@ -8,7 +8,8 @@ import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
+import { useBranchDisabled, useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './StockTransfersPage.module.css';
 
@@ -18,6 +19,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
   const english = preferences.language === 'en';
   const tx = (ar, en) => (english ? en : ar);
   const { request } = useStoreManager();
+  const disabled = useBranchDisabled();
   const { showToast } = useToast();
   const { data, error, refresh } = useStoreResource('transfers');
   const loadFinished = useCallback((query, signal) => request('finishedTransfers', query, signal), [request]);
@@ -45,6 +47,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
   });
 
   function openCreate(productId = null) {
+    if (disabled) return;
     setDraft({
       productId: String(productId ?? ''),
       destinationId: String(destinations[0]?.id || ''),
@@ -56,6 +59,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
 
   async function createTransfer(event) {
     event.preventDefault();
+    if (disabled) return;
     const count = Number(draft.quantity);
     if (!selectedProduct || !selectedDestination || !Number.isInteger(count) || count < 1 || count > availableToTransfer) {
       setActionError(tx('أدخل منتجًا ووجهة وكمية لا تتجاوز المتاح في موقعك.', 'Choose a product, a destination and a quantity within your available stock.'));
@@ -104,10 +108,12 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
       name="StockTransfersPage" headingId="transfers-heading" english={english} viewer={{ placeId: currentLocation?.id }} online={user?.role === 'online-manager'}
       data={data} loadFinished={loadFinished} error={error} refresh={refresh} perform={perform} showToast={showToast}
       navigationOptions={navigationOptions} onFilterChange={onFilterChange} imageFor={resolveImageUrl}
-      onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
+      onCreate={() => openCreate()} canCreate={Boolean(!disabled && products.length && destinations.length)}
+      notice={disabled && !createOpen && <DisabledBranchNotice />}
     >
       {createOpen ? (
         <TransferCreateDialog
+          refusal={disabled && <DisabledBranchNotice />}
           Modal={Modal} Button={Button} onClose={() => setCreateOpen(false)} english={english}
           products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
           draft={draft} onChange={updateDraft}

@@ -27,9 +27,6 @@ final class AssistantCost
     /** Dollars kept for one more call, and what a call without a readable bill counts as: 10,000 tokens in and 4,600 out. */
     public const RESERVE = 0.05;
 
-    /** Another question would be refused as well. */
-    private const REFUSED = ['provider_rate_limited', 'provider_auth', 'provider_error', 'llm_not_configured'];
-
     /** @var list<array{path: string, input: int, cached: int, output: int, lost: bool}> */
     private array $calls = [];
 
@@ -84,7 +81,7 @@ final class AssistantCost
         if ($response->failed()) {
             // Without a bill the call counts as dear as one can be. A refusal would come again.
             $this->closeLost();
-            if (in_array($response->json('detail.code'), self::REFUSED, true)) {
+            if (in_array($response->json('detail.code'), ChatbotService::UNAVAILABLE, true)) {
                 $this->stopped = 'The provider refused a call: '.$response->json('detail.code').'.';
             }
 

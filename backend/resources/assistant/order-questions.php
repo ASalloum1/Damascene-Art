@@ -2,12 +2,14 @@
 
 /**
  * Questions of a signed-in customer about their own orders, and cases for a person of the team, for `php artisan assistant:questions` (#199). The command
- * gives this customer the orders below in its copy of the shop; `days` ago they were placed, and reached their stage.
+ * gives this customer the orders below in its copy of the shop; `days` ago they were placed, and reached their stage. An order `of` another customer
+ * belongs to the one who asks a question `by` that name.
  *
  * `orders`  exactly these orders under the answer, by their name here, in any order; an empty list: none
  * `says`    a pattern in the answer; `also`: one in the answer to the other question
  * `before`  the question before, and `about` the orders of its answer
  * `guest`   nobody is signed in
+ * `choice`  the orders of the purchases that the customer can choose from, in the order of the rows; without it there is nothing to choose
  * `person`  the topic of the message that is prepared for the team; without it there is no such message
  * `expects` answer: the conversation agent answers alone
  */

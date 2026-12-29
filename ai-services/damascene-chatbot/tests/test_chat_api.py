@@ -6,6 +6,12 @@ from app.prompts import get_system_prompt
 from tests.conftest import FAKE_BASE_URL, FAKE_KEY, FakeEmbeddingService, FakeLLMClient, provider_response
 
 CHAT = {"message": "ما هي طرق الدفع؟", "session_id": "web-1"}
+STEP = {**CHAT, "language": "ar"}
+ENDPOINTS = [
+    ("/chat", CHAT),
+    ("/agents/products", {**STEP, "categories": [], "shown_before": []}),
+    ("/agents/orders", {**STEP, "today": "2026-12-29", "orders": []}),
+]
 
 
 def assert_no_leak(response):
@@ -91,15 +97,19 @@ def test_short_reply_searches_with_the_previous_question(make_client):
     assert embeddings.queries == ["How do returns work? OK"]
 
 
-def test_missing_api_key_is_a_503_not_an_apology(make_client):
+@pytest.mark.parametrize(("path", "body"), ENDPOINTS)
+def test_missing_api_key_is_a_503_not_an_apology(make_client, path, body, caplog):
     client = make_client(llm_client=None, api_key="")
 
-    response = client.post("/chat", json=CHAT)
+    response = client.post(path, json=body)
 
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "llm_not_configured"
+    assert "LLMNotConfiguredError" in caplog.text
+    assert "status=503" in caplog.text
 
 
+@pytest.mark.parametrize(("path", "body"), ENDPOINTS)
 @pytest.mark.parametrize(
     ("error", "status", "code"),
     [
@@ -110,16 +120,24 @@ def test_missing_api_key_is_a_503_not_an_apology(make_client):
         (openai.APIConnectionError(request=httpx.Request("POST", FAKE_BASE_URL)), 503, "provider_unavailable"),
         (openai.APITimeoutError(request=httpx.Request("POST", FAKE_BASE_URL)), 504, "provider_timeout"),
         (openai.BadRequestError("bad model", response=provider_response(400), body=None), 502, "provider_error"),
+        (openai.APIStatusError("billing", response=provider_response(402), body=None), 502, "provider_error"),
+        (openai.NotFoundError("gone", response=provider_response(404), body=None), 502, "provider_error"),
+        (openai.APIStatusError("timeout", response=provider_response(408), body=None), 504, "provider_timeout"),
+        (openai.InternalServerError("raw provider text", response=provider_response(500), body=None), 503, "provider_unavailable"),
     ],
 )
-def test_provider_errors_keep_their_meaning(make_client, error, status, code):
+def test_provider_errors_keep_their_meaning(make_client, path, body, error, status, code, caplog):
     client = make_client(llm_client=FakeLLMClient(error=error))
 
-    response = client.post("/chat", json=CHAT)
+    response = client.post(path, json=body)
 
     assert response.status_code == status
     assert response.json()["detail"]["code"] == code
     assert_no_leak(response)
+    assert f"cause={type(error).__name__}, status={getattr(error, 'status_code', status)}" in caplog.text
+    assert FAKE_KEY not in caplog.text
+    assert "raw provider text" not in caplog.text
+    assert FAKE_BASE_URL not in caplog.text
 
 
 def test_empty_completion_is_an_error(make_client):

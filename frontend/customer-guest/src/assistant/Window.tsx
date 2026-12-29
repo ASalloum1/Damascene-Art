@@ -43,11 +43,10 @@ export function Window() {
           )}
         </div>
         <div className="as-ask">
-          <label htmlFor={id}>{words.question}</label>
-          <textarea ref={field} id={id} rows={1} enterKeyHint="send" dir={question.text ? 'auto' : undefined} value={question.text} onChange={question.type} onKeyDown={question.keys} aria-invalid={question.over || undefined} aria-describedby={`${id}-says`} />
-          {busy
-            ? <button key="do" type="button" className="outline" onClick={send}><Square aria-hidden /> {words.stop}</button>
-            : <button key="do" type="button" className="solid" onClick={send} aria-disabled={!question.ready || undefined}><Send aria-hidden /> {words.send}</button>}
+          <textarea ref={field} aria-label={words.question} placeholder={words.question} rows={1} enterKeyHint="send" dir={question.text ? 'auto' : undefined} value={question.text} onChange={question.type} onKeyDown={question.keys} aria-invalid={question.over || undefined} aria-describedby={`${id}-says`} />
+          <button type="button" className={busy ? 'outline' : 'solid'} onClick={send} aria-label={busy ? words.stop : words.send} aria-disabled={(!busy && !question.ready) || undefined}>
+            {busy ? <Square aria-hidden /> : <Send aria-hidden />}
+          </button>
           <p id={`${id}-says`} role="status">{question.problem ? <span className="as-bad">{question.problem}</span> : offline ? words.state.offline : null}{question.length > question.most - 100 && <bdi dir="ltr"> {question.length} / {question.most}</bdi>}</p>
         </div>
       </section>

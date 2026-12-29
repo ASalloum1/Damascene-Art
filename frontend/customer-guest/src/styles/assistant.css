@@ -82,20 +82,25 @@ body:has(.ask-button) .foot { padding-block-end: calc(104px + env(safe-area-inse
 @container (max-width: 17rem) { .as-question { max-inline-size: 100%; } :is(.as-answer, .as-wait) { margin: 0 0 34px; max-inline-size: 100%; } :is(.as-answer, .as-wait)::before { left: -4px; bottom: -40px; } }
 
 /* The place to write: carved, like everything that is still missing. */
-.as-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); border-block-start: 1px solid var(--line); }
-.as-ask label { grid-column: 1 / -1; font-weight: 650; }
-.as-ask textarea { field-sizing: content; resize: none; inline-size: 100%; min-block-size: 3.5rem; max-block-size: min(9.5rem, 30cqb); padding: 0.75rem 16px; border: 0; border-radius: 10px; font: 500 1.125rem/1.75 var(--text); appearance: none;
+.as-ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); border-block-start: 1px solid var(--line); }
+.as-ask textarea { grid-area: 1 / 1; field-sizing: content; resize: none; inline-size: 100%; min-block-size: max(56px, 3.5rem); max-block-size: min(9.5rem, 30cqb); padding: 0.75rem 16px; padding-inline-end: 60px; border: 0; border-radius: 10px; font: 500 max(16px, 1.125rem)/1.75 var(--text); appearance: none;
   background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.55), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.1)) c h); }
 [data-theme='dark'] .as-ask textarea { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.4), 0 1.5px 0 oklch(from var(--ground) calc(l * 1.6) c h); }
 .as-ask textarea[aria-invalid] { box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.3), inset 0 0 0 2px var(--bad); }
-.as-ask :is(.solid, .outline) { min-block-size: 3.5rem; }
+/* The question can change direction as the customer types. The button follows the window. */
+.as-ask:dir(rtl) textarea:dir(ltr), .as-ask:dir(ltr) textarea:dir(rtl) { padding-inline: 60px 16px; }
+/* On a photo-coloured wall the recessed field is darker than the page. */
+.as-ask textarea::placeholder { color: oklch(from var(--soft) min(l, var(--l) - 0.46) c h); opacity: 1; }
+[data-theme='dark'] .as-ask textarea::placeholder { color: var(--soft); }
+.as-ask button { grid-area: 1 / 1; place-self: end; margin: 6px; inline-size: 44px; min-block-size: 44px; padding: 0; border-radius: 50%; }
+.as-ask:dir(rtl) .solid svg { transform: scaleX(-1); }
+@media (forced-colors: active) { .as-ask :is(textarea, button) { border: 1px solid; } }
 .as-ask .solid[aria-disabled] { cursor: pointer; opacity: 1; }
-.as-ask > p { grid-column: 1 / -1; font-size: 1rem; }
+.as-ask > p { font-size: 1rem; }
 .as-ask > p:empty { display: none; }
 .as-bad { color: var(--bad); font-weight: 600; }
 /* The keyboard of a phone, or very large letters: the conversation keeps its room. */
-@container (max-height: 26rem) { .as-ask label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } .as-head { padding-block: 6px 4px; } .as-ask { padding-block: 8px; } }
-@container (max-width: 17rem) { .as-ask { grid-template-columns: minmax(0, 1fr); } }
+@container (max-height: 26rem) { .as-head { padding-block: 6px 4px; } .as-ask { padding-block: 8px; } }
 
 /* A message of the site takes its own room on a phone: it never lies over the conversation. */
 @media (max-width: 767px) { body:has(.toast) .as-thread { margin-block-start: 5.75rem; } }

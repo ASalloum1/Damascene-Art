@@ -14,7 +14,8 @@ import DataTable from '../components/ui/DataTable.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import DisabledBranchNotice from '../components/DisabledBranchNotice.jsx';
+import { useBranchDisabled, useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from '../../../shared/inventoryTable.module.css';
@@ -51,6 +52,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { user, storeName } = useAuth();
   const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
+  const disabled = useBranchDisabled();
   const { showToast } = useToast();
   const productsResource = useStoreResource('products');
   const transfersResource = useStoreResource('transfers');
@@ -119,11 +121,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   // The approved details actions (#86); the ones the products tab owns run there.
   const detailActions = (product) => [
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
-    { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => runElsewhere('batch', product.id) },
-    { label: english ? 'Refill Request' : 'طلب تعبئة', onClick: () => refill(product.id) },
-    { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
+    { disabled, label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => runElsewhere('batch', product.id) },
+    { disabled, label: english ? 'Refill Request' : 'طلب تعبئة', onClick: () => refill(product.id) },
+    { disabled, label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
     {
       label: english ? 'Transfer Stock' : 'نقل بضاعة',
+      disabled,
       disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
       onClick: () => runElsewhere('transfer', product.id),
     },
@@ -176,6 +179,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
 
   async function submitRequest(event) {
     event.preventDefault();
+    if (disabled) return;
     setActionError('');
     if (selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]))) {
       focusFirstInvalid(restockForm);
@@ -205,6 +209,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
       sent.current = true;
       requestsResource.refresh();
     } catch (error) {
+      if (error?.body?.code === 'branch_disabled') return;
       console.error('InventoryPage.submitRequest: restock request failed', { status: error?.status, message: error?.message });
       setActionError(error?.status === 422 ? label.invalid : label.submitError);
     } finally {
@@ -231,6 +236,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
+      {disabled && !modalOpen && <DisabledBranchNotice />}
       <InventoryTable
         list={list} openId={openId} waited={waited} requested={requested} comingTo={comingTo} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
@@ -240,7 +246,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         actionColumns={[{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);
-            return <Button size="sm" variant={added ? 'primary' : wanted(product) ? 'outline' : 'ghost'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
+            return <Button disabled={disabled} size="sm" variant={added ? 'primary' : wanted(product) ? 'outline' : 'ghost'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
           },
         }]}
       >
@@ -252,7 +258,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                 : `تم تحديد ${countWords('product', selectedProducts.length, 'ar', { afterPreposition: true })} لطلب التعبئة`}
             </span>
             <div className={styles.selectionActions}>
-              <Button size="sm" icon={SendIcon} onClick={() => { setActionError(''); setModalOpen(true); }}>
+              <Button disabled={disabled} size="sm" icon={SendIcon} onClick={() => { setActionError(''); setModalOpen(true); }}>
                 {`${label.review} (${toLatinNum(selectedProducts.length)})`}
               </Button>
               <button type="button" aria-label={label.clearSelection} onClick={clearSelection} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
@@ -291,11 +297,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
             <span className={styles.modalFooterHint}>{label.footerHint}</span>
             <div className={styles.modalFooterActions}>
               <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>{label.close}</Button>
-              <Button type="submit" form="restock-form" icon={SendIcon} loading={submitting}>{label.submit}</Button>
+              <Button type="submit" form="restock-form" disabled={disabled} icon={SendIcon} loading={submitting}>{label.submit}</Button>
             </div>
           </div>
         )}
       >
+        {disabled && <DisabledBranchNotice />}
         {picking ? (
           <StaffCatalogPicker
             products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}

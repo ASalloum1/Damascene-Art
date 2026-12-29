@@ -68,7 +68,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   };
   return {
     words, lang, dir, box, thread, said, waiting, slow, busy, offline,
-    /** Three attempts in a row reached no assistant: the moment to offer a person. */
+    /** Offer a person after a refusal or three temporary failures. */
     down: status === 'down',
     /** Nothing has been said yet. */
     fresh: !messages.length,
