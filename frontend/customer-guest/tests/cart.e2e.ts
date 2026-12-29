@@ -612,8 +612,14 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     // A code this customer does not have: the server answers 404 «Coupon not found for your account.»
     const unknown = main.getByText('الكوبون غير صالح أو غير متاح لحسابك.');
     const code = main.getByLabel('كوبون الخصم'), apply = main.getByRole('button', 'تطبيق');
+    // The field and the button stay level and equally high, also when an error stands under the field (the owner, 29 Dec 2026).
+    const level = () => browser.evaluate(() => ['.coupon input', '.coupon form > button'].map((css) => { const { top, height } = document.querySelector(css)!.getBoundingClientRect(); return { top: Math.round(top + scrollY), height }; }));
+    const [field, button] = await level();
+    expect.soft([field.height, button.height]).toEqual([44, 44]);
+    expect.soft(button.top).toBe(field.top);
     await apply.tap();
     await expect.soft(main.getByText('أدخل رمز الكوبون')).toBeVisible();
+    expect.soft(await level()).toEqual([field, field]);
     await code.fill('NOPE243');
     await apply.tap();
     await expect.soft(unknown).toBeVisible({ timeout: 10_000 });
