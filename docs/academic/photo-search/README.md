@@ -1,6 +1,6 @@
 # Search by photo: finding a piece that is small in the picture (#402)
 
-A customer takes a photo, and the shop shows the products that look like it. This page describes the study of 2026-12-28 that compared ways to prepare the photos for that comparison. It is written to be lifted into the graduation report.
+A customer takes a photo, and the shop shows the products that look like it. On 2026-12-28 we compared ways to prepare the photos. The next day we tried another image model on the same photos. This page is written to be lifted into the graduation report.
 
 There are no pictures here: the product photos belong to the owner. Numbers and judgements only.
 
@@ -173,6 +173,32 @@ What they show:
 - **Two pieces that look alike can change places** when their similarities are 0.01 apart. A second look at the parts was not added for that: on the shop photos it put fewer right products first (39 of 46 instead of 41).
 - **The inside of an open box counts as much as its outside.** The frame is the answer to that: the customer says which part they mean.
 - **A kind of piece that the shop hardly has** is answered with something of the same pattern.
+
+## Would SigLIP2 find more pieces?
+
+On 2026-12-29 we tried `google/siglip2-so400m-patch14-384` on the same gallery of 96 photos of 67 products, with the same shop photos, composites and empty rooms. We reused the saved DINOv2 scores. As before, each shop photo was taken out for its own search, but the source of each composite stayed in the gallery.
+
+SigLIP2 saw a square of 384 pixels, either with grey borders to keep the shape (padded) or stretched to fill the square. Resizing also differed, bicubic for padding and bilinear for stretching. We gave SigLIP2 the whole photo and all 13 parts every time. DINOv2 used the shop's rule at 448 pixels. The counts are **first / among the first five**, before the shop hides low scores or groups by kind.
+
+| Model | Shop (46) | Large (67) | Half (63) | Small (63) |
+| --- | ---: | ---: | ---: | ---: |
+| DINOv2, parts when unsure | 41 / 45 | 64 / 67 | 57 / 63 | 50 / 58 |
+| SigLIP2, padded | 40 / 46 | 53 / 64 | 54 / 61 | 45 / 58 |
+| SigLIP2, stretched | 42 / 46 | 52 / 65 | 47 / 61 | 42 / 59 |
+
+**Why DINOv2 stayed.** The rule set before the trial required a gain of at least five percentage points on small pieces (54 of 63 first), with at most one first place lost on each other set. Both versions missed the targets for small, large and half. Padded SigLIP2 won 6 small pictures and lost 11 against DINOv2 (two-sided exact McNemar p = 0.332). Stretched won 4 and lost 12 (p = 0.077). The sample gives little certainty about the difference on other photos. With all parts every time DINOv2 still got 50 small pieces first. With the shop's 0.65 rule both versions of SigLIP2 got 36.
+
+**Empty rooms.** We paired each of the 126 half and small pictures with each of 39 empty rooms. The picture with a piece had a higher best score in 4,673 of 4,914 pairs for DINOv2, 4,863 for padded SigLIP2 and 4,828 for stretched. Both passed this comparison. But at the shop's 0.45 limit, both would have shown a match in all 39 empty rooms, against 3 for DINOv2. The right small product reached that limit in 63 of 63 pictures for both, against 38 for DINOv2. The scores would need fresh limits. The pairs reuse the same rooms.
+
+**Time and memory in this trial.** On the laptop's RTX 3060, after five warm-ups per setting, we timed the same 30 half and 30 small composites. Times are median / 95th percentile in milliseconds. Memory is the highest sampled use by the process on the card.
+
+| Model | Whole | 14 views one at a time | 14 in one batch | MiB, whole / one at a time / batch |
+| --- | ---: | ---: | ---: | ---: |
+| DINOv2 | 65 / 69 | 849 / 855 | 663 / 786 | 786 / 786 / 1328 |
+| SigLIP2, padded | 53 / 57 | 672 / 685 | 596 / 612 | 1028 / 1028 / 1366 |
+| SigLIP2, stretched | 51 / 54 | 668 / 680 | 578 / 594 | 1028 / 1028 / 1366 |
+
+Both versions ran faster and fit on the card within the 1.5 second median target. We timed decoding from memory through the search and merging the views. Uploads, cold starts, the rest of the site and simultaneous traffic were outside this test. Two close wins for stretched SigLIP2 changed to losses in timing checks, one with serial views and one with the whole photo alone. All 60 batched winners matched the scoring run.
 
 ## Limits of this study
 
