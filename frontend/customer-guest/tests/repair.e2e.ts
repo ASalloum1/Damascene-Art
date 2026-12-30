@@ -6,6 +6,7 @@ import { expect } from 'e2e';
 import { signInAs } from './support/account.ts';
 import { customerRequest } from './support/customer-api.ts';
 import { accountButton } from './support/header.ts';
+import { shown } from './support/still.ts';
 import { trouble } from './support/toast.ts';
 
 // «رمّم صندوقك» (/repair): a customer photographs a broken mosaic box, paints the broken place, sees how the box may look,
@@ -181,6 +182,25 @@ test('a finished picture stands beside the photo, and its corners, refusal and f
   });
   await again.tap();
   await expect(title(main, 'صورتك في الدور')).toBeFocused();
+});
+
+test('a customer compares the proposed restoration with their photo and sees what to do next', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1280, height: 900 });
+  await listSays(browser, () => ({ restorations: [photo({ proposal_url: '/repair/box.webp', damage_share: 0.05 })] }));
+  await app.open('/repair/41');
+  await expect(title(main, 'هكذا قد يبدو صندوقك')).toBeVisible({ timeout: 10_000 });
+  const pictures = main.getByRole('figure');
+  await expect(pictures).toHaveCount(2);
+  await expect(pictures.first()).toContainText('قبل');
+  await expect(pictures.last()).toContainText('بعد تصوّر مقترح');
+  await expect(main.getByRole('button', 'أرسلها إلى المتجر')).toBeVisible();
+  await expect(main.getByRole('link', 'جرّب صورة أخرى')).toBeVisible();
+  await shown(browser);
+  await agent.assert(
+    'This Arabic page reads right to left. The caption for the after photo calls it a proposed restoration. Judge the layout and legibility only. Is it easy to compare the same octagonal mosaic box before (right photo with a pale rectangular patch) and after (left photo with the pattern intact) side by side, and to tell apart the filled button for sending to the store and the outlined button for trying another photo, with each Arabic label clear and fully visible inside its button?',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
 
 test('when the photos of the day are used up, the photo still goes to the store', { session: 'customer' }, async ({ app, browser, screen }) => {
