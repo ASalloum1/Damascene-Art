@@ -3,7 +3,33 @@ import { expect } from 'e2e';
 import { addProductToCart, emptyCart } from './support/customer-api.ts';
 import { saveLook } from './support/looks.ts';
 import { expectLimitHint } from './support/order-limit-hint.ts';
+import { productLink } from './support/shop.ts';
 import { shown } from './support/still.ts';
+
+test('two lines of the Arabic product name', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const name = 'صندوق طاولة زهر مطعّم بالصدف';
+  await browser.setViewport({ width: 1600, height: 900 });
+  await app.open('/shop');
+  const main = screen.getByRole('main');
+  await productLink(main, name).tap();
+  await expect(main.getByRole('heading', name, { level: 1 })).toBeVisible();
+  await shown(browser);
+  const title = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const heading = document.querySelector('.piece-buy h1')!;
+    const style = getComputedStyle(heading), height = parseFloat(style.lineHeight);
+    const ink = document.createElement('canvas').getContext('2d')!;
+    ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const gap = height - ink.measureText('صندوق طاولة').actualBoundingBoxDescent - ink.measureText('زهر مطعّم بالصدف').actualBoundingBoxAscent;
+    return { lines: Math.round(heading.clientHeight / height), spacing: height / parseFloat(style.fontSize), gap: Math.round(gap) };
+  });
+  expect(title.lines).toBe(2);
+  await agent.assert(
+    `Use the browser's measured gap between the ink of the two lines (${title.gap}px, negative for overlap) as context, without checking the number yourself. Judge only this: the large Arabic product name reads easily on two distinct lines, with no letters or accents touching or overlapping across the lines.`,
+    { vision: 'only', timeout: 120_000 },
+  );
+  expect(title.spacing).toBeCloseTo(1.4);
+});
 
 test('the limit hint belongs to the quantity on a product\'s page', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
