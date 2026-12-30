@@ -115,7 +115,8 @@
 [dir='rtl'] .piece-buy { padding-inline: var(--gutter) clamp(24px, 4vw, 72px); }
 .piece-kind { overflow-wrap: anywhere; justify-self: start; display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 600; }
 .piece-buy h1 { font-size: clamp(2.625rem, 5.2vw, 5.25rem); margin-block-end: 6px; overflow-wrap: anywhere; }
-.piece-buy h1[data-long] { font-size: clamp(2rem, 3.2vw, 3.125rem); line-height: 1.4; }
+:lang(ar) .piece-buy h1 { line-height: 1.4; }
+.piece-buy h1[data-long] { font-size: clamp(2rem, 3.2vw, 3.125rem); }
 :lang(en) .piece-buy h1[data-long] { line-height: 1.15; }
 .piece-rate { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-block-size: 48px; font-weight: 600; text-decoration: none; }
 .piece-rate svg { fill: currentColor; inline-size: 18px; block-size: 18px; }
